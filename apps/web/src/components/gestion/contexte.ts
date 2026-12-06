@@ -8,6 +8,7 @@ export type PageGestion =
   | 'tournees'
   | 'paiements'
   | 'equipe'
+  | 'equipeSite'
   | 'zones'
   | 'realisations'
   | 'reglages';

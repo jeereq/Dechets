@@ -159,16 +159,6 @@ model Personnel {
   equipeId  String?
   equipe    Equipe? @relation(fields: [equipeId], references: [id])
 
-  // Presentation publique : la personne n'apparait sur le site (section « Notre equipe »)
-  // que si `surLeSite` est vrai. Jamais son telephone.
-  surLeSite      Boolean @default(false)
-  ordreSite      Int     @default(0)
-  fonctionFr     String?
-  fonctionEn     String?
-  presentationFr String?
-  presentationEn String?
-  photo          String? // chemin (/photos/...) ou adresse https
-
   passagesFaits   Passage[]  @relation("PassageAgent")
   passagesValides Passage[]  @relation("PassageValidateur")
   encaissements   Paiement[] @relation("PaiementAgent")
@@ -178,6 +168,26 @@ model Personnel {
 
   @@index([equipeId])
   @@index([poste])
+}
+
+/// Equipe presentee sur le site public (section « Notre equipe »). Distincte du personnel de
+/// terrain (Personnel) : on peut y presenter la direction sans lui donner d'acces, et un
+/// agent de terrain n'apparait sur le site que si on l'y ajoute ici.
+model MembreSite {
+  id             String  @id @default(cuid())
+  nom            String
+  fonctionFr     String
+  fonctionEn     String?
+  presentationFr String?
+  presentationEn String?
+  photo          String? // chemin (/photos/...) ou adresse https
+  ordre          Int     @default(0)
+  visible        Boolean @default(true)
+
+  creeLe    DateTime @default(now())
+  modifieLe DateTime @updatedAt
+
+  @@index([visible, ordre])
 }
 
 // ---------------------------------------------------------------------------

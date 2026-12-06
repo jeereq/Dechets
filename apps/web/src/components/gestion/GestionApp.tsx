@@ -18,6 +18,7 @@ import { POSTES } from './libelles';
 import { VueAbonnes } from './VueAbonnes';
 import { VueDemandes } from './VueDemandes';
 import { VueEquipe } from './VueEquipe';
+import { VueEquipeSite } from './VueEquipeSite';
 import { VuePaiements } from './VuePaiements';
 import { VueRealisations } from './VueRealisations';
 import { VueReglages } from './VueReglages';
@@ -33,7 +34,8 @@ const MENU: Array<{ page: PageGestion; libelle: string; chef?: boolean }> = [
   { page: 'paiements', libelle: 'Paiements' },
   { page: 'zones', libelle: 'Zones et contacts', chef: true },
   { page: 'realisations', libelle: 'Réalisations', chef: true },
-  { page: 'equipe', libelle: 'Équipe', chef: true },
+  { page: 'equipe', libelle: 'Équipe terrain', chef: true },
+  { page: 'equipeSite', libelle: 'Équipe du site', chef: true },
   { page: 'reglages', libelle: 'Réglages', chef: true },
 ];
 
@@ -161,6 +163,7 @@ export function GestionApp({ locale }: { locale: Locale }) {
         {courante === 'zones' ? <VueZones ctx={ctx} /> : null}
         {courante === 'realisations' ? <VueRealisations ctx={ctx} /> : null}
         {courante === 'equipe' ? <VueEquipe ctx={ctx} /> : null}
+        {courante === 'equipeSite' ? <VueEquipeSite ctx={ctx} /> : null}
         {courante === 'reglages' ? <VueReglages ctx={ctx} /> : null}
       </main>
     </div>

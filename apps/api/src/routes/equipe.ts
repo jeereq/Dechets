@@ -2,15 +2,15 @@ import type { FastifyInstance } from 'fastify';
 import { prisma } from '../prisma.js';
 
 /**
- * Equipe affichee sur le site public (section « Notre equipe »).
- * Seules les personnes que le superviseur a choisi de publier sont renvoyees, et seulement
- * leur presentation : jamais le telephone ni le poste interne.
+ * Equipe affichee sur le site public (section « Notre equipe »). C'est une liste a part, geree
+ * dans le back-office (Equipe du site), distincte du personnel de terrain : aucune donnee
+ * du personnel (telephone, poste, acces) n'y figure.
  */
 export async function equipeRoutes(app: FastifyInstance) {
   app.get('/equipe', async (_request, reply) => {
-    const gens = await prisma.personnel.findMany({
-      where: { surLeSite: true, actif: true, fonctionFr: { not: null } },
-      orderBy: [{ ordreSite: 'asc' }, { nom: 'asc' }],
+    const gens = await prisma.membreSite.findMany({
+      where: { visible: true },
+      orderBy: [{ ordre: 'asc' }, { creeLe: 'asc' }],
       select: {
         id: true,
         nom: true,
@@ -27,7 +27,7 @@ export async function equipeRoutes(app: FastifyInstance) {
       data: gens.map((g) => ({
         id: g.id,
         nom: g.nom,
-        fonction: { fr: g.fonctionFr ?? '', en: g.fonctionEn ?? g.fonctionFr ?? '' },
+        fonction: { fr: g.fonctionFr, en: g.fonctionEn ?? g.fonctionFr },
         presentation: g.presentationFr || g.presentationEn
           ? { fr: g.presentationFr ?? g.presentationEn ?? '', en: g.presentationEn ?? g.presentationFr ?? '' }
           : null,

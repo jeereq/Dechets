@@ -51,8 +51,8 @@ packages/
   Le superviseur voit toutes les équipes. API sous `/terrain`.
 - **Site relié à la base** : les communes desservies (liste, carte, textes de l'accueil,
   des phases et des chiffres) suivent le statut des communes dans le back-office ; la
-  section « Notre équipe » de l'accueil affiche les membres que le superviseur publie
-  (Équipe → « Présenter »), sans jamais montrer leur téléphone. Les changements
+  section « Notre équipe » de l'accueil affiche la liste gérée dans « Équipe du site »,
+  distincte du personnel de terrain (« Équipe terrain »). Les changements
   apparaissent sur le site en moins d'une minute. Pendant les chargements, des
   squelettes remplacent les « Chargement… ».
 - **Couches d'intégration** FlexPay (mobile money et carte) et notifications

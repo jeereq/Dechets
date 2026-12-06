@@ -169,13 +169,19 @@ export interface MembrePersonnel {
   poste: Poste;
   actif: boolean;
   equipe: { id: string; nom: string } | null;
-  surLeSite: boolean;
-  ordreSite: number;
-  fonctionFr: string | null;
+}
+
+/** Membre de l'équipe affichée sur le site public (liste à part du personnel de terrain). */
+export interface MembreSiteGestion {
+  id: string;
+  nom: string;
+  fonctionFr: string;
   fonctionEn: string | null;
   presentationFr: string | null;
   presentationEn: string | null;
   photo: string | null;
+  ordre: number;
+  visible: boolean;
 }
 
 export interface CommuneGestion {
