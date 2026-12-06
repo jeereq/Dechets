@@ -7,14 +7,15 @@
     "dev": "tsx watch src/server.ts",
     "test:e2e": "tsx test/parcours.e2e.ts",
     "build": "pnpm --filter @benime/shared build && prisma generate && tsc -p tsconfig.json",
-    "start": "node dist/server.js",
+    "start": "prisma migrate deploy && node dist/server.js",
     "typecheck": "pnpm --filter @benime/shared build && prisma generate && tsc -p tsconfig.json --noEmit",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "tsx prisma/seed.ts",
     "prisma:studio": "prisma studio",
     "test:e2e:terrain": "tsx test/terrain.e2e.ts",
-    "prisma:deploy": "prisma migrate deploy"
+    "prisma:deploy": "prisma migrate deploy",
+    "start:sans-migration": "node dist/server.js"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

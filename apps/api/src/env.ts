@@ -11,6 +11,8 @@ const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL est obligatoire'),
   API_PORT: z.coerce.number().int().positive().default(4000),
+  // Les hebergeurs (Render, Railway, Fly...) imposent le port via PORT : il prime sur API_PORT.
+  PORT: z.coerce.number().int().positive().optional(),
   API_HOST: z.string().default('0.0.0.0'),
   CORS_ORIGINS: z.string().default('http://localhost:3000'),
 
@@ -52,6 +54,7 @@ if (parsed.data.NODE_ENV === 'production' && !parsed.data.JWT_SECRET) {
 
 export const env = {
   ...parsed.data,
+  API_PORT: parsed.data.PORT ?? parsed.data.API_PORT,
   // Cle de developpement : jamais utilisee en production (voir ci-dessus).
   JWT_SECRET: parsed.data.JWT_SECRET ?? 'cle-de-developpement-benime-a-ne-pas-utiliser-en-production',
 };
