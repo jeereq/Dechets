@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { construireApp } from '../src/app.js';
 import { prisma } from '../src/prisma.js';
+import { amorcer } from '../src/services/amorcage.js';
 
 /**
  * Roles (administrateur au-dessus du superviseur), mots de passe et reinitialisation,
@@ -17,7 +18,8 @@ const TEL_ADMIN = '+243819000001';
 const TEL_SUP = '+243819000002';
 const TEL_EBOUEUR = '+243819000003';
 const TEL_INCONNU = '+243819000099';
-const tels = [TEL_ADMIN, TEL_SUP, TEL_EBOUEUR, TEL_INCONNU];
+const TEL_AMORCE = '+243819000004';
+const tels = [TEL_ADMIN, TEL_SUP, TEL_EBOUEUR, TEL_INCONNU, TEL_AMORCE];
 const nettoyer = async () => {
   await prisma.identifiant.deleteMany({ where: { telephone: { in: tels } } });
   await prisma.codeConnexion.deleteMany({ where: { telephone: { in: tels } } });
@@ -151,6 +153,39 @@ try {
   assert.equal(r.statut, 200); assert.equal(r.corps.data.envoye, true); assert.equal(r.corps.data.codeDeTest, undefined);
   assert.equal(await prisma.codeConnexion.count({ where: { telephone: TEL_INCONNU } }), 0);
   ok('mot de passe oublie : meme reponse pour un numero sans compte, aucun code cree');
+
+  // --- 5. mot de passe de l'administrateur defini par variable d'environnement -----
+  const avant = { tel: process.env.ADMIN_TELEPHONE, mdp: process.env.ADMIN_MOT_DE_PASSE };
+  const muet = { info: () => {}, warn: () => {} };
+  try {
+    process.env.ADMIN_TELEPHONE = TEL_AMORCE;
+    process.env.ADMIN_MOT_DE_PASSE = 'faible';
+    await amorcer(muet);
+    assert.equal(await prisma.identifiant.count({ where: { telephone: TEL_AMORCE } }), 0);
+    ok('ADMIN_MOT_DE_PASSE trop faible : ignore');
+
+    process.env.ADMIN_MOT_DE_PASSE = 'Amorce2026';
+    await amorcer(muet);
+    r = await appel('POST', '/auth/connexion', { telephone: TEL_AMORCE, motDePasse: 'Amorce2026', espace: 'PERSONNEL' });
+    assert.equal(r.statut, 200);
+    const compte = await prisma.personnel.findUniqueOrThrow({ where: { telephone: TEL_AMORCE } });
+    assert.equal(compte.poste, 'ADMIN');
+    ok('ADMIN_MOT_DE_PASSE : l\'administrateur cree au demarrage se connecte avec');
+
+    // un mot de passe change ensuite dans l'application n'est pas ecrase au redemarrage
+    const tAmorce = r.corps.data.jeton as string;
+    r = await appel('PUT', '/auth/mot-de-passe', { motDePasse: 'Change2026x', ancien: 'Amorce2026' }, tAmorce);
+    assert.equal(r.statut, 200);
+    await amorcer(muet);
+    r = await appel('POST', '/auth/connexion', { telephone: TEL_AMORCE, motDePasse: 'Change2026x', espace: 'PERSONNEL' });
+    assert.equal(r.statut, 200);
+    r = await appel('POST', '/auth/connexion', { telephone: TEL_AMORCE, motDePasse: 'Amorce2026', espace: 'PERSONNEL' });
+    assert.equal(r.statut, 401);
+    ok('redemarrage : le mot de passe change dans l\'application n\'est pas ecrase');
+  } finally {
+    if (avant.tel === undefined) delete process.env.ADMIN_TELEPHONE; else process.env.ADMIN_TELEPHONE = avant.tel;
+    if (avant.mdp === undefined) delete process.env.ADMIN_MOT_DE_PASSE; else process.env.ADMIN_MOT_DE_PASSE = avant.mdp;
+  }
 
   console.log('\nAuth : tout est passe.');
 } finally {

@@ -1,4 +1,5 @@
 import { COMMUNES_KINSHASA } from '@benime/shared';
+import { hacherMotDePasse, motDePasseSchema } from '../lib/motdepasse.js';
 import { prisma } from '../prisma.js';
 
 type Journal = { info: (message: string) => void; warn: (message: string) => void };
@@ -23,7 +24,9 @@ const REGLAGES: Array<{ cle: string; valeur: string }> = [
  * - les reglages manquants sont ajoutes (les valeurs existantes sont conservees) ;
  * - le compte ADMIN_TELEPHONE / ADMIN_NOM est cree s'il n'existe pas ; s'il existe deja comme
  *   superviseur (ancien deploiement) et qu'aucun administrateur n'existe, il est promu :
- *   sans lui, personne ne peut gerer les comptes de direction ni les tarifs.
+ *   sans lui, personne ne peut gerer les comptes de direction ni les tarifs ;
+ * - ADMIN_MOT_DE_PASSE, s'il est renseigne, definit le mot de passe de ce compte tant qu'il n'en a
+ *   pas : un mot de passe change ensuite dans l'application n'est jamais ecrase au redemarrage.
  */
 export async function amorcer(journal: Journal = console) {
   for (const commune of COMMUNES_KINSHASA) {
@@ -57,6 +60,16 @@ export async function amorcer(journal: Journal = console) {
     } else if (existant.poste === 'SUPERVISEUR' && (await prisma.personnel.count({ where: { poste: 'ADMIN', actif: true } })) === 0) {
       await prisma.personnel.update({ where: { id: existant.id }, data: { poste: 'ADMIN' } });
       journal.info(`Compte promu administrateur : ${telephone}`);
+    }
+
+    const motDePasse = process.env.ADMIN_MOT_DE_PASSE;
+    if (motDePasse) {
+      if (!motDePasseSchema.safeParse(motDePasse).success) {
+        journal.warn('ADMIN_MOT_DE_PASSE ignore : 8 caracteres au moins, avec une lettre et un chiffre.');
+      } else if (!(await prisma.identifiant.findUnique({ where: { telephone }, select: { telephone: true } }))) {
+        await prisma.identifiant.create({ data: { telephone, motDePasse: await hacherMotDePasse(motDePasse) } });
+        journal.info(`Mot de passe de l'administrateur defini : ${telephone}`);
+      }
     }
   } else {
     const direction = await prisma.personnel.count({ where: { poste: { in: ['ADMIN', 'SUPERVISEUR'] }, actif: true } });

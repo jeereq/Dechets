@@ -40,7 +40,8 @@ packages/
   les comptes de direction et les réglages (prix, canaux) ; le **superviseur** pilote
   l'activité et le personnel de terrain ; l'agent de recouvrement voit les abonnés et
   les paiements. Le premier administrateur se crée tout seul au démarrage de l'API
-  à partir de `ADMIN_TELEPHONE` (et `ADMIN_NOM`) ; un ancien superviseur créé avec ce
+  à partir de `ADMIN_TELEPHONE` (et `ADMIN_NOM`), avec `ADMIN_MOT_DE_PASSE` pour son
+  mot de passe de départ (appliqué une seule fois, jamais écrasé ensuite) ; un ancien superviseur créé avec ce
   numéro est promu administrateur s'il n'y en a pas encore. Les communes et les ainsi que les communes et les
   réglages de départ sont créés de la même façon ; `pnpm db:seed` le fait à la demande.
   Mots de passe : jamais gardés en clair (scrypt), cinq échecs bloquent le numéro
