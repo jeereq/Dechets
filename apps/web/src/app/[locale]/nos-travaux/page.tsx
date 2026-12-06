@@ -4,9 +4,10 @@ import { notFound } from 'next/navigation';
 import { BandeauContact } from '@/components/BandeauContact';
 import { Entete } from '@/components/Entete';
 import { GalerieTravaux } from '@/components/GalerieTravaux';
-import { Icone } from '@/components/Icone';
 import { PiedDePage } from '@/components/PiedDePage';
 import { TitrePage } from '@/components/TitrePage';
+import { getRealisations } from '@/lib/api';
+import { imageOptimisee } from '@/lib/images';
 import { estLocale, getDictionnaire } from '@/lib/i18n';
 import { metaPage } from '@/lib/seo';
 import type { Metadata } from 'next';
@@ -39,7 +40,7 @@ export default async function Travaux({ params }: { params: Promise<{ locale: st
   const { locale } = await params;
   if (!estLocale(locale)) notFound();
 
-  const t = await getDictionnaireCommunes(locale);
+  const [t, realisations] = await Promise.all([getDictionnaireCommunes(locale), getRealisations()]);
 
   return (
     <>
@@ -101,34 +102,33 @@ export default async function Travaux({ params }: { params: Promise<{ locale: st
           </div>
         </section>
 
-        <section className="section">
-          <div className="conteneur pile" style={{ gap: 24 }}>
-            <h2>{t.travaux.avantApresTitre}</h2>
-            <div
-              className="grille"
-              style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(380px, 100%), 1fr))' }}
-            >
-              <PaireAvantApres
-                lieu="[Lieu 1]"
-                avant="/photos/collecte.jpg"
-                etiquettes={{
-                  avant: t.travaux.avant,
-                  apres: t.travaux.apres,
-                  manquante: t.commun.photoAFournir,
-                }}
-              />
-              <PaireAvantApres
-                lieu="[Lieu 2]"
-                etiquettes={{
-                  avant: t.travaux.avant,
-                  apres: t.travaux.apres,
-                  manquante: t.commun.photoAFournir,
-                }}
-              />
+        {realisations.length > 0 ? (
+          <section className="section">
+            <div className="conteneur pile" style={{ gap: 24 }}>
+              <h2>{t.travaux.avantApresTitre}</h2>
+              <div
+                className="grille"
+                style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(380px, 100%), 1fr))' }}
+              >
+                {realisations.map((r) => (
+                  <PaireAvantApres
+                    key={r.id}
+                    lieu={r.lieu}
+                    date={new Date(r.date).toLocaleDateString(locale === 'fr' ? 'fr-FR' : 'en-GB', {
+                      day: 'numeric',
+                      month: 'long',
+                      year: 'numeric',
+                    })}
+                    legende={r.legende}
+                    avant={r.photoAvant}
+                    apres={r.photoApres}
+                    etiquettes={{ avant: t.travaux.avant, apres: t.travaux.apres }}
+                  />
+                ))}
+              </div>
             </div>
-            <p className="discret">{t.travaux.avantApresNote}</p>
-          </div>
-        </section>
+          </section>
+        ) : null}
       </main>
 
       <BandeauContact
@@ -143,57 +143,55 @@ export default async function Travaux({ params }: { params: Promise<{ locale: st
 
 function PaireAvantApres({
   lieu,
+  date,
+  legende,
   avant,
+  apres,
   etiquettes,
 }: {
   lieu: string;
-  avant?: string;
-  etiquettes: { avant: string; apres: string; manquante: string };
+  date: string;
+  legende: string | null;
+  avant: string;
+  apres: string;
+  etiquettes: { avant: string; apres: string };
 }) {
+  const photo = (src: string, etiquette: string) => (
+    <div style={{ position: 'relative', borderRadius: 'var(--r)', overflow: 'hidden' }}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- images Cloudinary déjà recadrées */}
+      <img
+        src={imageOptimisee(src, 480, 380)}
+        alt={`${etiquette} · ${lieu}`}
+        loading="lazy"
+        style={{ width: '100%', height: 190, objectFit: 'cover', display: 'block' }}
+      />
+      <span
+        style={{
+          position: 'absolute',
+          left: 8,
+          bottom: 8,
+          padding: '2px 10px',
+          borderRadius: 999,
+          background: 'var(--vert-fonce)',
+          color: 'var(--blanc)',
+          fontSize: 14,
+          fontWeight: 700,
+        }}
+      >
+        {etiquette}
+      </span>
+    </div>
+  );
+
   return (
     <div className="carte" style={{ gap: 10, padding: 16, borderRadius: 'var(--r-lg)' }}>
-      <div
-        style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 8 }}
-      >
-        {avant ? (
-          <div style={{ position: 'relative', borderRadius: 'var(--r)', overflow: 'hidden' }}>
-            <Image
-              src={avant}
-              alt={`${etiquettes.avant} · ${lieu}`}
-              width={320}
-              height={190}
-              style={{ width: '100%', height: 190, objectFit: 'cover', display: 'block' }}
-            />
-            <span
-              style={{
-                position: 'absolute',
-                left: 8,
-                bottom: 8,
-                padding: '2px 10px',
-                borderRadius: 999,
-                background: 'var(--vert-fonce)',
-                color: 'var(--blanc)',
-                fontSize: 14,
-                fontWeight: 700,
-              }}
-            >
-              {etiquettes.avant}
-            </span>
-          </div>
-        ) : (
-          <div className="photo-manquante" style={{ height: 190, aspectRatio: 'auto' }}>
-            <Icone nom="appareil-photo" taille={28} epaisseur={1.7} />
-            {etiquettes.avant} — {etiquettes.manquante}
-          </div>
-        )}
-
-        <div className="photo-manquante" style={{ height: 190, aspectRatio: 'auto' }}>
-          <Icone nom="appareil-photo" taille={28} epaisseur={1.7} />
-          {etiquettes.apres} — {etiquettes.manquante}
-        </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 8 }}>
+        {photo(avant, etiquettes.avant)}
+        {photo(apres, etiquettes.apres)}
       </div>
       <strong style={{ fontSize: 19 }}>{lieu}</strong>
-      <span className="discret">[Date] · Lingwala</span>
+      <span className="discret">{date}</span>
+      {legende ? <span>{legende}</span> : null}
     </div>
   );
 }

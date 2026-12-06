@@ -21,7 +21,7 @@ import {
   STATUT_PASSAGE,
   TYPE_DEMANDE,
 } from './libelles';
-import { Chargement, EnTete, Etat, Pagination, Vide } from './Petits';
+import { Chargement, EnTete, Etat, Onglets, Pagination, Vide } from './Petits';
 
 export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
   const [q, setQ] = useState('');
@@ -36,6 +36,16 @@ export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
   return (
     <>
       <EnTete titre="Abonnés" aide="Cherchez par nom, numéro d’abonné, téléphone ou avenue." />
+
+      <Onglets
+        etiquette="État des abonnés"
+        actif={statut || 'TOUS'}
+        onChange={(id) => {
+          setStatut(id === 'TOUS' ? '' : id);
+          setPage(1);
+        }}
+        onglets={[{ id: 'TOUS', libelle: 'Tous' }, ...Object.entries(STATUT_MENAGE).map(([id, libelle]) => ({ id, libelle }))]}
+      />
 
       <form
         className="gs-filtres"
@@ -53,22 +63,6 @@ export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
           onChange={(e) => setQ(e.target.value)}
           aria-label="Rechercher un abonné"
         />
-        <select
-          className="gs-champ"
-          value={statut}
-          onChange={(e) => {
-            setStatut(e.target.value);
-            setPage(1);
-          }}
-          aria-label="Filtrer par état"
-        >
-          <option value="">Tous les états</option>
-          {Object.entries(STATUT_MENAGE).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </select>
         <button className="gs-bouton gs-bouton--plein">Chercher</button>
       </form>
 

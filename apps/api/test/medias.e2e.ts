@@ -84,6 +84,26 @@ try {
   r = await appel('POST', '/gestion/realisations', { lieu: 'Test Image', date: '2026-12-01T12:00:00.000Z', photoAvant: valide, photoApres: valide.replace('marie', 'apres') }, t);
   assert.equal(r.statut, 201); ok('realisations : photos avant/apres validees de la meme facon');
 
+  // Site public : seules les realisations publiees ET avec deux photos sortent.
+  const idPaire = r.corps.data.id as string;
+  const unePhoto = await appel('POST', '/gestion/realisations', { lieu: 'Test Image', date: '2026-12-02T12:00:00.000Z', photoAvant: valide, publiee: true }, t);
+  assert.equal(unePhoto.statut, 201);
+  let pub = await appel('GET', '/realisations');
+  assert.equal(pub.statut, 200);
+  assert.ok(!pub.corps.data.some((x: any) => x.lieu === 'Test Image'), 'brouillon ou une seule photo : pas sur le site');
+  ok('site public : un brouillon ou une realisation a une seule photo n\'apparait pas');
+  r = await appel('PATCH', `/gestion/realisations/${idPaire}`, { publiee: true }, t);
+  assert.equal(r.statut, 200);
+  pub = await appel('GET', '/realisations');
+  const vue = pub.corps.data.find((x: any) => x.id === idPaire);
+  assert.ok(vue && vue.photoAvant && vue.photoApres);
+  assert.deepEqual(Object.keys(vue).sort(), ['date', 'id', 'legende', 'lieu', 'photoApres', 'photoAvant']);
+  ok('site public : publiee + deux photos = visible, sans champ interne');
+  r = await appel('PATCH', `/gestion/realisations/${idPaire}`, { publiee: false }, t);
+  pub = await appel('GET', '/realisations');
+  assert.ok(!pub.corps.data.some((x: any) => x.id === idPaire));
+  ok('site public : depubliee, elle disparait');
+
   console.log('\nImages : tout est passe.');
 } finally {
   await nettoyer();

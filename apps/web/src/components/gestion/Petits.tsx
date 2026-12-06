@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { formaterPrix } from '@/lib/format';
 import { Chargeur, SqueletteListe } from '@/components/Squelette';
 import { ton } from './libelles';
@@ -99,5 +99,64 @@ export function Confirmer({
         </button>
       </div>
     </details>
+  );
+}
+
+export interface Onglet<T extends string> {
+  id: T;
+  libelle: string;
+  /** Petit compteur affiché à côté du libellé (ex. nombre à traiter). */
+  compte?: number;
+}
+
+/** Onglets accessibles : flèches gauche/droite, Début/Fin, un seul onglet dans l'ordre de tabulation. */
+export function Onglets<T extends string>({
+  onglets,
+  actif,
+  onChange,
+  etiquette,
+}: {
+  onglets: Array<Onglet<T>>;
+  actif: T;
+  onChange: (id: T) => void;
+  etiquette: string;
+}) {
+  const refs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  function clavier(e: KeyboardEvent, index: number) {
+    const dernier = onglets.length - 1;
+    let cible = -1;
+    if (e.key === 'ArrowRight') cible = index === dernier ? 0 : index + 1;
+    else if (e.key === 'ArrowLeft') cible = index === 0 ? dernier : index - 1;
+    else if (e.key === 'Home') cible = 0;
+    else if (e.key === 'End') cible = dernier;
+    if (cible < 0) return;
+    e.preventDefault();
+    onChange(onglets[cible]!.id);
+    refs.current[cible]?.focus();
+  }
+
+  return (
+    <div className="gs-onglets" role="tablist" aria-label={etiquette}>
+      {onglets.map((o, i) => (
+        <button
+          key={o.id}
+          ref={(el) => {
+            refs.current[i] = el;
+          }}
+          type="button"
+          role="tab"
+          id={`onglet-${o.id}`}
+          aria-selected={actif === o.id}
+          tabIndex={actif === o.id ? 0 : -1}
+          className={`gs-onglet${actif === o.id ? ' gs-onglet--actif' : ''}`}
+          onClick={() => onChange(o.id)}
+          onKeyDown={(e) => clavier(e, i)}
+        >
+          {o.libelle}
+          {o.compte ? <span className="gs-onglet__compte">{o.compte}</span> : null}
+        </button>
+      ))}
+    </div>
   );
 }

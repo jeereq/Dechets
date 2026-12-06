@@ -1,14 +1,18 @@
 'use client';
 
+import { useState } from 'react';
 import { g, type CommuneGestion, type ContactGestion } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { dateFr, dateHeureFr, STATUT_COMMUNE } from './libelles';
-import { Chargement, Confirmer, EnTete, Etat, Vide } from './Petits';
+import { Chargement, Confirmer, EnTete, Etat, Onglets, Vide } from './Petits';
 
 export function VueZones({ ctx }: { ctx: ContexteGestion }) {
   const { donnees, erreur, recharger } = useCharge<CommuneGestion[]>('/communes', ctx);
   const { donnees: contacts, recharger: rechargerContacts } = useCharge<ContactGestion[]>('/contacts', ctx);
   const { occupe, agir } = useAction(ctx);
+  const [onglet, setOnglet] = useState<'communes' | 'messages'>('communes');
+  const aTraiter = (contacts ?? []).filter((m) => !m.traiteLe).length;
+  const enAttente = (donnees ?? []).reduce((n, c) => n + (c.statut === 'OUVERTE' ? c.leadsEnAttente : 0), 0);
 
   const ouvertes = (donnees ?? []).filter((c) => c.statut === 'OUVERTE');
   const autres = (donnees ?? []).filter((c) => c.statut !== 'OUVERTE');
@@ -20,7 +24,17 @@ export function VueZones({ ctx }: { ctx: ContexteGestion }) {
         aide="Ouvrir une commune la montre en vert sur le site. Ensuite, prévenez par SMS les personnes qui attendaient."
       />
 
-      {!donnees ? (
+      <Onglets
+        etiquette="Zones et messages"
+        actif={onglet}
+        onChange={setOnglet}
+        onglets={[
+          { id: 'communes', libelle: 'Communes', compte: enAttente },
+          { id: 'messages', libelle: 'Messages du site', compte: aTraiter },
+        ]}
+      />
+
+      {onglet !== 'communes' ? null : !donnees ? (
         <Chargement erreur={erreur} onReessayer={recharger} />
       ) : (
         <div className="gs-tableau-boite">
@@ -81,8 +95,7 @@ export function VueZones({ ctx }: { ctx: ContexteGestion }) {
         </div>
       )}
 
-      <h2 className="gs-sous-titre">Messages reçus par le site</h2>
-      {!contacts ? (
+      {onglet !== 'messages' ? null : !contacts ? (
         <Chargement />
       ) : contacts.length === 0 ? (
         <Vide>Aucun message.</Vide>

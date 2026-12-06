@@ -9,7 +9,7 @@ import {
 } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { JOURS, RESULTAT_PASSAGE, STATUT_PASSAGE } from './libelles';
-import { Chargement, EnTete, Etat, Vide } from './Petits';
+import { Chargement, EnTete, Etat, Onglets, Vide } from './Petits';
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 
@@ -18,18 +18,15 @@ export function VueTournees({ ctx }: { ctx: ContexteGestion }) {
   return (
     <>
       <EnTete titre="Tournées" aide="Préparez la journée, suivez les passages et validez ce que les équipes ont fait." />
-      <div className="gs-onglets" role="tablist">
-        {(
-          [
-            ['passages', 'Passages du jour'],
-            ['equipes', 'Équipes'],
-          ] as const
-        ).map(([v, l]) => (
-          <button key={v} role="tab" aria-selected={onglet === v} className={`gs-onglet${onglet === v ? ' gs-onglet--actif' : ''}`} onClick={() => setOnglet(v)}>
-            {l}
-          </button>
-        ))}
-      </div>
+      <Onglets
+        etiquette="Sections des tournées"
+        actif={onglet}
+        onChange={setOnglet}
+        onglets={[
+          { id: 'passages', libelle: 'Passages du jour' },
+          { id: 'equipes', libelle: 'Équipes' },
+        ]}
+      />
       {onglet === 'passages' ? <Passages ctx={ctx} /> : <Equipes ctx={ctx} />}
     </>
   );

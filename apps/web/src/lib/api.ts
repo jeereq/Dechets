@@ -44,6 +44,20 @@ export function getEquipeSite(): Promise<MembreSite[]> {
   return lire<MembreSite[]>('/equipe', [], 60);
 }
 
+export interface RealisationPublique {
+  id: string;
+  lieu: string;
+  date: string;
+  legende: string | null;
+  photoAvant: string;
+  photoApres: string;
+}
+
+/** Avant/après publiés depuis le back-office. Vide si l'API est arrêtée : la section disparaît. */
+export function getRealisations(): Promise<RealisationPublique[]> {
+  return lire<RealisationPublique[]>('/realisations', [], 60);
+}
+
 export interface ReglagesPublics {
   prix_par_passage?: string;
   prix_mensuel?: string;

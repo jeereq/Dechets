@@ -52,8 +52,8 @@ export function Barre({
 }) {
   // En mode réduit, un libellé flottant (position fixe : la liste défile, elle couperait une bulle normale).
   const [bulle, setBulle] = useState<{ texte: string; x: number; y: number } | null>(null);
-  const montrer = (texte: string) => (e: React.SyntheticEvent<HTMLElement>) => {
-    if (!reduite || !window.matchMedia('(min-width: 961px)').matches) return;
+  const montrer = (texte: string, toujours = false) => (e: React.SyntheticEvent<HTMLElement>) => {
+    if ((!reduite && !toujours) || !window.matchMedia('(min-width: 961px)').matches) return;
     const r = e.currentTarget.getBoundingClientRect();
     setBulle({ texte, x: r.right + 12, y: r.top + r.height / 2 });
   };
@@ -69,8 +69,8 @@ export function Barre({
         cacher();
         action();
       }}
-      onMouseEnter={montrer(libelle)}
-      onFocus={montrer(libelle)}
+      onMouseEnter={montrer(libelle, variante === 'gs-menu__lien--sortie')}
+      onFocus={montrer(libelle, variante === 'gs-menu__lien--sortie')}
       onMouseLeave={cacher}
       onBlur={cacher}
     >

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { g } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
-import { Chargement, EnTete } from './Petits';
+import { Chargement, EnTete, Onglets } from './Petits';
 
 type Valeurs = Record<string, string>;
 type Genre = 'entier' | 'decimal' | 'devise';
@@ -174,20 +174,18 @@ function CarteTheme({
 
 export function VueReglages({ ctx }: { ctx: ContexteGestion }) {
   const { donnees, erreur, recharger } = useCharge<Valeurs>('/reglages', ctx);
+  const [theme, setTheme] = useState(THEMES[0]!.id);
   if (!donnees) return <Chargement erreur={erreur} onReessayer={recharger} />;
 
   return (
     <>
       <EnTete titre="Réglages" aide="Réservés à l’administrateur. Le site public lit ces valeurs : pas besoin de le republier." />
-      <nav className="gs-themes" aria-label="Thèmes des réglages">
-        {THEMES.map((t) => (
-          <a key={t.id} href={`#${t.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(t.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>
-            {t.titre}
-          </a>
-        ))}
-      </nav>
+      <Onglets etiquette="Thèmes des réglages" actif={theme} onChange={setTheme} onglets={THEMES.map((t) => ({ id: t.id, libelle: t.titre }))} />
+      {/* Tous les thèmes restent montés : changer d'onglet ne perd pas une saisie non enregistrée. */}
       {THEMES.map((t) => (
-        <CarteTheme key={t.id} theme={t} initial={donnees} ctx={ctx} onEnregistre={recharger} />
+        <div key={t.id} hidden={t.id !== theme} role="tabpanel" aria-labelledby={`onglet-${t.id}`}>
+          <CarteTheme theme={t} initial={donnees} ctx={ctx} onEnregistre={recharger} />
+        </div>
       ))}
     </>
   );

@@ -5,14 +5,14 @@ import { g, type DemandeGestion, type EquipeGestion } from '@/lib/gestion-api';
 import { formaterPrix } from '@/lib/format';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { dateFr, STATUT_DEMANDE, TYPE_DEMANDE } from './libelles';
-import { Chargement, Confirmer, EnTete, Etat, Vide } from './Petits';
+import { Chargement, Confirmer, EnTete, Etat, Onglets, Vide } from './Petits';
 
-const ONGLETS: Array<[string, string]> = [
-  ['', 'À traiter'],
-  ['RECUE', 'Reçues'],
-  ['PLANIFIEE', 'Planifiées'],
-  ['TERMINEE', 'Terminées'],
-  ['ANNULEE', 'Annulées'],
+const ONGLETS = [
+  { id: 'A_TRAITER', libelle: 'À traiter' },
+  { id: 'RECUE', libelle: 'Reçues' },
+  { id: 'PLANIFIEE', libelle: 'Planifiées' },
+  { id: 'TERMINEE', libelle: 'Terminées' },
+  { id: 'ANNULEE', libelle: 'Annulées' },
 ];
 
 const demain = () => {
@@ -40,19 +40,12 @@ export function VueDemandes({ ctx }: { ctx: ContexteGestion }) {
     <>
       <EnTete titre="Demandes de passage" aide="Les passages demandés par les abonnés en plus de leur tournée." />
 
-      <div className="gs-onglets" role="tablist">
-        {ONGLETS.map(([valeur, libelle]) => (
-          <button
-            key={valeur}
-            role="tab"
-            aria-selected={statut === valeur}
-            className={`gs-onglet${statut === valeur ? ' gs-onglet--actif' : ''}`}
-            onClick={() => setStatut(valeur)}
-          >
-            {libelle}
-          </button>
-        ))}
-      </div>
+      <Onglets
+        etiquette="État des demandes"
+        actif={statut || 'A_TRAITER'}
+        onChange={(id) => setStatut(id === 'A_TRAITER' ? '' : id)}
+        onglets={ONGLETS}
+      />
 
       {!donnees ? (
         <Chargement erreur={erreur} onReessayer={recharger} />

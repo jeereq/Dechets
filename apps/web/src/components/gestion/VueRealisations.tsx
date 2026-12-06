@@ -5,23 +5,26 @@ import { g, type RealisationGestion } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { ChampImage } from './ChampImage';
 import { dateFr } from './libelles';
-import { Chargement, Confirmer, EnTete, Etat, Vide } from './Petits';
+import { Chargement, Confirmer, EnTete, Etat, Onglets, Vide } from './Petits';
 
 export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
   const { donnees, erreur, recharger } = useCharge<RealisationGestion[]>('/realisations', ctx);
   const { occupe, agir } = useAction(ctx);
   const [ajout, setAjout] = useState(false);
+  const [filtre, setFiltre] = useState<'toutes' | 'publiees' | 'brouillons'>('toutes');
   const [lieu, setLieu] = useState('');
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [legende, setLegende] = useState('');
   const [photoAvant, setPhotoAvant] = useState('');
   const [photoApres, setPhotoApres] = useState('');
 
+  const liste = (donnees ?? []).filter((r) => filtre === 'toutes' || (filtre === 'publiees' ? r.publiee : !r.publiee));
+
   return (
     <>
       <EnTete
         titre="Réalisations"
-        aide="Les chantiers et nettoyages que vous voulez montrer. Une réalisation « publiée » est prête à apparaître sur le site."
+        aide="Les chantiers et nettoyages montrés sur la page « Nos travaux ». Une réalisation apparaît sur le site quand elle est publiée et qu’elle a ses deux photos ; sans aucune, la section disparaît."
         actions={<button className="gs-bouton gs-bouton--plein" onClick={() => setAjout(!ajout)}>Ajouter une réalisation</button>}
       />
 
@@ -67,13 +70,24 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
         </form>
       ) : null}
 
+      <Onglets
+        etiquette="État des réalisations"
+        actif={filtre}
+        onChange={setFiltre}
+        onglets={[
+          { id: 'toutes', libelle: 'Toutes' },
+          { id: 'publiees', libelle: 'Publiées' },
+          { id: 'brouillons', libelle: 'Brouillons' },
+        ]}
+      />
+
       {!donnees ? (
         <Chargement erreur={erreur} onReessayer={recharger} />
-      ) : donnees.length === 0 ? (
-        <Vide>Aucune réalisation enregistrée.</Vide>
+      ) : liste.length === 0 ? (
+        <Vide>{donnees.length === 0 ? 'Aucune réalisation enregistrée.' : 'Aucune réalisation dans cet onglet.'}</Vide>
       ) : (
         <ul className="gs-cartes-liste">
-          {donnees.map((r) => (
+          {liste.map((r) => (
             <li key={r.id} className="gs-demande">
               <div className="gs-demande__tete">
                 <div>
@@ -83,6 +97,9 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
                 <Etat statut={r.publiee ? 'VALIDE' : 'RECUE'} libelle={r.publiee ? 'Publiée' : 'Brouillon'} />
               </div>
               {r.legende ? <p className="gs-demande__corps">{r.legende}</p> : null}
+              {r.publiee && (!r.photoAvant || !r.photoApres) ? (
+                <p className="gs-discret">Publiée, mais invisible sur le site tant qu’il manque la photo avant ou après.</p>
+              ) : null}
               <div className="gs-images">
                 {(['photoAvant', 'photoApres'] as const).map((cle) => (
                   <ChampImage

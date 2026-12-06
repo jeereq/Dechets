@@ -5,7 +5,7 @@ import { appelerSimple, g, type Page, type PaiementGestion } from '@/lib/gestion
 import { formaterPrix } from '@/lib/format';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { dateHeureFr, MODES, OBJETS, STATUT_PAIEMENT } from './libelles';
-import { Chargement, Confirmer, EnTete, Etat, Pagination, Vide } from './Petits';
+import { Chargement, Confirmer, EnTete, Etat, Onglets, Pagination, Vide } from './Petits';
 
 export function VuePaiements({ ctx }: { ctx: ContexteGestion }) {
   const [statut, setStatut] = useState('');
@@ -33,6 +33,16 @@ export function VuePaiements({ ctx }: { ctx: ContexteGestion }) {
 
       {encaisser ? <FormulaireEncaissement ctx={ctx} onFini={() => { setEncaisser(false); recharger(); }} /> : null}
 
+      <Onglets
+        etiquette="État des paiements"
+        actif={statut || 'TOUS'}
+        onChange={(id) => {
+          setStatut(id === 'TOUS' ? '' : id);
+          setPage(1);
+        }}
+        onglets={[{ id: 'TOUS', libelle: 'Tous' }, ...Object.entries(STATUT_PAIEMENT).map(([id, libelle]) => ({ id, libelle }))]}
+      />
+
       <form
         className="gs-filtres"
         onSubmit={(e) => {
@@ -42,10 +52,6 @@ export function VuePaiements({ ctx }: { ctx: ContexteGestion }) {
         }}
       >
         <input className="gs-champ" type="search" placeholder="Référence, nom ou n° d’abonné" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Rechercher un paiement" />
-        <select className="gs-champ" value={statut} onChange={(e) => { setStatut(e.target.value); setPage(1); }} aria-label="État">
-          <option value="">Tous les états</option>
-          {Object.entries(STATUT_PAIEMENT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
         <select className="gs-champ" value={mode} onChange={(e) => { setMode(e.target.value); setPage(1); }} aria-label="Mode">
           <option value="">Tous les modes</option>
           {Object.entries(MODES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
