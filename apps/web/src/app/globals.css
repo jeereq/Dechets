@@ -968,6 +968,18 @@ img {
   font-size: 15px;
 }
 
+.pied__acces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-left: auto;
+}
+
+.pied__acces a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .pied__bas > div {
   max-width: var(--largeur);
   margin: 0 auto;

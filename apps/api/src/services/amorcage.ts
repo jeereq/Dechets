@@ -1,0 +1,62 @@
+import { COMMUNES_KINSHASA } from '@benime/shared';
+import { prisma } from '../prisma.js';
+
+type Journal = { info: (message: string) => void; warn: (message: string) => void };
+
+/** Reglages de depart. Les valeurs deja saisies dans le back-office ne sont jamais ecrasees. */
+const REGLAGES: Array<{ cle: string; valeur: string }> = [
+  { cle: 'prix_par_passage', valeur: '6000' }, // grille du 18/11/2026, menage simple, en CDF
+  { cle: 'prix_mensuel', valeur: '15' }, // grille du 18/11/2026, menage simple
+  { cle: 'devise_mensuel', valeur: 'USD' },
+  { cle: 'passages_par_semaine', valeur: '1' },
+  { cle: 'devise', valeur: 'CDF' },
+  { cle: 'alerte_veille_passage', valeur: 'true' },
+  { cle: 'canal_sms', valeur: 'true' },
+  { cle: 'canal_whatsapp', valeur: 'true' },
+];
+
+/**
+ * Prepare une base vide, et ne change rien a une base deja en service : on peut donc
+ * l'appeler a chaque demarrage (deploiement compris).
+ *
+ * - les communes manquantes sont ajoutees (le statut d'une commune existante est conserve) ;
+ * - les reglages manquants sont ajoutes (les valeurs existantes sont conservees) ;
+ * - le premier superviseur est cree depuis ADMIN_TELEPHONE / ADMIN_NOM s'il n'existe pas :
+ *   sans lui, personne ne peut ouvrir le back-office.
+ */
+export async function amorcer(journal: Journal = console) {
+  for (const commune of COMMUNES_KINSHASA) {
+    await prisma.commune.upsert({
+      where: { slug: commune.slug },
+      update: {},
+      create: {
+        slug: commune.slug,
+        nom: commune.nom,
+        statut: commune.statut,
+        ouverteLe: commune.statut === 'OUVERTE' ? new Date() : null,
+      },
+    });
+  }
+
+  for (const reglage of REGLAGES) {
+    await prisma.reglage.upsert({ where: { cle: reglage.cle }, update: {}, create: reglage });
+  }
+
+  const telephone = process.env.ADMIN_TELEPHONE?.replace(/[\s.-]/g, '');
+  if (telephone && /^\+243\d{9}$/.test(telephone)) {
+    const existant = await prisma.personnel.findUnique({ where: { telephone }, select: { id: true } });
+    if (!existant) {
+      await prisma.personnel.create({
+        data: { telephone, nom: process.env.ADMIN_NOM?.trim() || 'Superviseur', poste: 'SUPERVISEUR' },
+      });
+      journal.info(`Superviseur cree : ${telephone}`);
+    }
+  } else {
+    const superviseurs = await prisma.personnel.count({ where: { poste: 'SUPERVISEUR', actif: true } });
+    if (superviseurs === 0) {
+      journal.warn(
+        'Aucun superviseur : renseignez ADMIN_TELEPHONE (format +243XXXXXXXXX) pour pouvoir ouvrir le back-office.',
+      );
+    }
+  }
+}

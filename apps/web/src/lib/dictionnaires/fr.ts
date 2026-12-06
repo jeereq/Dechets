@@ -674,6 +674,8 @@ export const fr = {
   },
   pied: {
     services: 'Nos services',
+    espaceMenages: 'Espace abonnés',
+    espaceEquipe: 'Espace équipe BENIME',
   },
 };
 

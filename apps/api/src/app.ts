@@ -17,8 +17,10 @@ import { terrainRoutes } from './routes/terrain.js';
 
 export async function construireApp() {
   const app = Fastify({
+    // Pas de journal par requete : seulement le demarrage, l'amorcage et les erreurs.
+    disableRequestLogging: true,
     logger: {
-      level: env.NODE_ENV === 'development' ? 'info' : 'warn',
+      level: env.NODE_ENV === 'test' ? 'warn' : 'info',
       transport:
         env.NODE_ENV === 'development'
           ? { target: 'pino-pretty', options: { translateTime: 'HH:MM:ss', ignore: 'pid,hostname' } }

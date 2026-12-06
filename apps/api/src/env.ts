@@ -29,6 +29,10 @@ const schema = z.object({
   FLEXPAY_CARD_URL: z.string().default('https://cardpayment.flexpay.cd/v1.1/pay'),
   SITE_URL: z.string().default('http://localhost:3000'),
 
+  // Premier superviseur du back-office, cree au demarrage s'il n'existe pas. Format +243XXXXXXXXX.
+  ADMIN_TELEPHONE: z.string().optional(),
+  ADMIN_NOM: z.string().optional(),
+
   SMS_PROVIDER: z.string().default('mock'),
   SMS_API_URL: z.string().optional(),
   SMS_API_KEY: z.string().optional(),

@@ -52,6 +52,10 @@ export function PiedDePage({ locale }: { locale: Locale }) {
             {MENTIONS.map((mention) => (
               <span key={mention}>{mention}</span>
             ))}
+            <span className="pied__acces">
+              <Link href={lien(locale, 'espace')}>{t.pied.espaceMenages}</Link>
+              <Link href={`/${locale}/gestion`}>{t.pied.espaceEquipe}</Link>
+            </span>
           </div>
         </div>
       </footer>

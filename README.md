@@ -36,8 +36,9 @@ packages/
   espèces), zones (ouvrir une commune, prévenir par SMS ceux qui attendaient,
   messages du site), réalisations, équipe BENIME et réglages (prix, canaux).
   Le superviseur peut tout faire ; l'agent de recouvrement voit les abonnés et
-  les paiements. Le premier superviseur se crée avec `ADMIN_TELEPHONE` dans
-  `.env`, puis `pnpm db:seed`.
+  les paiements. Le premier superviseur se crée tout seul au démarrage de l'API
+  à partir de `ADMIN_TELEPHONE` (et `ADMIN_NOM`), ainsi que les communes et les
+  réglages de départ ; `pnpm db:seed` fait la même chose à la demande.
 - **Application de terrain** (`/fr/terrain`, personnel, même code SMS et même
   session que le back-office, installable sur l'écran d'accueil) : le chauffeur
   ou l'éboueur voit la tournée de son équipe, note le résultat de chaque passage

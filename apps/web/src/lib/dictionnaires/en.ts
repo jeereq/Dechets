@@ -621,6 +621,8 @@ export const en: DeepPartial<Dictionnaire> = {
     },
   },
   pied: {
+    espaceMenages: 'Subscriber area',
+    espaceEquipe: 'BENIME team area',
     services: 'Our services',
   },
 };
