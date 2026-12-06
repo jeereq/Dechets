@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { g, type EntretiensGestion, type IncidentGestion, type VehiculeGestion } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { dateFr, STATUT_VEHICULE, TYPE_VEHICULE } from './libelles';
-import { Chargement, Confirmer, EnTete, Etat, Onglets, Vide } from './Petits';
+import { BoutonAjout, Chargement, Chiffres, Confirmer, EnTete, Etat, ModaleFormulaire, Onglets, Vide } from './Petits';
 import { OngletCouts } from './VueCouts';
 import { OngletEntretien } from './VueEntretien';
 import { OngletEquipements } from './VueEquipements';
@@ -40,7 +40,7 @@ const aujourdhui = () => new Date(Date.now() + 3600 * 1000).toISOString().slice(
 
 /** Une échéance : rouge si dépassée, orange sous 30 jours. */
 function Echeance({ libelle, date }: { libelle: string; date: string | null }) {
-  if (!date) return <span className="gs-discret">{libelle} : non renseignée</span>;
+  if (!date) return <span className="gs-discret">{libelle} : —</span>;
   const jours = Math.round((Date.parse(date) - Date.parse(aujourdhui())) / 86400000);
   const ton = jours < 0 ? 'ko' : jours <= 30 ? 'attente' : 'neutre';
   return (
@@ -56,8 +56,7 @@ function Formulaire({ v, ctx, onFini }: { v: VehiculeGestion | null; ctx: Contex
   const [s, setS] = useState<Saisie>(v ? depuisVehicule(v) : VIDE);
   const maj = <K extends keyof Saisie>(k: K, valeur: Saisie[K]) => setS((x) => ({ ...x, [k]: valeur }));
 
-  function envoyer(e: FormEvent) {
-    e.preventDefault();
+  function envoyer() {
     const corps = {
       nom: s.nom,
       plaque: s.plaque || null,
@@ -77,14 +76,18 @@ function Formulaire({ v, ctx, onFini }: { v: VehiculeGestion | null; ctx: Contex
   }
 
   return (
-    <form className="gs-panneau gs-theme" onSubmit={envoyer}>
-      <header className="gs-theme__tete">
-        <h2>{v ? `Modifier ${v.nom}` : 'Ajouter un véhicule'}</h2>
-      </header>
-      <div className="gs-theme__champs">
+    <ModaleFormulaire
+      titre={v ? `Modifier ${v.nom}` : 'Ajouter un véhicule'}
+      aide="Les dates d’assurance et de contrôle technique déclenchent une alerte 30 jours avant leur fin."
+      large
+      occupe={occupe}
+      onFermer={onFini}
+      onEnvoyer={envoyer}
+    >
+      <div className="gs-modale__deux">
         <label>
           Nom
-          <input className="gs-champ" value={s.nom} onChange={(e) => maj('nom', e.target.value)} required minLength={2} maxLength={40} placeholder="Tricycle T-03" />
+          <input className="gs-champ" value={s.nom} onChange={(e) => maj('nom', e.target.value)} required minLength={2} maxLength={40} placeholder="Tricycle T-03" autoFocus />
         </label>
         <label>
           Plaque
@@ -124,11 +127,7 @@ function Formulaire({ v, ctx, onFini }: { v: VehiculeGestion | null; ctx: Contex
           <input className="gs-champ" value={s.note} onChange={(e) => maj('note', e.target.value)} maxLength={300} placeholder="Ex. pneu arrière à surveiller" />
         </label>
       </div>
-      <footer className="gs-theme__pied">
-        <button className="gs-bouton gs-bouton--plein" disabled={occupe}>Enregistrer</button>
-        <button type="button" className="gs-bouton" onClick={onFini}>Annuler</button>
-      </footer>
-    </form>
+    </ModaleFormulaire>
   );
 }
 
@@ -143,10 +142,21 @@ function OngletVehicules({ ctx }: { ctx: ContexteGestion }) {
 
   return (
     <>
-      <div className="gs-entete__actions gp-actions">
-        <button className="gs-bouton gs-bouton--plein" onClick={() => setEdition('nouveau')}>
-          Ajouter un véhicule
-        </button>
+      <div className="gs-barre-outils">
+        {donnees ? (
+          <Chiffres
+            elements={[
+              { libelle: 'Véhicules', valeur: donnees.filter((v) => v.statut !== 'HORS_SERVICE').length },
+              { libelle: 'Disponibles', valeur: donnees.filter((v) => v.statut === 'DISPONIBLE').length, ton: 'ok' },
+              {
+                libelle: 'En panne ou en entretien',
+                valeur: donnees.filter((v) => v.statut === 'EN_PANNE' || v.statut === 'EN_ENTRETIEN').length,
+                ton: donnees.some((v) => v.statut === 'EN_PANNE' || v.statut === 'EN_ENTRETIEN') ? 'attention' : undefined,
+              },
+            ]}
+          />
+        ) : <span />}
+        <BoutonAjout onClick={() => setEdition('nouveau')}>Ajouter un véhicule</BoutonAjout>
       </div>
 
       {edition ? <Formulaire key={edition === 'nouveau' ? 'nouveau' : edition.id} v={edition === 'nouveau' ? null : edition} ctx={ctx} onFini={fermer} /> : null}
@@ -154,7 +164,7 @@ function OngletVehicules({ ctx }: { ctx: ContexteGestion }) {
       {!donnees ? (
         <Chargement erreur={erreur} onReessayer={recharger} forme="tableau" />
       ) : donnees.length === 0 ? (
-        <Vide>Aucun véhicule pour l’instant. Ajoutez le premier avec le bouton ci-dessus.</Vide>
+        <Vide icone="parc">Aucun véhicule pour l’instant. Ajoutez le premier avec le bouton ci-dessus.</Vide>
       ) : (
         <div className="gs-tableau-boite">
           <table className="gs-tableau">

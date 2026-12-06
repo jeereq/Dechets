@@ -9,7 +9,7 @@ import {
 } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { JOURS, RESULTAT_PASSAGE, STATUT_PASSAGE } from './libelles';
-import { Chargement, EnTete, Etat, Onglets, Vide } from './Petits';
+import { BoutonAjout, Personne, Chargement, Chiffres, EnTete, Etat, ModaleFormulaire, Onglets, Vide } from './Petits';
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 
@@ -46,7 +46,7 @@ function Passages({ ctx }: { ctx: ContexteGestion }) {
 
   return (
     <>
-      <div className="gs-filtres">
+      <div className="gs-filtres gs-filtres--panneau">
         <label className="gs-etiquette">
           Jour
           <input className="gs-champ" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
@@ -76,16 +76,21 @@ function Passages({ ctx }: { ctx: ContexteGestion }) {
       </div>
 
       {donnees ? (
-        <p className="gs-resume">
-          {donnees.length} passage{donnees.length > 1 ? 's' : ''} · {comptes.A_FAIRE ?? 0} à faire · {comptes.FAIT ?? 0} à valider · {comptes.VALIDE ?? 0} validés
-          {comptes.REFUSE ? ` · ${comptes.REFUSE} refusés` : ''}
-        </p>
+        <Chiffres
+          elements={[
+            { libelle: 'Passages', valeur: donnees.length },
+            { libelle: 'À faire', valeur: comptes.A_FAIRE ?? 0 },
+            { libelle: 'À valider', valeur: comptes.FAIT ?? 0, ton: comptes.FAIT ? 'attention' : undefined },
+            { libelle: 'Validés', valeur: comptes.VALIDE ?? 0, ton: comptes.VALIDE ? 'ok' : undefined },
+            ...(comptes.REFUSE ? [{ libelle: 'Refusés', valeur: comptes.REFUSE }] : []),
+          ]}
+        />
       ) : null}
 
       {!donnees ? (
-        <Chargement erreur={erreur} onReessayer={recharger} />
+        <Chargement erreur={erreur} onReessayer={recharger} forme="tableau" />
       ) : donnees.length === 0 ? (
-        <Vide>Aucun passage ce jour-là. Appuyez sur « Préparer la tournée » pour créer la liste des équipes qui travaillent ce jour.</Vide>
+        <Vide icone="tournees">Aucun passage ce jour-là. Appuyez sur « Préparer la tournée » pour créer la liste des équipes qui travaillent ce jour.</Vide>
       ) : (
         <div className="gs-tableau-boite">
           <table className="gs-tableau">
@@ -103,8 +108,7 @@ function Passages({ ctx }: { ctx: ContexteGestion }) {
               {donnees.map((p) => (
                 <tr key={p.id}>
                   <td>
-                    <strong>{p.menage.nom}</strong>
-                    <span className="gs-discret">{p.menage.code}</span>
+                    <Personne nom={p.menage.nom} detail={p.menage.code} />
                   </td>
                   <td>
                     {p.menage.avenue}, {p.menage.parcelle}
@@ -194,21 +198,23 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
 
   return (
     <>
-      <div className="gs-actions-ligne">
-        <button className="gs-bouton gs-bouton--plein" onClick={() => ouvrir('nouvelle')}>
-          Nouvelle équipe
-        </button>
+      <div className="gs-barre-outils">
+        <span className="gs-discret">{donnees ? `${donnees.length} équipe${donnees.length > 1 ? 's' : ''}` : ''}</span>
+        <BoutonAjout onClick={() => ouvrir('nouvelle')}>Nouvelle équipe</BoutonAjout>
       </div>
 
       {edition ? (
-        <form
-          className="gs-panneau gs-formulaire"
-          onSubmit={(e) => {
-            e.preventDefault();
+        <ModaleFormulaire
+          titre={edition === 'nouvelle' ? 'Nouvelle équipe' : `Modifier ${edition.nom}`}
+          aide="Une équipe passe chez ses abonnés les jours choisis. Ses membres se règlent dans « Équipe terrain »."
+          occupe={occupe}
+          desactive={jours.length === 0}
+          onFermer={() => setEdition(null)}
+          onEnvoyer={() => {
             const corps = { nom, vehicule, jours, communeSlug: communeSlug || null };
             void agir(
               () => (edition === 'nouvelle' ? g('/equipes', { corps }) : g(`/equipes/${edition.id}`, { methode: 'PATCH', corps })),
-              'Équipe enregistrée.',
+              edition === 'nouvelle' ? `${nom} créée.` : 'Équipe enregistrée.',
               () => {
                 setEdition(null);
                 recharger();
@@ -216,27 +222,28 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
             );
           }}
         >
-          <h2>{edition === 'nouvelle' ? 'Nouvelle équipe' : `Modifier ${edition.nom}`}</h2>
           <label>
             Nom
-            <input className="gs-champ" value={nom} onChange={(e) => setNom(e.target.value)} required minLength={2} placeholder="Équipe 1" />
+            <input className="gs-champ" value={nom} onChange={(e) => setNom(e.target.value)} required minLength={2} autoFocus placeholder="Équipe 1" />
           </label>
-          <label>
-            Véhicule
-            <select className="gs-champ" value={vehicule} onChange={(e) => setVehicule(e.target.value as 'CAMION' | 'TRICYCLE')}>
-              <option value="TRICYCLE">Tricycle</option>
-              <option value="CAMION">Camion</option>
-            </select>
-          </label>
-          <label>
-            Commune
-            <select className="gs-champ" value={communeSlug} onChange={(e) => setCommuneSlug(e.target.value)}>
-              <option value="">Aucune</option>
-              {(communes ?? []).filter((c) => c.statut === 'OUVERTE').map((c) => (
-                <option key={c.slug} value={c.slug}>{c.nom}</option>
-              ))}
-            </select>
-          </label>
+          <div className="gs-modale__deux">
+            <label>
+              Véhicule habituel
+              <select className="gs-champ" value={vehicule} onChange={(e) => setVehicule(e.target.value as 'CAMION' | 'TRICYCLE')}>
+                <option value="TRICYCLE">Tricycle</option>
+                <option value="CAMION">Camion</option>
+              </select>
+            </label>
+            <label>
+              Commune
+              <select className="gs-champ" value={communeSlug} onChange={(e) => setCommuneSlug(e.target.value)}>
+                <option value="">Aucune</option>
+                {(communes ?? []).filter((c) => c.statut === 'OUVERTE').map((c) => (
+                  <option key={c.slug} value={c.slug}>{c.nom}</option>
+                ))}
+              </select>
+            </label>
+          </div>
           <fieldset className="gs-jours">
             <legend>Jours de passage</legend>
             {JOURS.map((j, i) => (
@@ -250,17 +257,13 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
               </label>
             ))}
           </fieldset>
-          <div className="gs-actions-ligne">
-            <button className="gs-bouton gs-bouton--plein" disabled={occupe}>Enregistrer</button>
-            <button type="button" className="gs-bouton" onClick={() => setEdition(null)}>Annuler</button>
-          </div>
-        </form>
+        </ModaleFormulaire>
       ) : null}
 
       {!donnees ? (
         <Chargement erreur={erreur} onReessayer={recharger} />
       ) : donnees.length === 0 ? (
-        <Vide>Aucune équipe. Créez la première pour pouvoir préparer des tournées.</Vide>
+        <Vide icone="tournees" action={<BoutonAjout onClick={() => ouvrir('nouvelle')}>Nouvelle équipe</BoutonAjout>}>Aucune équipe. Créez la première pour pouvoir préparer des tournées.</Vide>
       ) : (
         <ul className="gs-cartes-liste gs-cartes-liste--grille">
           {donnees.map((e) => (

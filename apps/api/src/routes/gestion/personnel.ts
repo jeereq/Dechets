@@ -50,7 +50,7 @@ export async function personnelGestion(app: FastifyInstance) {
       return reply.status(201).send({ data: { id: g.id } });
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
-        throw new ErreurMetier(409, 'Ce numero est deja enregistre.');
+        throw new ErreurMetier(409, 'Ce numéro est déjà enregistré.');
       }
       throw e;
     }

@@ -1,4 +1,5 @@
-import { useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { IconeGestion, type NomIconeGestion } from './IconesGestion';
 import { formaterPrix } from '@/lib/format';
 import { Chargeur, SqueletteListe, SqueletteTableau, SqueletteTableauDeBord } from '@/components/Squelette';
 import { ton } from './libelles';
@@ -38,14 +39,158 @@ export function Chargement({
   );
 }
 
-export function Vide({ children }: { children: ReactNode }) {
-  return <p className="gs-vide">{children}</p>;
+/** Rien à montrer : une icône, une phrase, et éventuellement le bouton qui règle la question. */
+export function Vide({ children, icone = 'vide', action }: { children: ReactNode; icone?: NomIconeGestion; action?: ReactNode }) {
+  return (
+    <div className="gs-vide">
+      <span className="gs-vide__icone" aria-hidden="true"><IconeGestion nom={icone} taille={26} /></span>
+      <p>{children}</p>
+      {action}
+    </div>
+  );
+}
+
+/** Quelques chiffres clés en tête de page. `ton` met en avant ce qui demande une action. */
+export function Chiffres({ elements }: { elements: Array<{ libelle: string; valeur: ReactNode; ton?: 'attention' | 'ok' }> }) {
+  return (
+    <dl className="gs-chiffres">
+      {elements.map((e) => (
+        <div key={e.libelle} className={`gs-chiffre${e.ton ? ` gs-chiffre--${e.ton}` : ''}`}>
+          <dt>{e.libelle}</dt>
+          <dd>{e.valeur}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Pastille aux initiales (ou photo) devant un nom. */
+export function Avatar({ nom, photo, taille = 36 }: { nom: string; photo?: string | null; taille?: number }) {
+  const initiales = nom
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((m) => m[0]!.toUpperCase())
+    .join('');
+  return photo ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img className="gs-avatar" src={photo} alt="" width={taille} height={taille} style={{ width: taille, height: taille }} />
+  ) : (
+    <span className="gs-avatar" aria-hidden="true" style={{ width: taille, height: taille, fontSize: Math.round(taille * 0.38) }}>{initiales}</span>
+  );
+}
+
+/** Un nom avec sa pastille et une ligne discrète dessous. */
+export function Personne({ nom, detail, photo }: { nom: ReactNode; detail?: ReactNode; photo?: string | null }) {
+  return (
+    <span className="gs-personne">
+      <Avatar nom={typeof nom === 'string' ? nom : '?'} photo={photo} />
+      <span>
+        <strong>{nom}</strong>
+        {detail ? <span className="gs-discret">{detail}</span> : null}
+      </span>
+    </span>
+  );
+}
+
+/** Bouton d'ouverture d'un formulaire de création, avec le « + ». */
+export function BoutonAjout({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+  return (
+    <button type="button" className="gs-bouton gs-bouton--plein gs-bouton--icone" onClick={onClick}>
+      <IconeGestion nom="plus" taille={18} />
+      {children}
+    </button>
+  );
+}
+
+/**
+ * Un formulaire dans une fenêtre modale (élément <dialog> natif : Échap ferme, le focus reste dedans,
+ * le reste de la page est inerte). À n'afficher que lorsqu'il est ouvert ; `onFermer` le retire.
+ * Le formulaire reste ouvert si l'envoi échoue : c'est à `onEnvoyer` de fermer en cas de succès.
+ */
+export function ModaleFormulaire({
+  titre,
+  aide,
+  onFermer,
+  onEnvoyer,
+  libelle = 'Enregistrer',
+  occupe,
+  desactive,
+  large,
+  children,
+}: {
+  titre: string;
+  aide?: ReactNode;
+  onFermer: () => void;
+  onEnvoyer: () => void;
+  libelle?: string;
+  occupe?: boolean;
+  desactive?: boolean;
+  large?: boolean;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const id = useId();
+  const fermer = useRef(onFermer);
+  fermer.current = onFermer;
+
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (!d.open) d.showModal();
+    const annuler = (e: Event) => {
+      e.preventDefault();
+      fermer.current();
+    };
+    d.addEventListener('cancel', annuler);
+    document.documentElement.classList.add('gs-sans-defilement');
+    return () => {
+      d.removeEventListener('cancel', annuler);
+      document.documentElement.classList.remove('gs-sans-defilement');
+    };
+  }, []);
+
+  function envoyer(e: FormEvent) {
+    e.preventDefault();
+    onEnvoyer();
+  }
+
+  return (
+    <dialog
+      ref={ref}
+      className={`gs-modale${large ? ' gs-modale--large' : ''}`}
+      aria-labelledby={`${id}-titre`}
+      // Un clic sur le voile (hors de la fenêtre) ferme, comme Échap.
+      onMouseDown={(e) => {
+        if (e.target === ref.current) onFermer();
+      }}
+    >
+      <form className="gs-modale__boite" onSubmit={envoyer}>
+        <header className="gs-modale__tete">
+          <div>
+            <h2 id={`${id}-titre`}>{titre}</h2>
+            {aide ? <p className="gs-discret">{aide}</p> : null}
+          </div>
+          <button type="button" className="gs-modale__fermer" onClick={onFermer} aria-label="Fermer">
+            <IconeGestion nom="fermer" taille={20} />
+          </button>
+        </header>
+        <div className="gs-modale__corps">{children}</div>
+        <footer className="gs-modale__pied">
+          <button type="button" className="gs-bouton" onClick={onFermer}>Annuler</button>
+          <button className="gs-bouton gs-bouton--plein" disabled={occupe || desactive}>
+            {occupe ? 'Enregistrement…' : libelle}
+          </button>
+        </footer>
+      </form>
+    </dialog>
+  );
 }
 
 export function EnTete({ titre, aide, actions }: { titre: string; aide?: string; actions?: ReactNode }) {
   return (
     <div className="gs-entete">
-      <div>
+      <div className="gs-entete__texte">
         <h1>{titre}</h1>
         {aide ? <p className="gs-entete__aide">{aide}</p> : null}
       </div>

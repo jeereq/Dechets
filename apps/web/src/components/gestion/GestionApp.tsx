@@ -185,12 +185,7 @@ export function GestionApp({ locale }: { locale: Locale }) {
       />
 
       <main className="gs-corps">
-        {annonce ? (
-          <p className={`gs-annonce ${annonce.ok ? 'gs-annonce--ok' : 'gs-annonce--ko'}`} role={annonce.ok ? 'status' : 'alert'}>
-            {annonce.texte}
-            <button className="gs-annonce__fermer" onClick={() => setAnnonce(null)} aria-label="Fermer">×</button>
-          </p>
-        ) : null}
+        {annonce ? <Annonce texte={annonce.texte} ok={annonce.ok} onFermer={() => setAnnonce(null)} /> : null}
         {courante === 'tableau' ? <VueTableau ctx={ctx} /> : null}
         {courante === 'abonnes' ? <VueAbonnes ctx={ctx} /> : null}
         {courante === 'demandes' ? <VueDemandes ctx={ctx} /> : null}
@@ -206,5 +201,31 @@ export function GestionApp({ locale }: { locale: Locale }) {
         {courante === 'compte' ? <VueCompte ctx={ctx} /> : null}
       </main>
     </div>
+  );
+}
+
+/**
+ * Le message de succès ou d'erreur. Affiché dans la couche supérieure du navigateur (popover) :
+ * il reste visible au-dessus d'une fenêtre modale ouverte, où se produisent la plupart des erreurs.
+ */
+function Annonce({ texte, ok, onFermer }: { texte: string; ok: boolean; onFermer: () => void }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    const el = ref.current as (HTMLParagraphElement & { showPopover?: () => void; hidePopover?: () => void }) | null;
+    if (!el?.showPopover) return;
+    el.setAttribute('popover', 'manual');
+    // Refermer puis rouvrir le remet au-dessus d'une modale ouverte entre-temps.
+    try {
+      el.hidePopover?.();
+    } catch {
+      /* pas encore ouvert */
+    }
+    el.showPopover();
+  }, [texte, ok]);
+  return (
+    <p ref={ref} className={`gs-annonce ${ok ? 'gs-annonce--ok' : 'gs-annonce--ko'}`} role={ok ? 'status' : 'alert'}>
+      {texte}
+      <button className="gs-annonce__fermer" onClick={onFermer} aria-label="Fermer">×</button>
+    </p>
   );
 }

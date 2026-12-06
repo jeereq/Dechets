@@ -21,7 +21,7 @@ import {
   STATUT_PASSAGE,
   TYPE_DEMANDE,
 } from './libelles';
-import { Chargement, EnTete, Etat, Onglets, Pagination, Vide } from './Petits';
+import { Chargement, Chiffres, EnTete, Etat, Onglets, Pagination, Personne, Vide } from './Petits';
 
 export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
   const [q, setQ] = useState('');
@@ -57,8 +57,17 @@ export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
         ]}
       />
 
+      {donnees ? (
+        <Chiffres
+          elements={[
+            { libelle: statut ? STATUT_MENAGE[statut] ?? 'Abonnés' : 'Abonnés', valeur: donnees.total },
+            { libelle: 'Inscriptions à valider', valeur: donnees.aValider, ton: donnees.aValider ? 'attention' : undefined },
+          ]}
+        />
+      ) : null}
+
       <form
-        className="gs-filtres"
+        className="gs-filtres gs-filtres--panneau"
         onSubmit={(e) => {
           e.preventDefault();
           setPage(1);
@@ -79,15 +88,14 @@ export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
       {!donnees ? (
         <Chargement erreur={erreur} onReessayer={recharger} forme="tableau" />
       ) : donnees.elements.length === 0 ? (
-        <Vide>Aucun abonné ne correspond.</Vide>
+        <Vide icone="abonnes">Aucun abonné ne correspond.</Vide>
       ) : (
         <div className={`gs-tableau-boite${chargement ? ' gs-charge' : ''}`}>
           <table className="gs-tableau">
             <thead>
               <tr>
                 <th>N°</th>
-                <th>Nom</th>
-                <th>Téléphone</th>
+                <th>Abonné</th>
                 <th>Adresse</th>
                 <th>Formule</th>
                 <th className="gs-droite">Crédit</th>
@@ -102,8 +110,7 @@ export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
                       {m.code}
                     </button>
                   </td>
-                  <td>{m.nom}</td>
-                  <td>{m.telephone}</td>
+                  <td><Personne nom={m.nom} detail={m.telephone} /></td>
                   <td>
                     {m.avenue}, {m.parcelle} · {m.commune.nom}
                   </td>

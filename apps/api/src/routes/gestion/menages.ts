@@ -94,7 +94,7 @@ export async function menagesGestion(app: FastifyInstance) {
         notifications: { orderBy: { creeLe: 'desc' }, take: 10 },
       },
     });
-    if (!m) throw new ErreurMetier(404, 'Abonne introuvable');
+    if (!m) throw new ErreurMetier(404, 'Abonné introuvable.');
     return reply.send({ data: m });
   });
 
@@ -110,7 +110,7 @@ export async function menagesGestion(app: FastifyInstance) {
       return reply.send({ data: { id: m.id, statut: m.statut, equipeId: m.equipeId, formule: m.formule } });
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') {
-        throw new ErreurMetier(404, 'Abonne introuvable');
+        throw new ErreurMetier(404, 'Abonné introuvable.');
       }
       throw e;
     }
@@ -126,7 +126,7 @@ export async function menagesGestion(app: FastifyInstance) {
     const { equipeId } = lire(z.object({ equipeId: z.string().min(1).nullable().optional() }), request.body ?? {});
 
     const m = await prisma.menage.findUnique({ where: { id }, include: { commune: { select: { nom: true, statut: true } } } });
-    if (!m) throw new ErreurMetier(404, 'Abonne introuvable');
+    if (!m) throw new ErreurMetier(404, 'Abonné introuvable.');
     if (m.statut !== 'A_VALIDER') throw new ErreurMetier(409, "Ce compte n'attend pas de validation.");
     if (equipeId && !(await prisma.equipe.findUnique({ where: { id: equipeId } }))) {
       throw new ErreurMetier(404, 'Equipe introuvable');
@@ -150,7 +150,7 @@ export async function menagesGestion(app: FastifyInstance) {
     const { motif } = lire(z.object({ motif: z.string().trim().max(160).optional() }), request.body ?? {});
 
     const m = await prisma.menage.findUnique({ where: { id } });
-    if (!m) throw new ErreurMetier(404, 'Abonne introuvable');
+    if (!m) throw new ErreurMetier(404, 'Abonné introuvable.');
     if (m.statut !== 'A_VALIDER') throw new ErreurMetier(409, "Ce compte n'attend pas de validation.");
 
     const maj = await prisma.menage.update({ where: { id }, data: { statut: 'RESILIE', attendOuverture: false } });

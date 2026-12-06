@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { formaterMontant } from '@/lib/format';
 import { g, type CarburantGestion, type RapportParc, type TotalRapport, type VehiculeGestion } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { dateFr, moisFr, TYPE_VEHICULE } from './libelles';
-import { Chargement, Confirmer, Vide } from './Petits';
+import { BoutonAjout, Chargement, Confirmer, ModaleFormulaire, Vide } from './Petits';
 import { enFrancs } from './VueEntretien';
 
 const aujourdhui = () => new Date(Date.now() + 3600 * 1000).toISOString().slice(0, 10);
@@ -123,12 +123,12 @@ function Achats({ ctx }: { ctx: ContexteGestion }) {
   const { occupe, agir } = useAction(ctx);
   const [s, setS] = useState({ vehiculeId: '', faitLe: aujourdhui(), litres: '', cout: '', kilometrage: '' });
   const maj = (k: keyof typeof s, v: string) => setS((x) => ({ ...x, [k]: v }));
+  const [ajout, setAjout] = useState(false);
 
   if (!donnees || !vehicules) return <Chargement erreur={erreur} onReessayer={recharger} forme="tableau" />;
   const { devise, achats } = donnees;
 
-  function envoyer(e: FormEvent) {
-    e.preventDefault();
+  function envoyer() {
     void agir(
       () =>
         g('/carburant', {
@@ -143,6 +143,7 @@ function Achats({ ctx }: { ctx: ContexteGestion }) {
       'Achat de carburant enregistré.',
       () => {
         setS((x) => ({ ...x, litres: '', cout: '', kilometrage: '' }));
+        setAjout(false);
         recharger();
       },
     );
@@ -150,14 +151,27 @@ function Achats({ ctx }: { ctx: ContexteGestion }) {
 
   return (
     <section className="gs-panneau gs-theme">
-      <header className="gs-theme__tete">
-        <h2>Achats de carburant</h2>
-        <p className="gs-discret">Notez chaque plein : le rapport en déduit le coût au kilomètre de chaque véhicule.</p>
+      <header className="gs-theme__tete gs-theme__tete--actions">
+        <div>
+          <h2>Achats de carburant</h2>
+          <p className="gs-discret">Notez chaque plein : le rapport en déduit le coût au kilomètre de chaque véhicule.</p>
+        </div>
+        <BoutonAjout onClick={() => setAjout(true)}>Ajouter un plein</BoutonAjout>
       </header>
-      <form className="gs-theme__champs" onSubmit={envoyer}>
+      {ajout ? (
+      <ModaleFormulaire
+        titre="Ajouter un plein"
+        aide="Le compteur, s’il est noté, met à jour le kilométrage du véhicule."
+        libelle="Ajouter"
+        occupe={occupe}
+        desactive={!s.vehiculeId || !s.litres || !s.cout}
+        onFermer={() => setAjout(false)}
+        onEnvoyer={envoyer}
+      >
+      <div className="gs-modale__deux">
         <label>
           Véhicule
-          <select className="gs-champ" value={s.vehiculeId} onChange={(e) => maj('vehiculeId', e.target.value)} required>
+          <select className="gs-champ" value={s.vehiculeId} onChange={(e) => maj('vehiculeId', e.target.value)} required autoFocus>
             <option value="">Choisir…</option>
             {vehicules.filter((v) => v.statut !== 'HORS_SERVICE').map((v) => <option key={v.id} value={v.id}>{v.nom}</option>)}
           </select>
@@ -178,12 +192,11 @@ function Achats({ ctx }: { ctx: ContexteGestion }) {
           Compteur (km, facultatif)
           <input className="gs-champ" inputMode="numeric" value={s.kilometrage} onChange={(e) => maj('kilometrage', e.target.value.replace(/\D/g, ''))} maxLength={7} />
         </label>
-        <div className="gp-envoi">
-          <button className="gs-bouton gs-bouton--plein" disabled={occupe || !s.vehiculeId || !s.litres || !s.cout}>Ajouter</button>
-        </div>
-      </form>
+      </div>
+      </ModaleFormulaire>
+      ) : null}
       {achats.length === 0 ? (
-        <Vide>Aucun achat de carburant enregistré.</Vide>
+        <Vide icone="paiements">Aucun achat de carburant enregistré.</Vide>
       ) : (
         <div className="gs-tableau-boite">
           <table className="gs-tableau">

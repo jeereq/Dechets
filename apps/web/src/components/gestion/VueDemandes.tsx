@@ -5,7 +5,7 @@ import { g, type DemandeGestion, type EquipeGestion } from '@/lib/gestion-api';
 import { formaterPrix } from '@/lib/format';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { dateFr, STATUT_DEMANDE, TYPE_DEMANDE } from './libelles';
-import { Chargement, Confirmer, EnTete, Etat, Onglets, Vide } from './Petits';
+import { Avatar, Chargement, Confirmer, EnTete, Etat, ModaleFormulaire, Onglets, Vide } from './Petits';
 
 const ONGLETS = [
   { id: 'A_TRAITER', libelle: 'À traiter' },
@@ -50,20 +50,23 @@ export function VueDemandes({ ctx }: { ctx: ContexteGestion }) {
       {!donnees ? (
         <Chargement erreur={erreur} onReessayer={recharger} />
       ) : donnees.length === 0 ? (
-        <Vide>Aucune demande ici.</Vide>
+        <Vide icone="demandes">Aucune demande ici.</Vide>
       ) : (
-        <ul className="gs-cartes-liste">
+        <ul className="gs-cartes-liste gs-cartes-liste--grille gs-cartes-liste--larges">
           {donnees.map((d) => (
             <li key={d.id} className="gs-demande">
               <div className="gs-demande__tete">
-                <div>
-                  <strong>{d.menage.nom}</strong> <span className="gs-discret">{d.menage.code}</span>
+                <div className="gs-personne">
+                  <Avatar nom={d.menage.nom} />
+                  <div>
+                  <strong>{d.menage.nom}</strong> <span className="gs-code gs-code--discret">{d.menage.code}</span>
                   <div className="gs-discret">
                     {d.menage.avenue}, {d.menage.parcelle} · {d.menage.commune.nom}
                     {d.menage.repere ? ` · ${d.menage.repere}` : ''}
                   </div>
                   <div className="gs-discret">
                     <a href={`tel:${d.menage.telephone}`}>{d.menage.telephone}</a>
+                  </div>
                   </div>
                 </div>
                 <Etat statut={d.statut} libelle={STATUT_DEMANDE[d.statut] ?? d.statut} />
@@ -76,41 +79,7 @@ export function VueDemandes({ ctx }: { ctx: ContexteGestion }) {
                 {d.equipe ? ` · ${d.equipe.nom}` : ''}
               </p>
 
-              {planif === d.id ? (
-                <form
-                  className="gs-formulaire gs-formulaire--ligne"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void agir(
-                      () =>
-                        g(`/demandes/${d.id}/planifier`, {
-                          corps: { datePlanifiee: `${date}T08:00:00.000Z`, equipeId: equipeId || null },
-                        }),
-                      'Demande planifiée. L’abonné est prévenu.',
-                      () => {
-                        setPlanif(null);
-                        recharger();
-                      },
-                    );
-                  }}
-                >
-                  <label>
-                    Jour du passage
-                    <input className="gs-champ" type="date" value={date} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setDate(e.target.value)} required />
-                  </label>
-                  <label>
-                    Équipe
-                    <select className="gs-champ" value={equipeId} onChange={(e) => setEquipeId(e.target.value)} required>
-                      <option value="">Choisir…</option>
-                      {(equipes ?? []).map((e) => (
-                        <option key={e.id} value={e.id}>{e.nom}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <button className="gs-bouton gs-bouton--plein" disabled={occupe}>Planifier</button>
-                  <button type="button" className="gs-bouton" onClick={() => setPlanif(null)}>Annuler</button>
-                </form>
-              ) : d.statut === 'RECUE' || d.statut === 'PLANIFIEE' ? (
+              {d.statut === 'RECUE' || d.statut === 'PLANIFIEE' ? (
                 <div className="gs-actions-ligne">
                   <button className="gs-bouton gs-bouton--plein" onClick={() => ouvrirPlanification(d)}>
                     {d.statut === 'RECUE' ? 'Planifier' : 'Changer le jour'}
@@ -136,6 +105,45 @@ export function VueDemandes({ ctx }: { ctx: ContexteGestion }) {
           ))}
         </ul>
       )}
+      {planif && donnees?.find((d) => d.id === planif) ? (() => {
+        const d = donnees.find((x) => x.id === planif)!;
+        return (
+          <ModaleFormulaire
+            titre={d.statut === 'RECUE' ? 'Planifier le passage' : 'Changer le jour du passage'}
+            aide={`${d.menage.nom} (${d.menage.code}) · ${d.menage.avenue}, ${d.menage.commune.nom}. L’abonné est prévenu par SMS.`}
+            libelle="Planifier"
+            occupe={occupe}
+            desactive={!equipeId}
+            onFermer={() => setPlanif(null)}
+            onEnvoyer={() =>
+              void agir(
+                () => g(`/demandes/${d.id}/planifier`, { corps: { datePlanifiee: `${date}T08:00:00.000Z`, equipeId: equipeId || null } }),
+                'Demande planifiée. L’abonné est prévenu.',
+                () => {
+                  setPlanif(null);
+                  recharger();
+                },
+              )
+            }
+          >
+            <div className="gs-modale__deux">
+              <label>
+                Jour du passage
+                <input className="gs-champ" type="date" value={date} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setDate(e.target.value)} required autoFocus />
+              </label>
+              <label>
+                Équipe
+                <select className="gs-champ" value={equipeId} onChange={(e) => setEquipeId(e.target.value)} required>
+                  <option value="">Choisir…</option>
+                  {(equipes ?? []).map((e) => (
+                    <option key={e.id} value={e.id}>{e.nom}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </ModaleFormulaire>
+        );
+      })() : null}
     </>
   );
 }

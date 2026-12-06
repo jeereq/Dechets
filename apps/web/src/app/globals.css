@@ -6442,3 +6442,508 @@ figcaption {
   display: flex;
   align-items: flex-end;
 }
+
+/* ===================================================================== */
+/* Back-office : finitions communes (en-têtes, chiffres, tableaux, cartes) */
+/* ===================================================================== */
+.gs-corps {
+  gap: 20px;
+}
+
+.gs-entete {
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  padding-bottom: 4px;
+}
+
+.gs-entete__texte {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.gs-entete h1 {
+  font-size: 34px;
+  letter-spacing: -0.02em;
+}
+
+.gs-entete__aide {
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.gs-entete__actions {
+  flex: none;
+}
+
+@media (max-width: 720px) {
+  .gs-entete {
+    flex-wrap: wrap;
+  }
+}
+
+.gs-bouton {
+  transition: background-color 0.15s, filter 0.15s, box-shadow 0.15s;
+}
+
+.gs-bouton:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--vert) 45%, transparent);
+  outline-offset: 2px;
+}
+
+.gs-bouton--plein {
+  box-shadow: 0 6px 16px -10px rgba(15, 107, 55, 0.8);
+}
+
+.gs-bouton--icone {
+  gap: 8px;
+  padding-left: 14px;
+}
+
+.gs-champ {
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.gs-champ:focus {
+  outline: none;
+  border-color: var(--vert);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--vert) 18%, transparent);
+}
+
+/* état vide */
+.gs-vide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 36px 24px;
+  border: 1.5px dashed var(--ligne);
+  border-radius: var(--r-lg);
+}
+
+.gs-vide p {
+  margin: 0;
+  max-width: 52ch;
+}
+
+.gs-vide__icone {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--vert-pale);
+  color: var(--vert);
+}
+
+p.gs-vide--erreur {
+  display: block;
+}
+
+/* chiffres clés en tête de page */
+.gs-chiffres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+}
+
+.gs-chiffre {
+  flex: 0 1 auto;
+  min-width: 150px;
+  padding: 12px 18px;
+  border: 1px solid var(--ligne);
+  border-radius: var(--r);
+  background: var(--blanc);
+}
+
+.gs-chiffre dt {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gris);
+}
+
+.gs-chiffre dd {
+  margin: 2px 0 0;
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--vert-fonce);
+  font-variant-numeric: tabular-nums;
+}
+
+.gs-chiffre--attention {
+  border-color: #f1d08a;
+  background: #fff8e6;
+}
+
+.gs-chiffre--attention dd {
+  color: var(--ambre);
+}
+
+.gs-chiffre--ok dd {
+  color: var(--vert);
+}
+
+/* barre d'outils : chiffres ou compteur à gauche, bouton à droite */
+.gs-barre-outils {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gs-filtres--panneau {
+  padding: 10px;
+  border: 1px solid var(--ligne);
+  border-radius: var(--r);
+  background: var(--blanc);
+}
+
+/* personnes : pastille + nom */
+.gs-avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  background: var(--vert-pale);
+  color: var(--vert-fonce);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  object-fit: cover;
+}
+
+.gs-personne {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.gs-personne strong {
+  display: block;
+}
+
+.gs-code {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+.gs-code--discret {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gris);
+}
+
+.gs-montant {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* tableaux */
+.gs-tableau-boite {
+  box-shadow: 0 1px 2px rgba(11, 60, 34, 0.04), 0 8px 24px -20px rgba(11, 60, 34, 0.35);
+}
+
+.gs-tableau th {
+  padding: 12px 16px;
+  background: #f5f9f6;
+  border-bottom: 1px solid var(--ligne);
+  color: var(--gris);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.gs-tableau td {
+  padding: 14px 16px;
+  vertical-align: middle;
+}
+
+.gs-tableau tbody tr:first-child td {
+  border-top: 0;
+}
+
+.gs-tableau tbody tr {
+  transition: background-color 0.12s;
+}
+
+.gs-tableau tbody tr:hover td {
+  background: #f8fbf9;
+}
+
+/* cartes */
+.gs-panneau,
+.gs-demande {
+  box-shadow: 0 1px 2px rgba(11, 60, 34, 0.04), 0 8px 24px -20px rgba(11, 60, 34, 0.35);
+}
+
+.gs-demande {
+  gap: 12px;
+  padding: 18px 20px;
+  border-radius: var(--r-lg);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.gs-demande:hover {
+  border-color: var(--clair);
+}
+
+.gs-demande__tete {
+  align-items: flex-start;
+}
+
+.gs-demande .gs-actions-ligne {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--ligne);
+}
+
+.gs-cartes-liste--larges {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+}
+
+.gs-actions-ligne--petit .gs-bouton,
+.gs-demande .gs-actions-ligne .gs-bouton {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+
+.gs-theme__tete--actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+/* onglets : la pastille active un peu plus marquée */
+.gs-onglet {
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.gs-onglet:not(.gs-onglet--actif):hover {
+  border-color: var(--clair);
+  background: #f8fbf9;
+}
+
+/* ===================================================================== */
+/* Fenêtre modale (formulaires de création)                              */
+/* ===================================================================== */
+html.gs-sans-defilement {
+  overflow: hidden;
+}
+
+.gs-modale {
+  width: min(580px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-xl);
+  background: var(--blanc);
+  color: var(--encre);
+  box-shadow: 0 30px 80px -20px rgba(11, 60, 34, 0.45);
+  overflow: hidden;
+}
+
+.gs-modale--large {
+  width: min(780px, calc(100vw - 32px));
+}
+
+.gs-modale::backdrop {
+  background: rgba(11, 40, 24, 0.45);
+  backdrop-filter: blur(3px);
+}
+
+.gs-modale[open] {
+  animation: gs-modale-entree 0.18s ease-out;
+}
+
+@keyframes gs-modale-entree {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+
+.gs-modale__boite {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 48px);
+}
+
+.gs-modale__tete {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 24px 16px;
+  border-bottom: 1px solid var(--ligne);
+}
+
+.gs-modale__tete h2 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
+
+.gs-modale__tete .gs-discret {
+  margin: 4px 0 0;
+  max-width: 56ch;
+  line-height: 1.45;
+}
+
+.gs-modale__fermer {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: #f1f5f2;
+  color: var(--encre);
+  cursor: pointer;
+}
+
+.gs-modale__fermer:hover {
+  background: var(--vert-pale);
+}
+
+.gs-modale__corps {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 24px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.gs-modale__corps :where(label) {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.gs-modale__corps :where(label) .gs-discret {
+  font-weight: 400;
+}
+
+.gs-modale__deux {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 16px;
+}
+
+.gs-modale__pied {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--ligne);
+  background: #f8fbf9;
+}
+
+/* Sur téléphone : une feuille qui monte du bas. */
+@media (max-width: 640px) {
+  .gs-modale,
+  .gs-modale--large {
+    width: 100vw;
+    max-height: 92dvh;
+    margin: auto 0 0;
+    border-radius: var(--r-xl) var(--r-xl) 0 0;
+  }
+
+  .gs-modale__boite {
+    max-height: 92dvh;
+  }
+
+  .gs-modale__pied .gs-bouton {
+    flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gs-modale[open] {
+    animation: none;
+  }
+}
+
+/* choix exclusif en boutons (ex. espèces / virement) */
+.gs-choix {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.gs-choix legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.gs-modale__corps .gs-choix__option,
+.gs-choix__option {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 140px;
+  min-height: 46px;
+  border: 1.5px solid var(--ligne);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.gs-choix__option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gs-choix__option:has(input:focus-visible) {
+  outline: 3px solid color-mix(in srgb, var(--vert) 45%, transparent);
+  outline-offset: 2px;
+}
+
+.gs-choix__option--actif {
+  border-color: var(--vert);
+  background: var(--vert-pale);
+  color: var(--vert-fonce);
+}
+
+.gs-modale__corps .gs-jour {
+  font-weight: 700;
+}
+
+/* le message de succès ou d'erreur, au-dessus de tout (popover) */
+.gs-annonce[popover] {
+  position: fixed;
+  inset: 16px auto auto 50%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 32px));
+  margin: 0;
+  overflow: visible;
+}
+
+.gs-modale__corps .gs-champ {
+  font-weight: 400;
+}
+
+.gs-tableau .gs-devise__actions {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+
+.gs-tableau .gs-champ--discret {
+  min-width: 150px;
+}

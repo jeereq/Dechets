@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { g, type EquipeGestion, type MembrePersonnel, type Poste } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { POSTES } from './libelles';
-import { Chargement, EnTete, Etat, Vide } from './Petits';
+import { BoutonAjout, Chargement, Chiffres, EnTete, Etat, ModaleFormulaire, Personne, Vide } from './Petits';
 
 const DIRECTION: Poste[] = ['ADMIN', 'SUPERVISEUR'];
 
@@ -24,34 +24,47 @@ export function VueEquipe({ ctx }: { ctx: ContexteGestion }) {
     <>
       <EnTete
         titre="Équipe terrain"
-        aide="Les personnes qui travaillent pour BENIME : administrateur, superviseurs, chauffeurs, éboueurs, agents de recouvrement. Elles se connectent avec leur téléphone (mot de passe ou code SMS). Les comptes de direction ne sont gérés que par un administrateur. Pour l’équipe montrée sur le site web, voir « Équipe du site »."
+        aide="Les personnes qui travaillent pour BENIME. Elles se connectent avec leur téléphone (mot de passe ou code SMS). Les comptes de direction ne sont gérés que par un administrateur."
         actions={
-          <button className="gs-bouton gs-bouton--plein" onClick={() => setAjout(!ajout)}>
-            Ajouter une personne
-          </button>
+          <BoutonAjout onClick={() => setAjout(true)}>Ajouter une personne</BoutonAjout>
         }
       />
 
+      {donnees && donnees.length > 0 ? (
+        <Chiffres
+          elements={[
+            { libelle: 'Personnes actives', valeur: donnees.filter((p) => p.actif).length },
+            { libelle: 'Chauffeurs', valeur: donnees.filter((p) => p.actif && p.poste === 'CHAUFFEUR').length },
+            { libelle: 'Éboueurs', valeur: donnees.filter((p) => p.actif && p.poste === 'EBOUEUR').length },
+            { libelle: 'Sans équipe', valeur: donnees.filter((p) => p.actif && !p.equipe && ['CHAUFFEUR', 'EBOUEUR'].includes(p.poste)).length, ton: donnees.some((p) => p.actif && !p.equipe && ['CHAUFFEUR', 'EBOUEUR'].includes(p.poste)) ? 'attention' : undefined },
+          ]}
+        />
+      ) : null}
+
       {ajout ? (
-        <form
-          className="gs-panneau gs-formulaire gs-formulaire--ligne"
-          onSubmit={(e) => {
-            e.preventDefault();
+        <ModaleFormulaire
+          titre="Ajouter une personne"
+          aide="Elle pourra se connecter à l’application avec ce numéro de téléphone (code SMS)."
+          libelle="Ajouter"
+          occupe={occupe}
+          onFermer={() => setAjout(false)}
+          onEnvoyer={() =>
             void agir(
               () => g('/personnel', { corps: { nom, telephone, poste, equipeId: equipeId || null } }),
-              'Personne ajoutée.',
+              `${nom} ajouté(e) à l’équipe.`,
               () => {
                 setAjout(false);
                 setNom('');
                 setTelephone('');
+                setEquipeId('');
                 recharger();
               },
-            );
-          }}
+            )
+          }
         >
           <label>
-            Nom
-            <input className="gs-champ" value={nom} onChange={(e) => setNom(e.target.value)} required minLength={2} />
+            Nom complet
+            <input className="gs-champ" value={nom} onChange={(e) => setNom(e.target.value)} required minLength={2} autoFocus placeholder="Prénom Nom" />
           </label>
           <label>
             Téléphone
@@ -64,27 +77,25 @@ export function VueEquipe({ ctx }: { ctx: ContexteGestion }) {
             </select>
           </label>
           <label>
-            Équipe
+            Équipe habituelle
             <select className="gs-champ" value={equipeId} onChange={(e) => setEquipeId(e.target.value)}>
               <option value="">Aucune</option>
               {(equipes ?? []).map((e) => <option key={e.id} value={e.id}>{e.nom}</option>)}
             </select>
           </label>
-          <button className="gs-bouton gs-bouton--plein" disabled={occupe}>Ajouter</button>
-        </form>
+        </ModaleFormulaire>
       ) : null}
 
       {!donnees ? (
-        <Chargement erreur={erreur} onReessayer={recharger} />
+        <Chargement erreur={erreur} onReessayer={recharger} forme="tableau" />
       ) : donnees.length === 0 ? (
-        <Vide>Personne pour l’instant.</Vide>
+        <Vide icone="equipe" action={<BoutonAjout onClick={() => setAjout(true)}>Ajouter une personne</BoutonAjout>}>Personne pour l’instant.</Vide>
       ) : (
         <div className="gs-tableau-boite">
           <table className="gs-tableau">
             <thead>
               <tr>
-                <th>Nom</th>
-                <th>Téléphone</th>
+                <th>Personne</th>
                 <th>Poste</th>
                 <th>Équipe</th>
                 <th>État</th>
@@ -94,8 +105,7 @@ export function VueEquipe({ ctx }: { ctx: ContexteGestion }) {
             <tbody>
               {donnees.map((p) => (
                 <tr key={p.id} className={p.actif ? '' : 'gs-inactif'}>
-                  <td>{p.nom}</td>
-                  <td>{p.telephone}</td>
+                  <td><Personne nom={p.nom} detail={p.telephone} /></td>
                   <td>
                     <select
                       className="gs-champ gs-champ--discret"

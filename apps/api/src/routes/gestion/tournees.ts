@@ -70,7 +70,7 @@ export async function tourneesGestion(app: FastifyInstance) {
     const { id } = lire(z.object({ id: z.string().min(1) }), request.params);
     const corps = lire(corpsEquipe.partial(), request.body);
     const existe = await prisma.equipe.findUnique({ where: { id } });
-    if (!existe) throw new ErreurMetier(404, 'Equipe introuvable');
+    if (!existe) throw new ErreurMetier(404, 'Équipe introuvable.');
     await prisma.equipe.update({
       where: { id },
       data: {
@@ -162,7 +162,7 @@ export async function tourneesGestion(app: FastifyInstance) {
       where: { id, statut: 'A_FAIRE' },
       data: { statut: 'FAIT', resultat: corps.resultat, nbSacs: corps.nbSacs ?? null },
     });
-    if (change.count === 0) throw new ErreurMetier(409, 'Ce passage est deja enregistre.');
+    if (change.count === 0) throw new ErreurMetier(409, 'Ce passage est déjà enregistré.');
     return reply.send({ data: { id, statut: 'FAIT' } });
   });
 

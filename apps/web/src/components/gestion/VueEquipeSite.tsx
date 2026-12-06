@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { g, type MembreSiteGestion } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { ChampImage } from './ChampImage';
-import { Chargement, Confirmer, EnTete, Etat, Vide } from './Petits';
+import { BoutonAjout, Chargement, Confirmer, EnTete, Etat, ModaleFormulaire, Personne, Vide } from './Petits';
 
 type Valeurs = {
   nom: string;
@@ -18,12 +18,14 @@ type Valeurs = {
 const VIDE: Valeurs = { nom: '', fonctionFr: '', fonctionEn: '', presentationFr: '', presentationEn: '', photo: '' };
 
 function FormulaireMembre({
+  titre,
   initial,
   libelleBouton,
   occupe,
   onEnvoyer,
   onAnnuler,
 }: {
+  titre: string;
   initial: Valeurs;
   libelleBouton: string;
   occupe: boolean;
@@ -37,18 +39,20 @@ function FormulaireMembre({
   });
 
   return (
-    <form
-      className="gs-panneau gs-formulaire"
-      onSubmit={(e) => {
-        e.preventDefault();
-        onEnvoyer(v);
-      }}
+    <ModaleFormulaire
+      titre={titre}
+      aide="Publiez une photo uniquement avec l’accord de la personne."
+      libelle={libelleBouton}
+      large
+      occupe={occupe}
+      onFermer={onAnnuler}
+      onEnvoyer={() => onEnvoyer(v)}
     >
-      <div className="gs-formulaire gs-formulaire--ligne">
-        <label>
-          Nom
-          <input className="gs-champ" {...champ('nom')} required minLength={2} maxLength={120} placeholder="Prénom Nom" />
-        </label>
+      <label>
+        Nom
+        <input className="gs-champ" {...champ('nom')} required minLength={2} maxLength={120} placeholder="Prénom Nom" autoFocus />
+      </label>
+      <div className="gs-modale__deux">
         <label>
           Fonction (français)
           <input className="gs-champ" {...champ('fonctionFr')} required minLength={2} maxLength={120} placeholder="Responsable Assainissement" />
@@ -57,8 +61,6 @@ function FormulaireMembre({
           Fonction (English)
           <input className="gs-champ" {...champ('fonctionEn')} maxLength={120} placeholder="Head of Sanitation" />
         </label>
-      </div>
-      <div className="gs-formulaire gs-formulaire--ligne">
         <label>
           Présentation (français, facultatif)
           <input className="gs-champ" {...champ('presentationFr')} maxLength={400} />
@@ -69,12 +71,7 @@ function FormulaireMembre({
         </label>
       </div>
       <ChampImage libelle="Photo (facultatif)" valeur={v.photo || null} dossier="equipe" onChange={(adresse) => setV({ ...v, photo: adresse })} />
-      <p className="gs-entete__aide">Publiez une photo uniquement avec l’accord de la personne. Les images sont envoyées sur Cloudinary.</p>
-      <div className="gs-actions-ligne">
-        <button className="gs-bouton gs-bouton--plein" disabled={occupe}>{libelleBouton}</button>
-        <button type="button" className="gs-bouton" onClick={onAnnuler}>Annuler</button>
-      </div>
-    </form>
+    </ModaleFormulaire>
   );
 }
 
@@ -120,14 +117,13 @@ export function VueEquipeSite({ ctx }: { ctx: ContexteGestion }) {
         titre="Équipe du site"
         aide="Les personnes présentées dans « Notre équipe » sur le site web (direction, responsables…). Cette liste est indépendante du personnel de terrain : ajouter quelqu’un ici ne lui donne aucun accès."
         actions={
-          <button className="gs-bouton gs-bouton--plein" onClick={() => { setAjout(!ajout); setEdition(null); }}>
-            Ajouter une personne
-          </button>
+          <BoutonAjout onClick={() => { setAjout(true); setEdition(null); }}>Ajouter une personne</BoutonAjout>
         }
       />
 
       {ajout ? (
         <FormulaireMembre
+          titre="Ajouter à l’équipe du site"
           initial={VIDE}
           libelleBouton="Ajouter au site"
           occupe={occupe}
@@ -141,53 +137,52 @@ export function VueEquipeSite({ ctx }: { ctx: ContexteGestion }) {
         />
       ) : null}
 
+      {edition && donnees?.find((m) => m.id === edition) ? (() => {
+        const m = donnees.find((x) => x.id === edition)!;
+        return (
+          <FormulaireMembre
+            titre={`Modifier ${m.nom}`}
+            initial={{
+              nom: m.nom,
+              fonctionFr: m.fonctionFr,
+              fonctionEn: m.fonctionEn ?? '',
+              presentationFr: m.presentationFr ?? '',
+              presentationEn: m.presentationEn ?? '',
+              photo: m.photo ?? '',
+            }}
+            libelleBouton="Enregistrer"
+            occupe={occupe}
+            onAnnuler={() => setEdition(null)}
+            onEnvoyer={(v) =>
+              void agir(() => g(`/equipe-site/${m.id}`, { methode: 'PATCH', corps: versCorps(v) }), 'Modifications enregistrées.', () => {
+                setEdition(null);
+                recharger();
+              })
+            }
+          />
+        );
+      })() : null}
+
       {!donnees ? (
         <Chargement erreur={erreur} onReessayer={recharger} />
       ) : donnees.length === 0 ? (
-        <Vide>Personne pour l’instant. La section « Notre équipe » n’apparaît pas sur le site tant que cette liste est vide.</Vide>
+        <Vide icone="equipeSite">Personne pour l’instant. La section « Notre équipe » n’apparaît pas sur le site tant que cette liste est vide.</Vide>
       ) : (
-        <ul className="gs-cartes-liste">
+        <ul className="gs-cartes-liste gs-cartes-liste--grille gs-cartes-liste--larges">
           {donnees.map((m, index) => (
             <li key={m.id} className="gs-demande">
-              {edition === m.id ? (
-                <FormulaireMembre
-                  initial={{
-                    nom: m.nom,
-                    fonctionFr: m.fonctionFr,
-                    fonctionEn: m.fonctionEn ?? '',
-                    presentationFr: m.presentationFr ?? '',
-                    presentationEn: m.presentationEn ?? '',
-                    photo: m.photo ?? '',
-                  }}
-                  libelleBouton="Enregistrer"
-                  occupe={occupe}
-                  onAnnuler={() => setEdition(null)}
-                  onEnvoyer={(v) =>
-                    void agir(() => g(`/equipe-site/${m.id}`, { methode: 'PATCH', corps: versCorps(v) }), 'Modifications enregistrées.', () => {
-                      setEdition(null);
-                      recharger();
-                    })
-                  }
-                />
-              ) : (
                 <>
                   <div className="gs-demande__tete">
-                    <div>
-                      <strong>{m.nom}</strong>
-                      <div className="gs-discret">
-                        {m.fonctionFr}
-                        {m.fonctionEn ? ` · ${m.fonctionEn}` : ''}
-                      </div>
-                    </div>
+                    <Personne nom={m.nom} photo={m.photo} detail={`${m.fonctionFr}${m.fonctionEn ? ` · ${m.fonctionEn}` : ''}`} />
                     <Etat statut={m.visible ? 'VALIDE' : 'RECUE'} libelle={m.visible ? 'Affichée sur le site' : 'Masquée'} />
                   </div>
                   {m.presentationFr ? <p className="gs-demande__corps">{m.presentationFr}</p> : null}
-                  <div className="gs-actions-ligne">
-                    <button className="gs-bouton" disabled={occupe || index === 0} onClick={() => deplacer(index, -1)} aria-label={`Monter ${m.nom}`}>
-                      ↑ Monter
+                  <div className="gs-actions-ligne gs-actions-ligne--petit">
+                    <button className="gs-bouton" disabled={occupe || index === 0} onClick={() => deplacer(index, -1)} aria-label={`Monter ${m.nom}`} title="Monter">
+                      ↑
                     </button>
-                    <button className="gs-bouton" disabled={occupe || index === donnees.length - 1} onClick={() => deplacer(index, 1)} aria-label={`Descendre ${m.nom}`}>
-                      ↓ Descendre
+                    <button className="gs-bouton" disabled={occupe || index === donnees.length - 1} onClick={() => deplacer(index, 1)} aria-label={`Descendre ${m.nom}`} title="Descendre">
+                      ↓
                     </button>
                     <button className="gs-bouton" disabled={occupe} onClick={() => { setEdition(m.id); setAjout(false); }}>
                       Modifier
@@ -209,7 +204,6 @@ export function VueEquipeSite({ ctx }: { ctx: ContexteGestion }) {
                     />
                   </div>
                 </>
-              )}
             </li>
           ))}
         </ul>

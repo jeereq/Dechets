@@ -34,7 +34,7 @@ export async function realisationsGestion(app: FastifyInstance) {
       return reply.send({ data: r });
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') {
-        throw new ErreurMetier(404, 'Realisation introuvable');
+        throw new ErreurMetier(404, 'Réalisation introuvable.');
       }
       throw e;
     }

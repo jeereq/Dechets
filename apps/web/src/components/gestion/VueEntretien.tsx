@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { formaterMontant } from '@/lib/format';
 import { g, type DeviseAffichee, type EcheanceParc, type EntretiensGestion, type VehiculeGestion } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { dateFr, TYPE_ENTRETIEN } from './libelles';
-import { Chargement, Confirmer, Vide } from './Petits';
+import { BoutonAjout, Chargement, Confirmer, ModaleFormulaire, Vide } from './Petits';
 
 /** Un montant saisi dans la devise par défaut, converti en francs pour l'API. */
 export const enFrancs = (saisie: string, devise: DeviseAffichee) => {
@@ -40,7 +40,7 @@ function APrevoir({ echeances }: { echeances: EcheanceParc[] }) {
   );
 }
 
-function Formulaire({ devise, vehicules, ctx, onFini }: { devise: DeviseAffichee; vehicules: VehiculeGestion[]; ctx: ContexteGestion; onFini: () => void }) {
+function Formulaire({ devise, vehicules, ctx, onFermer, onFini }: { devise: DeviseAffichee; vehicules: VehiculeGestion[]; ctx: ContexteGestion; onFermer: () => void; onFini: () => void }) {
   const { occupe, agir } = useAction(ctx);
   const actifs = vehicules.filter((v) => v.statut !== 'HORS_SERVICE');
   const [s, setS] = useState({ vehiculeId: '', type: 'VIDANGE', faitLe: aujourdhui(), kilometrage: '', cout: '', prochainKm: '', prochaineDate: '', note: '' });
@@ -52,8 +52,7 @@ function Formulaire({ devise, vehicules, ctx, onFini }: { devise: DeviseAffichee
     setS((x) => ({ ...x, kilometrage: v?.kilometrage != null ? String(v.kilometrage) : '' }));
   }, [s.vehiculeId, vehicules]);
 
-  function envoyer(e: FormEvent) {
-    e.preventDefault();
+  function envoyer() {
     void agir(
       () =>
         g('/entretiens', {
@@ -69,23 +68,24 @@ function Formulaire({ devise, vehicules, ctx, onFini }: { devise: DeviseAffichee
           },
         }),
       'Entretien enregistré.',
-      () => {
-        setS((x) => ({ ...x, cout: '', prochainKm: '', prochaineDate: '', note: '' }));
-        onFini();
-      },
+      onFini,
     );
   }
 
   return (
-    <form className="gs-panneau gs-theme" onSubmit={envoyer}>
-      <header className="gs-theme__tete">
-        <h2>Enregistrer un entretien</h2>
-        <p className="gs-discret">Indiquez aussi la prochaine échéance : le tableau de bord vous préviendra à temps.</p>
-      </header>
-      <div className="gs-theme__champs">
+    <ModaleFormulaire
+      titre="Enregistrer un entretien"
+      aide="Indiquez aussi la prochaine échéance : le tableau de bord vous préviendra à temps."
+      large
+      occupe={occupe}
+      desactive={!s.vehiculeId}
+      onFermer={onFermer}
+      onEnvoyer={envoyer}
+    >
+      <div className="gs-modale__deux">
         <label>
           Véhicule
-          <select className="gs-champ" value={s.vehiculeId} onChange={(e) => maj('vehiculeId', e.target.value)} required>
+          <select className="gs-champ" value={s.vehiculeId} onChange={(e) => maj('vehiculeId', e.target.value)} required autoFocus>
             <option value="">Choisir…</option>
             {actifs.map((v) => <option key={v.id} value={v.id}>{v.nom}</option>)}
           </select>
@@ -121,10 +121,7 @@ function Formulaire({ devise, vehicules, ctx, onFini }: { devise: DeviseAffichee
           <input className="gs-champ" value={s.note} onChange={(e) => maj('note', e.target.value)} maxLength={300} placeholder="Ex. huile 15W40, garage Kimbanseke" />
         </label>
       </div>
-      <footer className="gs-theme__pied">
-        <button className="gs-bouton gs-bouton--plein" disabled={occupe || !s.vehiculeId}>Enregistrer</button>
-      </footer>
-    </form>
+    </ModaleFormulaire>
   );
 }
 
@@ -133,6 +130,7 @@ export function OngletEntretien({ ctx }: { ctx: ContexteGestion }) {
   const { donnees, erreur, recharger } = useCharge<EntretiensGestion>('/entretiens', ctx);
   const { donnees: vehicules } = useCharge<VehiculeGestion[]>('/vehicules', ctx);
   const { occupe, agir } = useAction(ctx);
+  const [ajout, setAjout] = useState(false);
 
   if (!donnees || !vehicules) return <Chargement erreur={erreur} onReessayer={recharger} forme="tableau" />;
   const { devise, echeances, entretiens } = donnees;
@@ -140,13 +138,25 @@ export function OngletEntretien({ ctx }: { ctx: ContexteGestion }) {
   return (
     <>
       <APrevoir echeances={echeances} />
-      <Formulaire devise={devise} vehicules={vehicules} ctx={ctx} onFini={recharger} />
+      {ajout ? (
+        <Formulaire
+          devise={devise}
+          vehicules={vehicules}
+          ctx={ctx}
+          onFermer={() => setAjout(false)}
+          onFini={() => {
+            setAjout(false);
+            recharger();
+          }}
+        />
+      ) : null}
       <section className="gs-panneau gs-theme">
-        <header className="gs-theme__tete">
+        <header className="gs-theme__tete gs-theme__tete--actions">
           <h2>Historique</h2>
+          <BoutonAjout onClick={() => setAjout(true)}>Enregistrer un entretien</BoutonAjout>
         </header>
         {entretiens.length === 0 ? (
-          <Vide>Aucun entretien enregistré pour l’instant.</Vide>
+          <Vide icone="parc">Aucun entretien enregistré pour l’instant.</Vide>
         ) : (
           <div className="gs-tableau-boite">
             <table className="gs-tableau">

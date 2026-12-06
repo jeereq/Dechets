@@ -5,7 +5,7 @@ import { appelerSimple, g, type Page, type PaiementGestion } from '@/lib/gestion
 import { formaterPrix } from '@/lib/format';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { dateHeureFr, MODES, OBJETS, STATUT_PAIEMENT } from './libelles';
-import { Chargement, Confirmer, EnTete, Etat, Onglets, Pagination, Vide } from './Petits';
+import { BoutonAjout, Personne, Chargement, Chiffres, Confirmer, EnTete, Etat, ModaleFormulaire, Onglets, Pagination, Vide } from './Petits';
 
 export function VuePaiements({ ctx }: { ctx: ContexteGestion }) {
   const [statut, setStatut] = useState('');
@@ -25,13 +25,11 @@ export function VuePaiements({ ctx }: { ctx: ContexteGestion }) {
         titre="Paiements"
         aide="Mobile money et carte sont confirmés par FlexPay. Les virements se rapprochent ici, avec le relevé bancaire."
         actions={
-          <button className="gs-bouton gs-bouton--plein" onClick={() => setEncaisser(!encaisser)}>
-            Encaisser (espèces ou virement)
-          </button>
+          <BoutonAjout onClick={() => setEncaisser(true)}>Encaisser</BoutonAjout>
         }
       />
 
-      {encaisser ? <FormulaireEncaissement ctx={ctx} onFini={() => { setEncaisser(false); recharger(); }} /> : null}
+      {encaisser ? <FormulaireEncaissement ctx={ctx} onFermer={() => setEncaisser(false)} onFini={() => { setEncaisser(false); recharger(); }} /> : null}
 
       <Onglets
         etiquette="État des paiements"
@@ -44,7 +42,7 @@ export function VuePaiements({ ctx }: { ctx: ContexteGestion }) {
       />
 
       <form
-        className="gs-filtres"
+        className="gs-filtres gs-filtres--panneau"
         onSubmit={(e) => {
           e.preventDefault();
           setPage(1);
@@ -62,12 +60,15 @@ export function VuePaiements({ ctx }: { ctx: ContexteGestion }) {
       {!donnees ? (
         <Chargement erreur={erreur} onReessayer={recharger} forme="tableau" />
       ) : donnees.elements.length === 0 ? (
-        <Vide>Aucun paiement ne correspond.</Vide>
+        <Vide icone="paiements">Aucun paiement ne correspond.</Vide>
       ) : (
         <>
-          <p className="gs-resume">
-            Total {statut ? STATUT_PAIEMENT[statut].toLowerCase() : 'reçu'} : <strong>{formaterPrix(donnees.somme)}</strong>
-          </p>
+          <Chiffres
+            elements={[
+              { libelle: `Total ${statut ? STATUT_PAIEMENT[statut]!.toLowerCase() : 'reçu'}`, valeur: formaterPrix(donnees.somme), ton: 'ok' },
+              { libelle: 'Paiements', valeur: donnees.total },
+            ]}
+          />
           <div className="gs-tableau-boite">
             <table className="gs-tableau">
               <thead>
@@ -85,19 +86,16 @@ export function VuePaiements({ ctx }: { ctx: ContexteGestion }) {
                 {donnees.elements.map((p) => (
                   <tr key={p.id}>
                     <td>
-                      {p.reference}
+                      <strong className="gs-code">{p.reference}</strong>
                       <span className="gs-discret">{OBJETS[p.objet] ?? p.objet}</span>
                     </td>
-                    <td>
-                      {p.menage.nom}
-                      <span className="gs-discret">{p.menage.code}</span>
-                    </td>
+                    <td><Personne nom={p.menage.nom} detail={p.menage.code} /></td>
                     <td>
                       {dateHeureFr(p.creeLe)}
                       {p.agent ? <span className="gs-discret">par {p.agent}</span> : null}
                     </td>
                     <td>{MODES[p.mode] ?? p.mode}</td>
-                    <td className="gs-droite">{formaterPrix(p.montant)}</td>
+                    <td className="gs-droite gs-montant">{formaterPrix(p.montant)}</td>
                     <td><Etat statut={p.statut} libelle={STATUT_PAIEMENT[p.statut]} /></td>
                     <td className="gs-droite">
                       {ctx.estChef && ['VIREMENT', 'CASH'].includes(p.mode) && p.statut !== 'RECU' && p.statut !== 'ECHEC' ? (
@@ -130,46 +128,51 @@ export function VuePaiements({ ctx }: { ctx: ContexteGestion }) {
   );
 }
 
-function FormulaireEncaissement({ ctx: c, onFini }: { ctx: ContexteGestion; onFini: () => void }) {
+function FormulaireEncaissement({ ctx: c, onFermer, onFini }: { ctx: ContexteGestion; onFermer: () => void; onFini: () => void }) {
   const [code, setCode] = useState('');
   const [montant, setMontant] = useState('');
   const [modeEnc, setModeEnc] = useState<'CASH' | 'VIREMENT'>('CASH');
   const [objet, setObjet] = useState('RECHARGE_CREDIT');
   const a = useAction(c);
   return (
-    <form
-      className="gs-panneau gs-formulaire gs-formulaire--ligne"
-      onSubmit={(e) => {
-        e.preventDefault();
+    <ModaleFormulaire
+      titre="Encaisser un paiement"
+      aide="Les espèces créditent l’abonné tout de suite. Un virement reste « à rapprocher » jusqu’à ce que vous le retrouviez sur le relevé."
+      occupe={a.occupe}
+      onFermer={onFermer}
+      onEnvoyer={() =>
         void a.agir(
           () => appelerSimple('/encaissements', { corps: { menageCode: code, montant: Number(montant), mode: modeEnc, objet } }),
           modeEnc === 'CASH' ? 'Encaissement enregistré, crédit ajouté.' : 'Virement enregistré, à rapprocher avec le relevé.',
           onFini,
-        );
-      }}
+        )
+      }
     >
-      <label>
-        N° d’abonné
-        <input className="gs-champ" value={code} onChange={(e) => setCode(e.target.value)} placeholder="MN-0001" required minLength={3} />
-      </label>
-      <label>
-        Montant (FC)
-        <input className="gs-champ" inputMode="numeric" value={montant} onChange={(e) => setMontant(e.target.value.replace(/\D/g, ''))} required />
-      </label>
-      <label>
-        Mode
-        <select className="gs-champ" value={modeEnc} onChange={(e) => setModeEnc(e.target.value as 'CASH' | 'VIREMENT')}>
-          <option value="CASH">Espèces</option>
-          <option value="VIREMENT">Virement</option>
-        </select>
-      </label>
+      <fieldset className="gs-choix">
+        <legend>Mode</legend>
+        {(['CASH', 'VIREMENT'] as const).map((m) => (
+          <label key={m} className={`gs-choix__option${modeEnc === m ? ' gs-choix__option--actif' : ''}`}>
+            <input type="radio" name="mode" checked={modeEnc === m} onChange={() => setModeEnc(m)} />
+            {m === 'CASH' ? 'Espèces' : 'Virement'}
+          </label>
+        ))}
+      </fieldset>
+      <div className="gs-modale__deux">
+        <label>
+          N° d’abonné
+          <input className="gs-champ" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="MN-0001" required minLength={3} autoFocus />
+        </label>
+        <label>
+          Montant (FC)
+          <input className="gs-champ" inputMode="numeric" value={montant} onChange={(e) => setMontant(e.target.value.replace(/\D/g, ''))} required />
+        </label>
+      </div>
       <label>
         Objet
         <select className="gs-champ" value={objet} onChange={(e) => setObjet(e.target.value)}>
           {Object.entries(OBJETS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       </label>
-      <button className="gs-bouton gs-bouton--plein" disabled={a.occupe}>Enregistrer</button>
-    </form>
+    </ModaleFormulaire>
   );
 }

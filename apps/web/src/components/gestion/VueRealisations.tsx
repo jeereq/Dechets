@@ -5,7 +5,7 @@ import { g, type RealisationGestion } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { ChampImage } from './ChampImage';
 import { dateFr } from './libelles';
-import { Chargement, Confirmer, EnTete, Etat, Onglets, Vide } from './Petits';
+import { BoutonAjout, Chargement, Chiffres, Confirmer, EnTete, Etat, ModaleFormulaire, Onglets, Vide } from './Petits';
 
 export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
   const { donnees, erreur, recharger } = useCharge<RealisationGestion[]>('/realisations', ctx);
@@ -25,17 +25,20 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
       <EnTete
         titre="Réalisations"
         aide="Les chantiers et nettoyages montrés sur la page « Nos travaux ». Une réalisation apparaît sur le site quand elle est publiée et qu’elle a ses deux photos ; sans aucune, la section disparaît."
-        actions={<button className="gs-bouton gs-bouton--plein" onClick={() => setAjout(!ajout)}>Ajouter une réalisation</button>}
+        actions={<BoutonAjout onClick={() => setAjout(true)}>Ajouter une réalisation</BoutonAjout>}
       />
 
       {ajout ? (
-        <form
-          className="gs-panneau gs-formulaire"
-          onSubmit={(e) => {
-            e.preventDefault();
+        <ModaleFormulaire
+          titre="Ajouter une réalisation"
+          aide="Elle est créée en brouillon : publiez-la quand ses deux photos sont prêtes."
+          large
+          occupe={occupe}
+          onFermer={() => setAjout(false)}
+          onEnvoyer={() =>
             void agir(
               () => g('/realisations', { corps: { lieu, date: `${date}T12:00:00.000Z`, legende: legende || null, photoAvant, photoApres, publiee: false } }),
-              'Réalisation ajoutée.',
+              'Réalisation ajoutée en brouillon.',
               () => {
                 setAjout(false);
                 setLieu('');
@@ -44,17 +47,19 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
                 setPhotoApres('');
                 recharger();
               },
-            );
-          }}
+            )
+          }
         >
-          <label>
-            Lieu
-            <input className="gs-champ" value={lieu} onChange={(e) => setLieu(e.target.value)} required minLength={2} placeholder="Avenue de la Paix, Lingwala" />
-          </label>
-          <label>
-            Date
-            <input className="gs-champ" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
-          </label>
+          <div className="gs-modale__deux">
+            <label>
+              Lieu
+              <input className="gs-champ" value={lieu} onChange={(e) => setLieu(e.target.value)} required minLength={2} autoFocus placeholder="Avenue de la Paix, Lingwala" />
+            </label>
+            <label>
+              Date
+              <input className="gs-champ" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+            </label>
+          </div>
           <label>
             Légende (facultatif)
             <textarea className="gs-champ" rows={3} value={legende} onChange={(e) => setLegende(e.target.value)} maxLength={400} />
@@ -63,11 +68,17 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
             <ChampImage libelle="Photo avant" valeur={photoAvant || null} dossier="realisations" onChange={setPhotoAvant} />
             <ChampImage libelle="Photo après" valeur={photoApres || null} dossier="realisations" onChange={setPhotoApres} />
           </div>
-          <div className="gs-actions-ligne">
-            <button className="gs-bouton gs-bouton--plein" disabled={occupe}>Enregistrer</button>
-            <button type="button" className="gs-bouton" onClick={() => setAjout(false)}>Annuler</button>
-          </div>
-        </form>
+        </ModaleFormulaire>
+      ) : null}
+
+      {donnees && donnees.length > 0 ? (
+        <Chiffres
+          elements={[
+            { libelle: 'Publiées', valeur: donnees.filter((r) => r.publiee).length, ton: 'ok' },
+            { libelle: 'Brouillons', valeur: donnees.filter((r) => !r.publiee).length },
+            { libelle: 'Photos manquantes', valeur: donnees.filter((r) => !r.photoAvant || !r.photoApres).length, ton: donnees.some((r) => !r.photoAvant || !r.photoApres) ? 'attention' : undefined },
+          ]}
+        />
       ) : null}
 
       <Onglets
@@ -84,9 +95,9 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
       {!donnees ? (
         <Chargement erreur={erreur} onReessayer={recharger} />
       ) : liste.length === 0 ? (
-        <Vide>{donnees.length === 0 ? 'Aucune réalisation enregistrée.' : 'Aucune réalisation dans cet onglet.'}</Vide>
+        <Vide icone="realisations" action={donnees.length === 0 ? <BoutonAjout onClick={() => setAjout(true)}>Ajouter une réalisation</BoutonAjout> : undefined}>{donnees.length === 0 ? 'Aucune réalisation enregistrée.' : 'Aucune réalisation dans cet onglet.'}</Vide>
       ) : (
-        <ul className="gs-cartes-liste">
+        <ul className="gs-cartes-liste gs-cartes-liste--grille gs-cartes-liste--larges">
           {liste.map((r) => (
             <li key={r.id} className="gs-demande">
               <div className="gs-demande__tete">

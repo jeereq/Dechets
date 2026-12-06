@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { g, type DeviseGestion } from '@/lib/gestion-api';
 import { formaterMontant } from '@/lib/format';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
-import { Chargement, Confirmer, Etat } from './Petits';
+import { BoutonAjout, Chargement, Confirmer, Etat, ModaleFormulaire } from './Petits';
 
 const nombre = (t: string) => Number(t.replace(/\s/g, '').replace(',', '.'));
 const texteTaux = (n: number) => String(n).replace('.', ',');
@@ -113,6 +113,7 @@ export function CarteDevises({ ctx }: { ctx: ContexteGestion }) {
   const [liste, setListe] = useState<DeviseGestion[] | null>(null);
   const { occupe, agir } = useAction(ctx);
   const [nouvelle, setNouvelle] = useState({ code: '', nom: '', symbole: '', taux: '', decimales: '2' });
+  const [ajout, setAjout] = useState(false);
 
   useEffect(() => {
     if (donnees) setListe(donnees);
@@ -123,8 +124,7 @@ export function CarteDevises({ ctx }: { ctx: ContexteGestion }) {
   const exemple = 7000;
   const tauxValide = Number.isFinite(nombre(nouvelle.taux)) && nombre(nouvelle.taux) > 0;
 
-  function ajouter(e: FormEvent) {
-    e.preventDefault();
+  function ajouter() {
     void agir(
       async () => {
         setListe(
@@ -134,6 +134,7 @@ export function CarteDevises({ ctx }: { ctx: ContexteGestion }) {
           }),
         );
         setNouvelle({ code: '', nom: '', symbole: '', taux: '', decimales: '2' });
+        setAjout(false);
       },
       `Devise ${nouvelle.code.toUpperCase()} ajoutée.`,
     );
@@ -169,12 +170,24 @@ export function CarteDevises({ ctx }: { ctx: ContexteGestion }) {
         </table>
       </div>
 
-      <form className="gs-theme__groupe" onSubmit={ajouter}>
-        <legend>Ajouter une devise</legend>
-        <div className="gs-theme__champs">
+      <div className="gs-theme__pied">
+        <BoutonAjout onClick={() => setAjout(true)}>Ajouter une devise</BoutonAjout>
+      </div>
+
+      {ajout ? (
+        <ModaleFormulaire
+          titre="Ajouter une devise"
+          aide="Le taux dit combien de francs congolais vaut une unité de cette devise."
+          libelle="Ajouter la devise"
+          occupe={occupe}
+          desactive={!tauxValide || !nouvelle.code || !nouvelle.nom || !nouvelle.symbole}
+          onFermer={() => setAjout(false)}
+          onEnvoyer={ajouter}
+        >
+        <div className="gs-modale__deux">
           <label>
             Code
-            <input className="gs-champ" value={nouvelle.code} onChange={(e) => setNouvelle({ ...nouvelle, code: e.target.value.toUpperCase().replace(/[^A-Z]/g, '') })} placeholder="EUR" required minLength={3} maxLength={5} />
+            <input className="gs-champ" value={nouvelle.code} onChange={(e) => setNouvelle({ ...nouvelle, code: e.target.value.toUpperCase().replace(/[^A-Z]/g, '') })} placeholder="EUR" autoFocus required minLength={3} maxLength={5} />
           </label>
           <label>
             Nom
@@ -199,12 +212,8 @@ export function CarteDevises({ ctx }: { ctx: ContexteGestion }) {
             </select>
           </label>
         </div>
-        <footer className="gs-theme__pied">
-          <button className="gs-bouton gs-bouton--plein" disabled={occupe || !tauxValide || !nouvelle.code || !nouvelle.nom || !nouvelle.symbole}>
-            Ajouter la devise
-          </button>
-        </footer>
-      </form>
+        </ModaleFormulaire>
+      ) : null}
     </div>
   );
 }

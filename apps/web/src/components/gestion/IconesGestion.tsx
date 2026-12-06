@@ -21,6 +21,10 @@ const TRACES: Record<string, ReactNode> = {
   portefeuille: (<><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></>),
   fleche: (<><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></>),
   gauche: <path d="m15 18-6-6 6-6" />,
+  plus: (<><path d="M12 5v14" /><path d="M5 12h14" /></>),
+  fermer: (<><path d="M18 6 6 18" /><path d="m6 6 12 12" /></>),
+  recherche: (<><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></>),
+  vide: (<><path d="M22 12h-6l-2 3h-4l-2-3H2" /><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" /></>),
   droite: <path d="m9 18 6-6-6-6" />,
 };
 
