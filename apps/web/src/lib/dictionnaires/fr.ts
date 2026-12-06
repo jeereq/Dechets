@@ -1,7 +1,7 @@
 export const fr = {
   meta: {
     nomSite: 'BENIME CONGO Assainissement',
-    titreAccueil: 'BENIME CONGO Assainissement · Collecte des déchets à Lingwala, Kinshasa',
+    titreAccueil: 'BENIME CONGO Assainissement · Collecte des déchets à {zone}',
     descriptionSite:
       'Collecte des déchets des ménages à Kinshasa. Vous êtes prévenu avant chaque passage et vous payez comme vous voulez.',
   },
@@ -51,17 +51,16 @@ export const fr = {
       },
     ],
     materielTitre: 'Nos équipes et notre matériel',
-    zoneTitre: 'Nous sommes en phase pilote à Lingwala',
+    zoneTitre: 'Nous sommes en phase pilote à {communes}',
     zoneTexte:
       "D'autres communes de Kinshasa suivront, étape par étape. Regardez où nous passons aujourd'hui.",
     zoneLien: 'Voir les zones desservies',
     groupeTitre: 'BENIME CONGO, cinq activités principales',
     groupeTexte:
-      "L'assainissement est notre activité en service à Lingwala. Découvrez aussi nos autres métiers.",
+      "L'assainissement est notre activité en service à {communes}. Découvrez aussi nos autres métiers.",
     groupeLien: 'Voir tous nos services',
     equipeTitre: 'Notre équipe',
-    equipeTexte: 'Les responsables qui dirigent BENIME CONGO et ses cinq activités.',
-    equipeNomAVenir: 'Nom à venir',
+    equipeTexte: 'Les personnes qui font vivre BENIME CONGO et ses activités.',
   },
   services: {
     surtitre: 'Le groupe BENIME CONGO',
@@ -90,7 +89,7 @@ export const fr = {
         id: "assainissement",
         titre: "Assainissement",
         accroche: "Collecte, transport et valorisation des déchets.",
-        texte: "Notre activité en service aujourd'hui, en phase pilote à Lingwala. Vous êtes prévenu avant chaque passage et vous payez comme vous voulez.",
+        texte: "Notre activité en service aujourd'hui, en phase pilote à {communes}. Vous êtes prévenu avant chaque passage et vous payez comme vous voulez.",
         points: ["Au moins 2 évacuations par semaine, et des passages en plus sur demande", "Alertes par SMS et WhatsApp avant chaque passage", "Mobile money, carte, cash à un agent, virement ou transfert"],
         details: [
           "Nos camions et tricycles passent au moins 2 fois par semaine. Quand vous avez plus de déchets, vous demandez un passage de plus depuis l'application.",
@@ -275,14 +274,14 @@ export const fr = {
       {
         nom: 'Phase 1',
         etat: 'En cours',
-        zone: 'Lingwala',
-        texte: 'Le pilote : les premières avenues de la commune de Lingwala.',
+        zone: '{communes}',
+        texte: 'Le pilote : les premières avenues de {communes}.',
       },
       {
         nom: 'Phase 2',
         etat: 'À venir',
         zone: 'Gombe, Kinshasa, Bandalungwa, Kasa-Vubu, Lemba et Limete',
-        texte: 'Extension du service aux communes voisines de Lingwala.',
+        texte: 'Extension du service aux communes voisines.',
       },
       {
         nom: 'Phase 3',
@@ -347,7 +346,7 @@ export const fr = {
     chiffres: [
       { valeur: '', libelle: 'déchets plastiques collectés et transportés' },
       { valeur: '', libelle: 'part valorisée' },
-      { valeur: '', libelle: 'ménages desservis à Lingwala' },
+      { valeur: '', libelle: 'ménages desservis à {communes}' },
     ],
   },
   formules: {

@@ -1,5 +1,6 @@
 'use client';
 
+import { Chargeur, SqueletteListe } from '@/components/Squelette';
 import { useCallback, useEffect, useState } from 'react';
 import { appeler, ErreurApi, HORS_RESEAU } from '@/lib/espace-api';
 import { formaterPrix } from '@/lib/format';
@@ -256,7 +257,7 @@ function Recherche({
             )}
           </>
         ) : !erreurCaisse ? (
-          <p className="app-vide">Chargement…</p>
+          <Chargeur><SqueletteListe n={3} /></Chargeur>
         ) : null}
       </section>
     </div>

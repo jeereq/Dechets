@@ -1,3 +1,4 @@
+import { getDictionnaireCommunes } from '@/lib/communes';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -27,7 +28,7 @@ export default async function Services({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   if (!estLocale(locale)) notFound();
 
-  const t = getDictionnaire(locale);
+  const t = await getDictionnaireCommunes(locale);
   const s = t.services;
 
   return (

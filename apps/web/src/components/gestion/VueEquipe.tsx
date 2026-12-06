@@ -1,10 +1,97 @@
 'use client';
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { g, type EquipeGestion, type MembrePersonnel, type Poste } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { POSTES } from './libelles';
 import { Chargement, EnTete, Etat, Vide } from './Petits';
+
+/** Ce que le site public montre de cette personne (section « Notre équipe » de l'accueil). */
+function FichePublique({
+  p,
+  occupe,
+  agir,
+  recharger,
+}: {
+  p: MembrePersonnel;
+  occupe: boolean;
+  agir: ReturnType<typeof useAction>['agir'];
+  recharger: () => void;
+}) {
+  const [surLeSite, setSurLeSite] = useState(p.surLeSite);
+  const [fonctionFr, setFonctionFr] = useState(p.fonctionFr ?? '');
+  const [fonctionEn, setFonctionEn] = useState(p.fonctionEn ?? '');
+  const [presentationFr, setPresentationFr] = useState(p.presentationFr ?? '');
+  const [presentationEn, setPresentationEn] = useState(p.presentationEn ?? '');
+  const [photo, setPhoto] = useState(p.photo ?? '');
+  const [ordre, setOrdre] = useState(String(p.ordreSite));
+
+  return (
+    <form
+      className="gs-formulaire"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void agir(
+          () =>
+            g(`/personnel/${p.id}`, {
+              methode: 'PATCH',
+              corps: {
+                surLeSite,
+                fonctionFr: fonctionFr.trim() || null,
+                fonctionEn: fonctionEn.trim() || null,
+                presentationFr: presentationFr.trim() || null,
+                presentationEn: presentationEn.trim() || null,
+                photo: photo.trim() || null,
+                ordreSite: Number(ordre) || 0,
+              },
+            }),
+          surLeSite ? 'Présentation enregistrée : visible sur le site.' : 'Présentation enregistrée (non publiée).',
+          recharger,
+        );
+      }}
+    >
+      <label className="gs-case">
+        <input type="checkbox" checked={surLeSite} onChange={(e) => setSurLeSite(e.target.checked)} />
+        Afficher {p.nom} dans « Notre équipe » sur le site
+      </label>
+      <p className="gs-entete__aide">
+        Le site montre le nom, la fonction, la photo et la phrase de présentation. Jamais le téléphone. Publiez une
+        photo uniquement avec l’accord de la personne.
+      </p>
+      <div className="gs-formulaire gs-formulaire--ligne">
+        <label>
+          Fonction (français)
+          <input className="gs-champ" value={fonctionFr} onChange={(e) => setFonctionFr(e.target.value)} maxLength={120} placeholder="Responsable Assainissement" />
+        </label>
+        <label>
+          Fonction (English)
+          <input className="gs-champ" value={fonctionEn} onChange={(e) => setFonctionEn(e.target.value)} maxLength={120} placeholder="Head of Sanitation" />
+        </label>
+        <label>
+          Ordre d’affichage
+          <input className="gs-champ" type="number" min={0} max={999} value={ordre} onChange={(e) => setOrdre(e.target.value)} />
+        </label>
+      </div>
+      <div className="gs-formulaire gs-formulaire--ligne">
+        <label>
+          Présentation (français, facultatif)
+          <input className="gs-champ" value={presentationFr} onChange={(e) => setPresentationFr(e.target.value)} maxLength={400} />
+        </label>
+        <label>
+          Présentation (English, optional)
+          <input className="gs-champ" value={presentationEn} onChange={(e) => setPresentationEn(e.target.value)} maxLength={400} />
+        </label>
+      </div>
+      <label>
+        Photo (chemin /photos/… ou adresse https, facultatif)
+        <input className="gs-champ" value={photo} onChange={(e) => setPhoto(e.target.value)} maxLength={300} placeholder="/photos/equipe/nom.jpg" />
+      </label>
+      <div>
+        <button className="gs-bouton gs-bouton--plein" disabled={occupe}>Enregistrer</button>
+      </div>
+    </form>
+  );
+}
 
 export function VueEquipe({ ctx }: { ctx: ContexteGestion }) {
   const { donnees, erreur, recharger } = useCharge<MembrePersonnel[]>('/personnel', ctx);
@@ -15,6 +102,7 @@ export function VueEquipe({ ctx }: { ctx: ContexteGestion }) {
   const [telephone, setTelephone] = useState('');
   const [poste, setPoste] = useState<Poste>('EBOUEUR');
   const [equipeId, setEquipeId] = useState('');
+  const [ouvert, setOuvert] = useState<string | null>(null);
 
   return (
     <>
@@ -83,13 +171,15 @@ export function VueEquipe({ ctx }: { ctx: ContexteGestion }) {
                 <th>Téléphone</th>
                 <th>Poste</th>
                 <th>Équipe</th>
+                <th>Sur le site</th>
                 <th>État</th>
                 <th />
               </tr>
             </thead>
             <tbody>
               {donnees.map((p) => (
-                <tr key={p.id} className={p.actif ? '' : 'gs-inactif'}>
+                <Fragment key={p.id}>
+                <tr className={p.actif ? '' : 'gs-inactif'}>
                   <td>{p.nom}</td>
                   <td>{p.telephone}</td>
                   <td>
@@ -115,6 +205,11 @@ export function VueEquipe({ ctx }: { ctx: ContexteGestion }) {
                       {(equipes ?? []).map((e) => <option key={e.id} value={e.id}>{e.nom}</option>)}
                     </select>
                   </td>
+                  <td>
+                    <button className="app-lien" onClick={() => setOuvert(ouvert === p.id ? null : p.id)} aria-expanded={ouvert === p.id}>
+                      {p.surLeSite ? 'Publié · modifier' : 'Présenter'}
+                    </button>
+                  </td>
                   <td><Etat statut={p.actif ? 'ACTIF' : 'RESILIE'} libelle={p.actif ? 'Actif' : 'Désactivé'} /></td>
                   <td className="gs-droite">
                     {p.id !== ctx.agent.id ? (
@@ -130,6 +225,14 @@ export function VueEquipe({ ctx }: { ctx: ContexteGestion }) {
                     )}
                   </td>
                 </tr>
+                {ouvert === p.id ? (
+                  <tr>
+                    <td colSpan={7}>
+                      <FichePublique p={p} occupe={occupe} agir={agir} recharger={() => { setOuvert(null); recharger(); }} />
+                    </td>
+                  </tr>
+                ) : null}
+                </Fragment>
               ))}
             </tbody>
           </table>

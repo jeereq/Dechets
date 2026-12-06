@@ -1,3 +1,4 @@
+import { getDictionnaireCommunes, sansOuvertes } from '@/lib/communes';
 import { CarteCamions } from '@/components/CarteCamions';
 import { notFound } from 'next/navigation';
 import { Entete } from '@/components/Entete';
@@ -28,7 +29,7 @@ export default async function Zones({ params }: { params: Promise<{ locale: stri
   const { locale } = await params;
   if (!estLocale(locale)) notFound();
 
-  const t = getDictionnaire(locale);
+  const t = await getDictionnaireCommunes(locale);
   const communes = await getCommunes();
   const ouvertes = communes.filter((commune) => commune.statut === 'OUVERTE');
 
@@ -93,7 +94,7 @@ export default async function Zones({ params }: { params: Promise<{ locale: stri
                     <div className="pile" style={{ gap: 6, paddingBottom: 28 }}>
                       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
                         <h3>
-                          {phase.nom} · {phase.zone}
+                          {phase.nom} · {index === 0 ? phase.zone : sansOuvertes(phase.zone, communes)}
                         </h3>
                         <span className={`etat ${faite ? 'etat--ok' : 'etat--attente'}`}>
                           <Icone nom={faite ? 'check' : 'horloge'} taille={18} epaisseur={2.6} />

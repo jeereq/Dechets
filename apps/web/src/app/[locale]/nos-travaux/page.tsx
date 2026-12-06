@@ -1,3 +1,4 @@
+import { getDictionnaireCommunes } from '@/lib/communes';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { BandeauContact } from '@/components/BandeauContact';
@@ -38,7 +39,7 @@ export default async function Travaux({ params }: { params: Promise<{ locale: st
   const { locale } = await params;
   if (!estLocale(locale)) notFound();
 
-  const t = getDictionnaire(locale);
+  const t = await getDictionnaireCommunes(locale);
 
   return (
     <>

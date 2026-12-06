@@ -1,5 +1,6 @@
 'use client';
 
+import { Chargeur, Squelette, SqueletteListe } from '@/components/Squelette';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ErreurApi, HORS_RESEAU } from '@/lib/espace-api';
 import { garderJetonGestion, lireJetonGestion } from '@/lib/gestion-api';
@@ -171,9 +172,12 @@ export function TerrainApp({ locale }: { locale: Locale }) {
 
   if (etat.nom === 'chargement') {
     return (
-      <div className="app-plein app-plein--centre" role="status">
-        <span className="app-attente__rond" aria-hidden="true" />
-        <p>Chargement…</p>
+      <div className="app-plein" style={{ padding: 20, display: 'grid', gap: 20, alignContent: 'start' }}>
+        <Chargeur>
+          <Squelette hauteur={28} largeur={180} />
+          <Squelette hauteur={110} rayon={20} />
+          <SqueletteListe n={4} />
+        </Chargeur>
       </div>
     );
   }

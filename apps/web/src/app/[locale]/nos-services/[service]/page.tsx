@@ -1,3 +1,4 @@
+import { getDictionnaireCommunes } from '@/lib/communes';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -25,7 +26,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale, service } = await params;
   if (!estLocale(locale)) return {};
-  const item = getDictionnaire(locale).services.items.find((i) => i.id === service);
+  const item = (await getDictionnaireCommunes(locale)).services.items.find((i) => i.id === service);
   return item
     ? metaPage({ locale, chemin: `nos-services/${service}`, titre: item.titre, description: item.accroche })
     : {};
@@ -39,7 +40,7 @@ export default async function PageService({
   const { locale, service } = await params;
   if (!estLocale(locale)) notFound();
 
-  const t = getDictionnaire(locale);
+  const t = await getDictionnaireCommunes(locale);
   const s = t.services;
   const item = s.items.find((i) => i.id === service);
   const visuel = VISUELS_SERVICES[service];

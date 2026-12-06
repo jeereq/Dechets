@@ -159,6 +159,16 @@ model Personnel {
   equipeId  String?
   equipe    Equipe? @relation(fields: [equipeId], references: [id])
 
+  // Presentation publique : la personne n'apparait sur le site (section « Notre equipe »)
+  // que si `surLeSite` est vrai. Jamais son telephone.
+  surLeSite      Boolean @default(false)
+  ordreSite      Int     @default(0)
+  fonctionFr     String?
+  fonctionEn     String?
+  presentationFr String?
+  presentationEn String?
+  photo          String? // chemin (/photos/...) ou adresse https
+
   passagesFaits   Passage[]  @relation("PassageAgent")
   passagesValides Passage[]  @relation("PassageValidateur")
   encaissements   Paiement[] @relation("PaiementAgent")

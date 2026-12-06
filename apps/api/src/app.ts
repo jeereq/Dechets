@@ -6,6 +6,7 @@ import { gestionnaireErreurs } from './lib/erreurs.js';
 import { authRoutes } from './routes/auth.js';
 import { communesRoutes } from './routes/communes.js';
 import { contactRoutes } from './routes/contact.js';
+import { equipeRoutes } from './routes/equipe.js';
 import { demandesRoutes } from './routes/demandes.js';
 import { gestionRoutes } from './routes/gestion/index.js';
 import { leadsRoutes } from './routes/leads.js';
@@ -41,6 +42,7 @@ export async function construireApp() {
   await app.register(communesRoutes);
   await app.register(leadsRoutes);
   await app.register(contactRoutes);
+  await app.register(equipeRoutes);
   await app.register(reglagesRoutes);
   await app.register(authRoutes);
   await app.register(menagesRoutes);

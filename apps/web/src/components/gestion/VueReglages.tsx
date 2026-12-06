@@ -16,7 +16,7 @@ const NOMBRES: Array<[string, string, string]> = [
 /** Chiffres du site public : facultatifs, affiches « — » tant qu'ils sont vides. */
 const STATISTIQUES: Array<[string, string, string]> = [
   ['stat_plastique_tonnes', 'Déchets plastiques collectés et transportés (tonnes)', 'Affiché sur la page « Où vont vos déchets ». Laissez vide tant que le chiffre n’est pas connu.'],
-  ['stat_part_valorisee', 'Part valorisée (%)', 'Idem. Le nombre de ménages servis à Lingwala se calcule tout seul à partir des abonnés.'],
+  ['stat_part_valorisee', 'Part valorisée (%)', 'Idem. Le nombre de ménages servis se calcule tout seul à partir des abonnés des communes ouvertes.'],
 ];
 
 const TEXTES: Array<[string, string]> = [

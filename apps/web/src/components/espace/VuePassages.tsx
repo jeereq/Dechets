@@ -1,5 +1,6 @@
 'use client';
 
+import { Chargeur, SqueletteListe } from '@/components/Squelette';
 import { useCallback, useEffect, useState } from 'react';
 import {
   appeler,
@@ -206,7 +207,7 @@ export function VuePassages({ ctx }: { ctx: Contexte }) {
       <section className="app-carte">
         <h2 className="app-titre">{t.passages.historique}</h2>
         {demandes === null ? (
-          <p className="discret">{t.chargement}</p>
+          <Chargeur libelle={t.chargement}><SqueletteListe n={2} /></Chargeur>
         ) : demandes.length === 0 ? (
           <p className="discret">{t.passages.aucune}</p>
         ) : (

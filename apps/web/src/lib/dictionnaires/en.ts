@@ -4,7 +4,7 @@ import type { Dictionnaire } from './fr';
 export const en: DeepPartial<Dictionnaire> = {
   meta: {
     nomSite: 'BENIME CONGO Sanitation',
-    titreAccueil: 'BENIME CONGO Sanitation · Household waste collection in Lingwala, Kinshasa',
+    titreAccueil: 'BENIME CONGO Sanitation · Household waste collection in {zone}',
     descriptionSite:
       'Household waste collection in Kinshasa. You are alerted before every pickup, and you pay the way you want.',
   },
@@ -48,15 +48,14 @@ export const en: DeepPartial<Dictionnaire> = {
     ],
     etapesTitre: 'Collection, transport, recovery',
     materielTitre: 'Our teams and our equipment',
-    zoneTitre: 'We are running a pilot in Lingwala',
+    zoneTitre: 'We are running a pilot in {communes}',
     zoneTexte: 'Other communes of Kinshasa will follow, step by step.',
     zoneLien: 'See the areas we serve',
     groupeTitre: 'BENIME CONGO, five main activities',
-    groupeTexte: 'Sanitation is our service in operation in Lingwala. Discover our other lines of work too.',
+    groupeTexte: 'Sanitation is our service in operation in {communes}. Discover our other lines of work too.',
     groupeLien: 'See all our services',
     equipeTitre: 'Our team',
-    equipeTexte: 'The people who lead BENIME CONGO and its five activities.',
-    equipeNomAVenir: 'Name to come',
+    equipeTexte: 'The people who keep BENIME CONGO and its activities running.',
   },
   services: {
     surtitre: 'The BENIME CONGO group',
@@ -84,7 +83,7 @@ export const en: DeepPartial<Dictionnaire> = {
         id: "assainissement",
         titre: "Sanitation",
         accroche: "Collection, transport and recovery of waste.",
-        texte: "Our service in operation today, as a pilot in Lingwala. You are alerted before every pickup and you pay the way you want.",
+        texte: "Our service in operation today, as a pilot in {communes}. You are alerted before every pickup and you pay the way you want.",
         points: ["At least 2 collections a week, and extra pickups on request", "SMS and WhatsApp alerts before every pickup", "Mobile money, card, cash to an agent, bank transfer or transfer"],
         details: [
           "Our trucks and tricycles come at least twice a week. When you have more waste, you request an extra pickup from the app.",
@@ -264,12 +263,12 @@ export const en: DeepPartial<Dictionnaire> = {
     rechercher: 'Search your commune',
     deploiementTitre: 'Our rollout',
     phases: [
-      { nom: 'Phase 1', etat: 'Under way', zone: 'Lingwala', texte: 'The pilot: the first avenues of the commune of Lingwala.' },
+      { nom: 'Phase 1', etat: 'Under way', zone: '{communes}', texte: 'The pilot: the first avenues of {communes}.' },
       {
         nom: 'Phase 2',
         etat: 'Coming',
         zone: 'Gombe, Kinshasa, Bandalungwa, Kasa-Vubu, Lemba and Limete',
-        texte: 'Extension of the service to the communes neighbouring Lingwala.',
+        texte: 'Extension of the service to the neighbouring communes.',
       },
       {
         nom: 'Phase 3',
@@ -327,7 +326,7 @@ export const en: DeepPartial<Dictionnaire> = {
     chiffres: [
       { valeur: '', libelle: 'plastic waste collected and transported' },
       { valeur: '', libelle: 'share recovered' },
-      { valeur: '', libelle: 'households served in Lingwala' },
+      { valeur: '', libelle: 'households served in {communes}' },
     ],
   },
   formules: {

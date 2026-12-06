@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { formaterPrix } from '@/lib/format';
+import { Chargeur, SqueletteListe } from '@/components/Squelette';
 import { ton } from './libelles';
 
 export function Etat({ statut, libelle }: { statut: string; libelle: string }) {
@@ -21,7 +22,11 @@ export function Chargement({ erreur, onReessayer }: { erreur?: string | null; on
       </p>
     );
   }
-  return <p className="gs-vide">Chargement…</p>;
+  return (
+    <Chargeur>
+      <SqueletteListe n={5} />
+    </Chargeur>
+  );
 }
 
 export function Vide({ children }: { children: ReactNode }) {

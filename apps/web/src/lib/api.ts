@@ -28,7 +28,20 @@ const COMMUNES_REPLI: CommunePublique[] = COMMUNES_KINSHASA.map((c) => ({
 }));
 
 export function getCommunes(): Promise<CommunePublique[]> {
-  return lire<CommunePublique[]>('/communes', COMMUNES_REPLI);
+  return lire<CommunePublique[]>('/communes', COMMUNES_REPLI, 60);
+}
+
+export interface MembreSite {
+  id: string;
+  nom: string;
+  fonction: { fr: string; en: string };
+  presentation: { fr: string; en: string } | null;
+  photo: string | null;
+}
+
+/** Equipe publiee depuis le back-office. Vide si l'API est arretee : la section disparait. */
+export function getEquipeSite(): Promise<MembreSite[]> {
+  return lire<MembreSite[]>('/equipe', [], 60);
 }
 
 export interface ReglagesPublics {

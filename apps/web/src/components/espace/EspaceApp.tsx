@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { Chargeur, Squelette, SqueletteListe } from '@/components/Squelette';
 import { useCallback, useEffect, useState } from 'react';
 import { appeler, ErreurApi, garderJeton, lireJeton, type Menage } from '@/lib/espace-api';
 import type { Locale } from '@/lib/i18n';
@@ -98,9 +99,15 @@ export function EspaceApp({
 
   if (etat.nom === 'chargement') {
     return (
-      <div className="app-plein app-plein--centre" role="status">
-        <Image src="/logo-benime-mark.png" alt="" width={72} height={72} priority />
-        <p className="discret">{t.chargement}</p>
+      <div className="app-plein" style={{ padding: 20, display: 'grid', gap: 20, alignContent: 'start' }}>
+        <Chargeur libelle={t.chargement}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <Image src="/logo-benime-mark.png" alt="" width={44} height={44} priority />
+            <Squelette hauteur={20} largeur={160} />
+          </div>
+          <Squelette hauteur={150} rayon={20} />
+          <SqueletteListe n={3} />
+        </Chargeur>
       </div>
     );
   }

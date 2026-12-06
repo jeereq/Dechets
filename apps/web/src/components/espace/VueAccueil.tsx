@@ -1,5 +1,6 @@
 'use client';
 
+import { Chargeur, SqueletteListe } from '@/components/Squelette';
 import { useEffect, useState } from 'react';
 import { appeler, type Demande, type Message } from '@/lib/espace-api';
 import { formaterPrix } from '@/lib/format';
@@ -62,7 +63,7 @@ export function VueAccueil({ ctx }: { ctx: Contexte }) {
       <section className="app-carte">
         <h2 className="app-titre">{t.accueil.prochain}</h2>
         {demandes === null ? (
-          <p className="discret">{t.chargement}</p>
+          <Chargeur libelle={t.chargement}><SqueletteListe n={2} /></Chargeur>
         ) : enCours ? (
           <div className="app-ligne">
             <span className="app-ligne__icone">
@@ -92,7 +93,7 @@ export function VueAccueil({ ctx }: { ctx: Contexte }) {
           </button>
         </div>
         {messages === null ? (
-          <p className="discret">{t.chargement}</p>
+          <Chargeur libelle={t.chargement}><SqueletteListe n={2} /></Chargeur>
         ) : derniers.length ? (
           <ul className="app-liste">
             {derniers.map((m) => (

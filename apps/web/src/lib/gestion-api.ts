@@ -169,6 +169,13 @@ export interface MembrePersonnel {
   poste: Poste;
   actif: boolean;
   equipe: { id: string; nom: string } | null;
+  surLeSite: boolean;
+  ordreSite: number;
+  fonctionFr: string | null;
+  fonctionEn: string | null;
+  presentationFr: string | null;
+  presentationEn: string | null;
+  photo: string | null;
 }
 
 export interface CommuneGestion {

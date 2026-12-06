@@ -1,5 +1,6 @@
 'use client';
 
+import { Chargeur, SqueletteListe } from '@/components/Squelette';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   appeler,
@@ -296,7 +297,7 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
       <section className="app-carte">
         <h2 className="app-titre">{t.credit.historique}</h2>
         {paiements === null ? (
-          <p className="discret">{t.chargement}</p>
+          <Chargeur libelle={t.chargement}><SqueletteListe n={2} /></Chargeur>
         ) : paiements.length === 0 ? (
           <p className="discret">{t.credit.aucun}</p>
         ) : (

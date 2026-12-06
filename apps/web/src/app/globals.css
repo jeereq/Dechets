@@ -4760,3 +4760,93 @@ figcaption {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+.gs-case {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+
+.gs-case input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--vert);
+}
+
+/* --- squelettes de chargement -------------------------------------------- */
+
+.squelette {
+  display: block;
+  max-width: 100%;
+  border-radius: 8px;
+  background: linear-gradient(100deg, #e3efe7 30%, #f5faf7 50%, #e3efe7 70%);
+  background-size: 220% 100%;
+  animation: squelette-brille 1.5s ease-in-out infinite;
+}
+
+@keyframes squelette-brille {
+  0% { background-position: 120% 0; }
+  100% { background-position: -120% 0; }
+}
+
+.squelette-bloc {
+  display: grid;
+  gap: 24px;
+}
+
+.squelette-texte {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+
+.squelette-carte {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  background: var(--blanc);
+  border: 1px solid var(--ligne);
+  border-radius: var(--r-lg);
+}
+
+.squelette-grille {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.squelette-liste {
+  display: grid;
+  gap: 12px;
+}
+
+.squelette-ligne {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  background: var(--blanc);
+  border: 1px solid var(--ligne);
+  border-radius: var(--r);
+}
+
+.squelette-page {
+  min-height: 60vh;
+}
+
+.squelette-entete {
+  background: var(--vert-fonce);
+  padding: clamp(40px, 6vw, 84px) 0;
+}
+
+.squelette-entete .squelette {
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0.1) 30%, rgba(255, 255, 255, 0.2) 50%, rgba(255, 255, 255, 0.1) 70%);
+  background-size: 220% 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .squelette {
+    animation: none;
+  }
+}

@@ -1,5 +1,6 @@
 'use client';
 
+import { Chargeur, SqueletteListe } from '@/components/Squelette';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { ErreurApi, HORS_RESEAU } from '@/lib/espace-api';
 import {
@@ -221,7 +222,7 @@ export function VueTournee({ ctx }: { ctx: ContexteTerrain }) {
         </div>
       ) : null}
 
-      {chargement && !tournee ? <p className="app-vide">Chargement…</p> : null}
+      {chargement && !tournee ? <Chargeur><SqueletteListe n={3} /></Chargeur> : null}
 
       {tournee && tournee.passages.length === 0 && !sansEquipe ? (
         <p className="app-vide">

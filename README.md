@@ -49,6 +49,12 @@ packages/
   encaisse en espèces ou note un virement, et suit sa caisse du jour. Les
   encaissements exigent toujours le réseau, pour ne jamais encaisser deux fois.
   Le superviseur voit toutes les équipes. API sous `/terrain`.
+- **Site relié à la base** : les communes desservies (liste, carte, textes de l'accueil,
+  des phases et des chiffres) suivent le statut des communes dans le back-office ; la
+  section « Notre équipe » de l'accueil affiche les membres que le superviseur publie
+  (Équipe → « Présenter »), sans jamais montrer leur téléphone. Les changements
+  apparaissent sur le site en moins d'une minute. Pendant les chargements, des
+  squelettes remplacent les « Chargement… ».
 - **Couches d'intégration** FlexPay (mobile money et carte) et notifications
   (SMS, WhatsApp), en mode simulé tant que les identifiants ne sont pas
   fournis.

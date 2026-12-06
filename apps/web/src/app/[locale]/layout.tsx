@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import { CarteDefs } from '@/components/CarteDefs';
 import { DonneesStructurees } from '@/components/DonneesStructurees';
 import { LOCALES, estLocale, getDictionnaire } from '@/lib/i18n';
+import { getCommunes } from '@/lib/api';
+import { getDictionnaireCommunes, nomsDesservis } from '@/lib/communes';
 import { URL_SITE, urlAbsolue } from '@/lib/seo';
 import { COORDONNEES, MENTIONS } from '@/lib/societe';
 import type { Metadata, Viewport } from 'next';
@@ -32,7 +34,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   if (!estLocale(locale)) return {};
-  const t = getDictionnaire(locale);
+  const t = await getDictionnaireCommunes(locale);
 
   return {
     metadataBase: new URL(URL_SITE),
@@ -56,6 +58,8 @@ export default async function LocaleLayout({
   const { locale } = await params;
   if (!estLocale(locale)) notFound();
   const t = getDictionnaire(locale);
+  const communes = await getCommunes();
+  const zoneDesservie = nomsDesservis(communes, 'fr');
 
   const entreprise = {
     '@context': 'https://schema.org',
@@ -76,7 +80,7 @@ export default async function LocaleLayout({
       addressRegion: 'Kinshasa',
       addressCountry: 'CD',
     },
-    areaServed: { '@type': 'AdministrativeArea', name: 'Lingwala, Kinshasa' },
+    areaServed: { '@type': 'AdministrativeArea', name: `${zoneDesservie}, Kinshasa` },
     knowsLanguage: ['fr', 'en'],
     // NIF : A2324487S (voir MENTIONS) — identifiant fiscal de la societe.
     taxID: MENTIONS.find((m) => m.startsWith('NIF'))?.replace('NIF : ', ''),

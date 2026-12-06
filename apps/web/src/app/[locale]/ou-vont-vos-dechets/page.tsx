@@ -1,3 +1,4 @@
+import { getDictionnaireCommunes, menagesDesservis } from '@/lib/communes';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { BandeauContact } from '@/components/BandeauContact';
@@ -39,7 +40,7 @@ export default async function Valorisation({ params }: { params: Promise<{ local
   const { locale } = await params;
   if (!estLocale(locale)) notFound();
 
-  const t = getDictionnaire(locale);
+  const t = await getDictionnaireCommunes(locale);
 
   // Chiffres cles : les menages viennent de la base des abonnes, les deux autres
   // sont renseignes par BENIME dans le back-office. « — » tant qu'ils sont vides.
@@ -48,7 +49,7 @@ export default async function Valorisation({ params }: { params: Promise<{ local
     const n = Number((brut ?? '').replace(',', '.'));
     return brut && Number.isFinite(n) ? n.toLocaleString(locale === 'fr' ? 'fr-FR' : 'en-GB') : null;
   };
-  const menages = communes.find((c) => c.slug === 'lingwala')?.menages;
+  const menages = menagesDesservis(communes);
   const plastique = nombre(reglages.stat_plastique_tonnes);
   const part = nombre(reglages.stat_part_valorisee);
   const valeurs = [

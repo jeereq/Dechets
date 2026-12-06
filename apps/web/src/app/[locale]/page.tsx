@@ -1,3 +1,4 @@
+import { getDictionnaireCommunes } from '@/lib/communes';
 import { CarteCamions } from '@/components/CarteCamions';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -6,8 +7,7 @@ import { BandeauContact } from '@/components/BandeauContact';
 import { Entete } from '@/components/Entete';
 import { Icone } from '@/components/Icone';
 import { PiedDePage } from '@/components/PiedDePage';
-import { getCommunes, getReglages } from '@/lib/api';
-import { EQUIPE_DIRIGEANTE } from '@/lib/equipe';
+import { getCommunes, getEquipeSite, getReglages } from '@/lib/api';
 import { formaterPrix } from '@/lib/format';
 import { estLocale, getDictionnaire, lien } from '@/lib/i18n';
 import { VISUELS_SERVICES } from '@/lib/services';
@@ -25,7 +25,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   if (!estLocale(locale)) return {};
-  const t = getDictionnaire(locale);
+  const t = await getDictionnaireCommunes(locale);
   return metaPage({
     locale,
     chemin: '',
@@ -39,8 +39,8 @@ export default async function Accueil({ params }: { params: Promise<{ locale: st
   const { locale } = await params;
   if (!estLocale(locale)) notFound();
 
-  const t = getDictionnaire(locale);
-  const [communes, reglages] = await Promise.all([getCommunes(), getReglages()]);
+  const t = await getDictionnaireCommunes(locale);
+  const [communes, reglages, equipe] = await Promise.all([getCommunes(), getReglages(), getEquipeSite()]);
   const ouvertes = communes.filter((c) => c.statut === 'OUVERTE');
 
   const materiel: Array<[string, string]> = [
@@ -232,37 +232,34 @@ export default async function Accueil({ params }: { params: Promise<{ locale: st
           </div>
         </section>
 
-        <section className="section">
-          <div className="conteneur pile" style={{ gap: 24 }}>
-            <h2>{t.accueil.equipeTitre}</h2>
-            <p className="chapeau chapeau--encre">{t.accueil.equipeTexte}</p>
-            <ul className="equipe">
-              {EQUIPE_DIRIGEANTE.map((membre) => (
-                <li key={membre.id} className="equipe__membre">
-                  {membre.photo ? (
-                    <Image
-                      className="equipe__photo"
-                      src={`/photos/equipe/${membre.photo}`}
-                      alt={membre.nom ?? membre.fonction[locale]}
-                      width={240}
-                      height={240}
-                    />
-                  ) : (
-                    <span className="equipe__photo equipe__photo--vide" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
-                        <circle cx="12" cy="8.5" r="3.6" />
-                        <path d="M4.5 20c.9-3.6 3.8-5.6 7.5-5.6s6.6 2 7.5 5.6" />
-                      </svg>
-                    </span>
-                  )}
-                  <strong className="equipe__nom">{membre.nom ?? t.accueil.equipeNomAVenir}</strong>
-                  <span className="equipe__fonction">{membre.fonction[locale]}</span>
-                  {membre.presentation ? <span className="discret">{membre.presentation[locale]}</span> : null}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
+        {equipe.length > 0 ? (
+          <section className="section">
+            <div className="conteneur pile" style={{ gap: 24 }}>
+              <h2>{t.accueil.equipeTitre}</h2>
+              <p className="chapeau chapeau--encre">{t.accueil.equipeTexte}</p>
+              <ul className="equipe">
+                {equipe.map((membre) => (
+                  <li key={membre.id} className="equipe__membre">
+                    {membre.photo ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img className="equipe__photo" src={membre.photo} alt={membre.nom} width={240} height={240} loading="lazy" />
+                    ) : (
+                      <span className="equipe__photo equipe__photo--vide" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+                          <circle cx="12" cy="8.5" r="3.6" />
+                          <path d="M4.5 20c.9-3.6 3.8-5.6 7.5-5.6s6.6 2 7.5 5.6" />
+                        </svg>
+                      </span>
+                    )}
+                    <strong className="equipe__nom">{membre.nom}</strong>
+                    <span className="equipe__fonction">{membre.fonction[locale]}</span>
+                    {membre.presentation ? <span className="discret">{membre.presentation[locale]}</span> : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        ) : null}
 
         <section className="section section--blanche">
           <div
@@ -271,9 +268,7 @@ export default async function Accueil({ params }: { params: Promise<{ locale: st
           >
             <div style={{ flex: '1 1 420px' }} className="pile">
               <h2>
-                {ouvertes.length === 1 && ouvertes[0]
-                  ? `${t.accueil.zoneTitre}`
-                  : t.accueil.zoneTitre}
+                {t.accueil.zoneTitre}
               </h2>
               <p className="chapeau">{t.accueil.zoneTexte}</p>
               <div>
