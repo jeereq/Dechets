@@ -20,6 +20,18 @@ interface ReponseSession {
 }
 
 const CLE_METHODE = 'benime_methode_connexion';
+const INDICATIF = '+243'; // République démocratique du Congo
+
+/** Garde les chiffres du numéro local : « 081 234 5678 », « 81 234 5678 » ou « +243 81… » donnent la même chose. */
+function chiffresLocaux(saisie: string): string {
+  let d = saisie.replace(/\D/g, '');
+  if (d.startsWith('243')) d = d.slice(3);
+  if (d.startsWith('0')) d = d.slice(1);
+  return d.slice(0, 9);
+}
+
+/** « 812345678 » -> « 81 234 5678 », pendant la frappe aussi. */
+const grouper = (d: string) => [d.slice(0, 2), d.slice(2, 5), d.slice(5)].filter(Boolean).join(' ');
 
 const remplir = (texte: string, valeurs: Record<string, string>) =>
   texte.replace(/\{(\w+)\}/g, (_, cle: string) => valeurs[cle] ?? '');
@@ -57,7 +69,8 @@ export function ConnexionFlux({
   onConnecte: (jeton: string, nouveau: boolean) => void;
 }) {
   const [ecran, setEcran] = useState<Ecran>(() => (methodeMemorisee(parDefaut) === 'mdp' ? 'mdp' : 'smsTel'));
-  const [telephone, setTelephone] = useState('');
+  const [local, setLocal] = useState('');
+  const telephone = `${INDICATIF}${local}`;
   const [motDePasse, setMotDePasse] = useState('');
   const [nouveauMdp, setNouveauMdp] = useState('');
   const [confirmation, setConfirmation] = useState('');
@@ -92,6 +105,10 @@ export function ConnexionFlux({
   };
 
   async function agir(travail: () => Promise<void>) {
+    if (local.length !== 9) {
+      setErreur(textes.numeroInvalide);
+      return;
+    }
     setOccupe(true);
     setErreur(null);
     try {
@@ -154,7 +171,7 @@ export function ConnexionFlux({
   };
 
   const t = textes.ecrans[ecran];
-  const texte = remplir(t.texte, { telephone });
+  const texte = remplir(t.texte, { telephone: `${INDICATIF} ${grouper(local)}` });
   const surCode = ecran === 'smsCode' || ecran === 'oubliCode';
 
   const alertes = (
@@ -168,18 +185,23 @@ export function ConnexionFlux({
   const champTelephone = (
     <div className="champ">
       <label htmlFor="auth-tel">{textes.telephone}</label>
-      <input
-        id="auth-tel"
-        type="tel"
-        inputMode="tel"
-        autoComplete="username"
-        placeholder={textes.exemple}
-        value={telephone}
-        onChange={(e) => setTelephone(e.target.value)}
-        required
-        minLength={9}
-        autoFocus={!surCode}
-      />
+      <div className="champ__tel">
+        <span className="champ__indicatif" aria-hidden="true">{INDICATIF}</span>
+        <input
+          id="auth-tel"
+          type="tel"
+          inputMode="tel"
+          autoComplete="username"
+          placeholder={textes.exemple}
+          value={grouper(local)}
+          onChange={(e) => setLocal(chiffresLocaux(e.target.value))}
+          required
+          pattern="[0-9 ]{11}"
+          title={textes.numeroInvalide}
+          aria-label={`${textes.telephone} (${INDICATIF})`}
+          autoFocus={!surCode}
+        />
+      </div>
     </div>
   );
 

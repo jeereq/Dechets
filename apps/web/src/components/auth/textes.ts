@@ -14,6 +14,7 @@ export interface TextesAuth {
   };
   telephone: string;
   exemple: string;
+  numeroInvalide: string;
   motDePasse: string;
   nouveauMotDePasse: string;
   confirmer: string;
@@ -58,7 +59,8 @@ export interface TextesAuth {
 const FR_COMMUN = {
   onglets: { motDePasse: 'Mot de passe', sms: 'Code SMS', nom: 'Méthode de connexion' },
   telephone: 'Votre numéro de téléphone',
-  exemple: '081 234 5678',
+  exemple: '81 234 5678',
+  numeroInvalide: 'Entrez les 9 chiffres de votre numéro (par exemple 81 234 5678).',
   motDePasse: 'Mot de passe',
   nouveauMotDePasse: 'Nouveau mot de passe',
   confirmer: 'Confirmez le mot de passe',
@@ -141,7 +143,8 @@ const TEXTES_MENAGE: Record<Locale, TextesAuth> = {
       oubliCode: { titre: 'New password', texte: 'Code sent to {telephone}. Enter it, then choose your new password.' },
     },
     telephone: 'Your phone number',
-    exemple: '081 234 5678',
+    exemple: '81 234 5678',
+    numeroInvalide: 'Enter the 9 digits of your number (for example 81 234 5678).',
     motDePasse: 'Password',
     nouveauMotDePasse: 'New password',
     confirmer: 'Confirm the password',

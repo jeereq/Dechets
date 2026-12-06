@@ -4197,6 +4197,25 @@ figcaption {
   box-shadow: 0 1px 3px rgba(11, 60, 34, 0.25);
 }
 
+/* numéro de téléphone : indicatif de la RDC fixe, on tape le reste */
+.champ__tel {
+  display: flex;
+  gap: 8px;
+}
+
+.champ__indicatif {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-height: 54px;
+  padding: 0 18px;
+  border: 1.5px solid var(--contour);
+  border-radius: 999px;
+  background: var(--vert-pale);
+  color: var(--vert-fonce);
+  font-weight: 800;
+}
+
 /* champ mot de passe */
 .champ__mdp {
   position: relative;
