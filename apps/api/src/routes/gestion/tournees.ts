@@ -24,7 +24,7 @@ export async function tourneesGestion(app: FastifyInstance) {
 
   // --- equipes ---------------------------------------------------------------
 
-  app.get('/equipes', async (_request, reply) => {
+  app.get('/equipes', chef, async (_request, reply) => {
     const equipes = await prisma.equipe.findMany({
       orderBy: { nom: 'asc' },
       include: {
@@ -85,7 +85,7 @@ export async function tourneesGestion(app: FastifyInstance) {
 
   // --- passages du jour --------------------------------------------------------
 
-  app.get('/passages', async (request, reply) => {
+  app.get('/passages', chef, async (request, reply) => {
     const { date, equipeId } = lire(
       z.object({ date: dateSchema, equipeId: z.string().min(1).optional() }),
       request.query,

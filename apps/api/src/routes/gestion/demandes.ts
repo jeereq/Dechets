@@ -11,7 +11,7 @@ export async function demandesGestion(app: FastifyInstance) {
   const chef = { preHandler: exigerPoste('SUPERVISEUR') };
   const id = (request: unknown) => lire(z.object({ id: z.string().min(1) }), (request as { params: unknown }).params).id;
 
-  app.get('/demandes', async (request, reply) => {
+  app.get('/demandes', chef, async (request, reply) => {
     const { statut } = lire(z.object({ statut: z.enum(STATUTS).optional() }), request.query);
     const demandes = await prisma.demandeCollecte.findMany({
       where: statut ? { statut } : { statut: { in: ['RECUE', 'PLANIFIEE'] } },
