@@ -35,7 +35,7 @@ export function VueZones({ ctx }: { ctx: ContexteGestion }) {
       />
 
       {onglet !== 'communes' ? null : !donnees ? (
-        <Chargement erreur={erreur} onReessayer={recharger} />
+        <Chargement erreur={erreur} onReessayer={recharger} forme="tableau" />
       ) : (
         <div className="gs-tableau-boite">
           <table className="gs-tableau">

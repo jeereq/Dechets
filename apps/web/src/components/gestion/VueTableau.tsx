@@ -27,7 +27,7 @@ interface Action {
 
 export function VueTableau({ ctx }: { ctx: ContexteGestion }) {
   const { donnees: d, erreur, recharger } = useCharge<Tableau>('/tableau', ctx);
-  if (!d) return <Chargement erreur={erreur} onReessayer={recharger} />;
+  if (!d) return <Chargement erreur={erreur} onReessayer={recharger} forme="tableau-de-bord" />;
 
   // Ce qui attend une action en premier ; les chiffres de fond ensuite.
   const toutes: Action[] = [

@@ -1,12 +1,13 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { CarteCamions } from '@/components/CarteCamions';
 import { lien, type Locale } from '@/lib/i18n';
 import type { TextesAuth } from './textes';
 
 /**
  * Cadre commun des écrans de connexion : à gauche (en haut sur téléphone) une zone verte comme
- * celles du site, avec une vraie photo BENIME teintée ; à droite le formulaire.
+ * celles du site, avec la carte animée de Lingwala et ses camions, comme les bandeaux du site ; à droite le formulaire.
  */
 export function EcranAuth({
   textes,
@@ -26,7 +27,8 @@ export function EcranAuth({
   const { vitrine } = textes;
   return (
     <div className="auth">
-      <aside className="auth__vitrine" style={{ ['--photo' as string]: 'url(/photos/tri-face.jpg)' }}>
+      <aside className="auth__vitrine">
+        <CarteCamions voile="uniforme" centre />
         <Link href={lien(locale, 'accueil')} className="auth__marque" aria-label={textes.retourSite}>
           <Image src="/logo-benime-mark.png" alt="" width={44} height={44} priority />
           <span>

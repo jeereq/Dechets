@@ -4528,27 +4528,10 @@ figcaption {
   color: var(--blanc);
 }
 
-/* La photo, puis le voile vert : le texte reste lisible, la photo reste visible au centre. */
-.auth__vitrine::before,
-.auth__vitrine::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-}
-
-.auth__vitrine::before {
-  background: var(--photo) center / cover no-repeat;
-}
-
-.auth__vitrine::after {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--vert-fonce) 94%, transparent) 0%,
-    color-mix(in srgb, var(--vert-fonce) 70%, transparent) 38%,
-    color-mix(in srgb, var(--vert-fonce) 58%, transparent) 55%,
-    color-mix(in srgb, var(--vert-fonce) 95%, transparent) 100%
-  );
+/* La carte animée des camions (comme les bandeaux du site) en fond ; le texte passe au-dessus. */
+.auth__vitrine > :not(.carte-camions) {
+  position: relative;
+  z-index: 1;
 }
 
 .auth__marque {
@@ -4940,14 +4923,6 @@ figcaption {
   .auth__vitrine {
     gap: 16px;
     padding: 22px 22px 58px;
-  }
-
-  .auth__vitrine::after {
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--vert-fonce) 90%, transparent) 0%,
-      color-mix(in srgb, var(--vert-fonce) 82%, transparent) 100%
-    );
   }
 
   .auth__accroche {
@@ -5823,6 +5798,64 @@ figcaption {
 .squelette-entete .squelette {
   background: linear-gradient(100deg, rgba(255, 255, 255, 0.1) 30%, rgba(255, 255, 255, 0.2) 50%, rgba(255, 255, 255, 0.1) 70%);
   background-size: 220% 100%;
+}
+
+/* barre de chargement globale : en haut de l'écran, sur toutes les pages et dans les trois applications */
+.chargement--fixe {
+  position: fixed;
+  top: 0;
+  bottom: auto;
+  z-index: 1000;
+  height: 3px;
+}
+
+.squelette-tableau {
+  display: grid;
+  background: var(--blanc);
+  border: 1px solid var(--ligne);
+  border-radius: var(--r);
+  overflow: hidden;
+}
+
+.squelette-tableau__ligne {
+  display: grid;
+  gap: 18px;
+  align-items: center;
+  padding: 16px 18px;
+  border-top: 1px solid var(--ligne);
+}
+
+.squelette-tableau__ligne--tete {
+  border-top: 0;
+  background: var(--vert-pale);
+}
+
+.squelette-bord {
+  display: grid;
+  gap: 18px;
+}
+
+.squelette-bord__tuiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+}
+
+.squelette-bord__deux {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.squelette-menu {
+  gap: 8px;
+}
+
+.squelette-menu__logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
 }
 
 @media (prefers-reduced-motion: reduce) {

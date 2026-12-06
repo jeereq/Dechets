@@ -1,6 +1,6 @@
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { formaterPrix } from '@/lib/format';
-import { Chargeur, SqueletteListe } from '@/components/Squelette';
+import { Chargeur, SqueletteListe, SqueletteTableau, SqueletteTableauDeBord } from '@/components/Squelette';
 import { ton } from './libelles';
 
 export function Etat({ statut, libelle }: { statut: string; libelle: string }) {
@@ -9,7 +9,16 @@ export function Etat({ statut, libelle }: { statut: string; libelle: string }) {
 
 export const Fcfa = ({ valeur }: { valeur: number }) => <>{formaterPrix(valeur)}</>;
 
-export function Chargement({ erreur, onReessayer }: { erreur?: string | null; onReessayer?: () => void }) {
+/** `forme` : la silhouette de ce qui arrive (liste de cartes, tableau, ou tableau de bord). */
+export function Chargement({
+  erreur,
+  onReessayer,
+  forme = 'liste',
+}: {
+  erreur?: string | null;
+  onReessayer?: () => void;
+  forme?: 'liste' | 'tableau' | 'tableau-de-bord';
+}) {
   if (erreur) {
     return (
       <p className="gs-vide gs-vide--erreur" role="alert">
@@ -24,7 +33,7 @@ export function Chargement({ erreur, onReessayer }: { erreur?: string | null; on
   }
   return (
     <Chargeur>
-      <SqueletteListe n={5} />
+      {forme === 'tableau' ? <SqueletteTableau /> : forme === 'tableau-de-bord' ? <SqueletteTableauDeBord /> : <SqueletteListe n={5} />}
     </Chargeur>
   );
 }

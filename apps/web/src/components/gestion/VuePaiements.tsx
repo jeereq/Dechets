@@ -60,7 +60,7 @@ export function VuePaiements({ ctx }: { ctx: ContexteGestion }) {
       </form>
 
       {!donnees ? (
-        <Chargement erreur={erreur} onReessayer={recharger} />
+        <Chargement erreur={erreur} onReessayer={recharger} forme="tableau" />
       ) : donnees.elements.length === 0 ? (
         <Vide>Aucun paiement ne correspond.</Vide>
       ) : (

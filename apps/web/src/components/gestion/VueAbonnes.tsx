@@ -77,7 +77,7 @@ export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
       </form>
 
       {!donnees ? (
-        <Chargement erreur={erreur} onReessayer={recharger} />
+        <Chargement erreur={erreur} onReessayer={recharger} forme="tableau" />
       ) : donnees.elements.length === 0 ? (
         <Vide>Aucun abonné ne correspond.</Vide>
       ) : (
@@ -158,7 +158,7 @@ function FicheAbonne({
         </div>
 
         {!m ? (
-          <Chargement erreur={erreur} onReessayer={recharger} />
+          <Chargement erreur={erreur} onReessayer={recharger} forme="tableau" />
         ) : (
           <>
             <dl className="gs-fiche">

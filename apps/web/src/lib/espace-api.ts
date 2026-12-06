@@ -1,4 +1,5 @@
 import { API_BASE } from './api';
+import { suivre } from './chargement';
 
 /**
  * Client de l'espace ménage. Le jeton de session (obtenu par code SMS) est
@@ -44,14 +45,14 @@ export async function appeler<T>(
   const jeton = options.jeton === undefined ? lireJeton() : options.jeton;
   let reponse: Response;
   try {
-    reponse = await fetch(`${API_BASE}${chemin}`, {
+    reponse = await suivre(fetch(`${API_BASE}${chemin}`, {
       method: options.methode ?? (options.corps ? 'POST' : 'GET'),
       headers: {
         ...(options.corps ? { 'content-type': 'application/json' } : {}),
         ...(jeton ? { authorization: `Bearer ${jeton}` } : {}),
       },
       body: options.corps ? JSON.stringify(options.corps) : undefined,
-    });
+    }));
   } catch {
     throw new ErreurApi(HORS_RESEAU, 'reseau');
   }

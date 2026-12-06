@@ -8,7 +8,7 @@ import { debutNavigation, finNavigation, useChargement } from '@/lib/chargement'
  * Barre de chargement en bas de l'en-tete : elle tourne pendant un changement
  * de page et pendant chaque requete envoyee a l'API.
  */
-export function ChargementEntete({ libelle }: { libelle: string }) {
+export function ChargementEntete({ libelle, fixe = false }: { libelle: string; fixe?: boolean }) {
   const chemin = usePathname();
   const visible = useChargement();
 
@@ -36,7 +36,7 @@ export function ChargementEntete({ libelle }: { libelle: string }) {
 
   return (
     <div
-      className={`chargement${visible ? ' chargement--actif' : ''}`}
+      className={`chargement${fixe ? ' chargement--fixe' : ''}${visible ? ' chargement--actif' : ''}`}
       role="progressbar"
       aria-label={libelle}
       aria-busy={visible}

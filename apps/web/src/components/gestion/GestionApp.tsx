@@ -15,6 +15,7 @@ import { ConnexionPersonnel } from './ConnexionPersonnel';
 import type { ContexteGestion, PageGestion } from './contexte';
 import { VueAbonnes } from './VueAbonnes';
 import { VueDemandes } from './VueDemandes';
+import { SqueletteGestion } from '@/components/Squelette';
 import { Barre } from './Barre';
 import type { NomIconeGestion } from './IconesGestion';
 import { VueCompte } from './VueCompte';
@@ -139,11 +140,7 @@ export function GestionApp({ locale }: { locale: Locale }) {
   }, []);
 
   if (etat.nom === 'chargement') {
-    return (
-      <div className="gs-connexion" role="status">
-        <p className="gs-vide">Chargement…</p>
-      </div>
-    );
+    return <SqueletteGestion />;
   }
 
   if (etat.nom === 'connexion') {
