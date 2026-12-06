@@ -130,7 +130,11 @@ export function Entete({ locale, page }: { locale: Locale; page: keyof typeof CH
           className="entete__logo"
           aria-label={`${t.meta.nomSite}, accueil`}
         >
-          <Image src="/logo-benime.png" alt="BENIME CONGO" width={180} height={42} priority />
+          <Image src="/logo-benime-mark.png" alt="" width={32} height={44} priority />
+          <span className="entete__nom">
+            BENIME
+            <small>CONGO</small>
+          </span>
         </Link>
 
         <nav className="nav nav--bureau" aria-label="Principale">
