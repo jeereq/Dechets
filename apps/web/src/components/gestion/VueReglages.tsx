@@ -6,88 +6,189 @@ import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { Chargement, EnTete } from './Petits';
 
 type Valeurs = Record<string, string>;
+type Genre = 'entier' | 'decimal' | 'devise';
 
-const NOMBRES: Array<[string, string, string]> = [
-  ['prix_par_passage', 'Prix d’un passage (FC)', 'Débité du crédit à chaque demande de passage.'],
-  ['prix_mensuel', 'Abonnement mensuel', 'Affiché sur le site et à l’inscription.'],
-  ['passages_par_semaine', 'Passages par semaine (abonnement)', 'Nombre de passages compris dans la formule mensuelle.'],
+interface Champ {
+  cle: string;
+  libelle: string;
+  aide?: string;
+  genre: Genre;
+}
+interface Interrupteur {
+  cle: string;
+  libelle: string;
+  aide?: string;
+}
+interface Theme {
+  id: string;
+  titre: string;
+  intro: string;
+  /** Sous-groupes de champs, affichés côte à côte. */
+  groupes?: Array<{ titre: string; champs: Champ[] }>;
+  interrupteurs?: Interrupteur[];
+}
+
+/** Les réglages par thème : chaque carte s'enregistre seule, et le site public lit ces valeurs. */
+const THEMES: Theme[] = [
+  {
+    id: 'tarifs',
+    titre: 'Tarifs',
+    intro: 'Les prix que voient les abonnés sur le site et dans l’application.',
+    groupes: [
+      {
+        titre: 'Passage à la demande',
+        champs: [
+          { cle: 'prix_par_passage', libelle: 'Prix d’un passage', aide: 'Débité du crédit à chaque demande de passage.', genre: 'entier' },
+          { cle: 'devise', libelle: 'Devise', genre: 'devise' },
+        ],
+      },
+      {
+        titre: 'Abonnement mensuel',
+        champs: [
+          { cle: 'prix_mensuel', libelle: 'Prix par mois', aide: 'Affiché sur le site et à l’inscription.', genre: 'entier' },
+          { cle: 'devise_mensuel', libelle: 'Devise', genre: 'devise' },
+          { cle: 'passages_par_semaine', libelle: 'Passages par semaine', aide: 'Nombre de passages compris dans la formule mensuelle.', genre: 'entier' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'messages',
+    titre: 'Messages aux abonnés',
+    intro: 'Par quels canaux BENIME prévient ses abonnés. Chaque abonné garde aussi son propre choix.',
+    interrupteurs: [
+      { cle: 'canal_sms', libelle: 'Envoyer des SMS', aide: 'Décoché : plus aucun SMS aux abonnés (le code de connexion part toujours).' },
+      { cle: 'canal_whatsapp', libelle: 'Envoyer des messages WhatsApp' },
+      { cle: 'alerte_veille_passage', libelle: 'Prévenir la veille d’un passage', aide: 'Pris en compte dès que les rappels automatiques seront en place.' },
+    ],
+  },
+  {
+    id: 'site',
+    titre: 'Chiffres du site public',
+    intro: 'Affichés sur la page « Où vont vos déchets », avec « — » tant qu’un chiffre est vide. Le nombre de ménages servis se calcule tout seul à partir des abonnés des communes ouvertes.',
+    groupes: [
+      {
+        titre: 'Valorisation',
+        champs: [
+          { cle: 'stat_plastique_tonnes', libelle: 'Déchets plastiques collectés et transportés (tonnes)', aide: 'Laissez vide tant que le chiffre n’est pas connu.', genre: 'decimal' },
+          { cle: 'stat_part_valorisee', libelle: 'Part valorisée (%)', genre: 'decimal' },
+        ],
+      },
+    ],
+  },
 ];
 
-/** Chiffres du site public : facultatifs, affiches « — » tant qu'ils sont vides. */
-const STATISTIQUES: Array<[string, string, string]> = [
-  ['stat_plastique_tonnes', 'Déchets plastiques collectés et transportés (tonnes)', 'Affiché sur la page « Où vont vos déchets ». Laissez vide tant que le chiffre n’est pas connu.'],
-  ['stat_part_valorisee', 'Part valorisée (%)', 'Idem. Le nombre de ménages servis se calcule tout seul à partir des abonnés des communes ouvertes.'],
+const clesDuTheme = (t: Theme) => [
+  ...(t.groupes ?? []).flatMap((gr) => gr.champs.map((c) => c.cle)),
+  ...(t.interrupteurs ?? []).map((i) => i.cle),
 ];
 
-const TEXTES: Array<[string, string]> = [
-  ['devise', 'Devise du prix par passage'],
-  ['devise_mensuel', 'Devise de l’abonnement mensuel'],
-];
-
-const OPTIONS: Array<[string, string, string]> = [
-  ['canal_sms', 'Envoyer des SMS', 'Décoché : plus aucun SMS aux abonnés (le code de connexion part toujours).'],
-  ['canal_whatsapp', 'Envoyer des messages WhatsApp', ''],
-  ['alerte_veille_passage', 'Prévenir la veille d’un passage', 'Pris en compte dès que les rappels automatiques seront en place.'],
-];
-
-export function VueReglages({ ctx }: { ctx: ContexteGestion }) {
-  const { donnees, erreur, recharger } = useCharge<Valeurs>('/reglages', ctx);
+function CarteTheme({
+  theme,
+  initial,
+  ctx,
+  onEnregistre,
+}: {
+  theme: Theme;
+  initial: Valeurs;
+  ctx: ContexteGestion;
+  onEnregistre: () => void;
+}) {
   const { occupe, agir } = useAction(ctx);
-  const [v, setV] = useState<Valeurs>({});
+  const cles = clesDuTheme(theme);
+  const [v, setV] = useState<Valeurs>(() => Object.fromEntries(cles.map((c) => [c, initial[c] ?? ''])));
 
+  // Quand le serveur renvoie de nouvelles valeurs (après un enregistrement), on repart d'elles.
   useEffect(() => {
-    if (donnees) setV(donnees);
-  }, [donnees]);
+    setV(Object.fromEntries(cles.map((c) => [c, initial[c] ?? ''])));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initial]);
 
-  if (!donnees) return <Chargement erreur={erreur} onReessayer={recharger} />;
+  const changes = cles.filter((c) => (v[c] ?? '') !== (initial[c] ?? ''));
   const maj = (cle: string, valeur: string) => setV((x) => ({ ...x, [cle]: valeur }));
 
+  function saisie(champ: Champ) {
+    const valeur = v[champ.cle] ?? '';
+    if (champ.genre === 'devise') {
+      return <input className="gs-champ" value={valeur} onChange={(e) => maj(champ.cle, e.target.value.toUpperCase())} required minLength={2} maxLength={6} />;
+    }
+    if (champ.genre === 'decimal') {
+      return <input className="gs-champ" inputMode="decimal" value={valeur} onChange={(e) => maj(champ.cle, e.target.value.replace(/[^\d.,]/g, ''))} maxLength={10} />;
+    }
+    return <input className="gs-champ" inputMode="numeric" value={valeur} onChange={(e) => maj(champ.cle, e.target.value.replace(/\D/g, ''))} required />;
+  }
+
   return (
-    <>
-      <EnTete titre="Réglages" aide="Les prix et les canaux. Le site public lit ces valeurs : pas besoin de le republier." />
-      <form
-        className="gs-panneau gs-formulaire"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void agir(() => g('/reglages', { methode: 'PUT', corps: v }), 'Réglages enregistrés. Le site les affichera dans quelques minutes.', recharger);
-        }}
-      >
-        {NOMBRES.map(([cle, libelle, aide]) => (
-          <label key={cle}>
-            {libelle}
-            <input className="gs-champ" inputMode="numeric" value={v[cle] ?? ''} onChange={(e) => maj(cle, e.target.value.replace(/\D/g, ''))} required />
-            <span className="gs-discret">{aide}</span>
-          </label>
-        ))}
-        {STATISTIQUES.map(([cle, libelle, aide]) => (
-          <label key={cle}>
-            {libelle}
-            <input className="gs-champ" inputMode="decimal" value={v[cle] ?? ''} onChange={(e) => maj(cle, e.target.value.replace(/[^\d.,]/g, ''))} maxLength={10} />
-            <span className="gs-discret">{aide}</span>
-          </label>
-        ))}
-        {TEXTES.map(([cle, libelle]) => (
-          <label key={cle}>
-            {libelle}
-            <input className="gs-champ" value={v[cle] ?? ''} onChange={(e) => maj(cle, e.target.value.toUpperCase())} required minLength={2} maxLength={6} />
-          </label>
-        ))}
-        <fieldset className="gs-options">
-          <legend>Messages aux abonnés</legend>
-          {OPTIONS.map(([cle, libelle, aide]) => (
-            <label key={cle} className="gs-interrupteur">
-              <input type="checkbox" checked={v[cle] === 'true'} onChange={(e) => maj(cle, String(e.target.checked))} />
+    <form
+      id={theme.id}
+      className="gs-panneau gs-theme"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const corps = Object.fromEntries(changes.map((c) => [c, v[c] ?? '']));
+        void agir(() => g('/reglages', { methode: 'PUT', corps }), `« ${theme.titre} » enregistré. Le site l’affichera dans quelques minutes.`, onEnregistre);
+      }}
+    >
+      <header className="gs-theme__tete">
+        <h2>{theme.titre}</h2>
+        <p className="gs-discret">{theme.intro}</p>
+      </header>
+
+      {(theme.groupes ?? []).map((groupe) => (
+        <fieldset key={groupe.titre} className="gs-theme__groupe">
+          <legend>{groupe.titre}</legend>
+          <div className="gs-theme__champs">
+            {groupe.champs.map((champ) => (
+              <label key={champ.cle}>
+                {champ.libelle}
+                {saisie(champ)}
+                {champ.aide ? <span className="gs-discret">{champ.aide}</span> : null}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+
+      {theme.interrupteurs ? (
+        <div className="gs-options">
+          {theme.interrupteurs.map((o) => (
+            <label key={o.cle} className="gs-interrupteur">
+              <input type="checkbox" checked={v[o.cle] === 'true'} onChange={(e) => maj(o.cle, String(e.target.checked))} />
               <span>
-                {libelle}
-                {aide ? <span className="gs-discret">{aide}</span> : null}
+                {o.libelle}
+                {o.aide ? <span className="gs-discret">{o.aide}</span> : null}
               </span>
             </label>
           ))}
-        </fieldset>
-        <div className="gs-actions-ligne">
-          <button className="gs-bouton gs-bouton--plein" disabled={occupe}>Enregistrer</button>
         </div>
-      </form>
+      ) : null}
+
+      <footer className="gs-theme__pied">
+        <button className="gs-bouton gs-bouton--plein" disabled={occupe || changes.length === 0}>Enregistrer</button>
+        <span className="gs-discret" aria-live="polite">
+          {changes.length === 0 ? 'Aucune modification' : `${changes.length} modification${changes.length > 1 ? 's' : ''} à enregistrer`}
+        </span>
+      </footer>
+    </form>
+  );
+}
+
+export function VueReglages({ ctx }: { ctx: ContexteGestion }) {
+  const { donnees, erreur, recharger } = useCharge<Valeurs>('/reglages', ctx);
+  if (!donnees) return <Chargement erreur={erreur} onReessayer={recharger} />;
+
+  return (
+    <>
+      <EnTete titre="Réglages" aide="Réservés à l’administrateur. Le site public lit ces valeurs : pas besoin de le republier." />
+      <nav className="gs-themes" aria-label="Thèmes des réglages">
+        {THEMES.map((t) => (
+          <a key={t.id} href={`#${t.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(t.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>
+            {t.titre}
+          </a>
+        ))}
+      </nav>
+      {THEMES.map((t) => (
+        <CarteTheme key={t.id} theme={t} initial={donnees} ctx={ctx} onEnregistre={recharger} />
+      ))}
     </>
   );
 }

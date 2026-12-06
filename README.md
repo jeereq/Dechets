@@ -166,6 +166,11 @@ vrai fournisseur SMS et FlexPay, faute d'identifiants. À faire dans l'ordre :
    `SMS_API_ID` (api_id), `SMS_API_KEY` (api_password) et `SMS_SENDER_ID=BENIMECONGO`
    (`apps/api/src/services/notifications.ts`), puis tester avec son propre numéro.
    Les identifiants ne vont jamais dans le dépôt.
+   **Images (Cloudinary).** `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`,
+   `CLOUDINARY_API_SECRET` (et `CLOUDINARY_FOLDER`, `benime` par défaut). Le back-office
+   envoie les photos (équipe du site, réalisations) directement à Cloudinary ; l'API ne
+   fait que signer l'envoi. Seules les adresses `res.cloudinary.com` et les fichiers
+   `/photos/…` du site sont acceptés. Sans ces variables, l'envoi est désactivé.
 5. **FlexPay.** `FLEXPAY_MERCHANT`, `FLEXPAY_TOKEN`, `FLEXPAY_CALLBACK_URL`
    (adresse publique de l'API, `/webhooks/flexpay`) et `FLEXPAY_CALLBACK_SECRET`
    (ajouté à l'adresse de rappel sous la forme `?cle=…`). Faire un premier
@@ -180,6 +185,7 @@ Tests contre une base **neuve** (`prisma db push --force-reset` puis
 pnpm --filter @benime/api test:e2e           # ménages : connexion, crédit, paiements
 pnpm --filter @benime/api test:e2e:terrain   # back-office et terrain
 pnpm --filter @benime/api test:e2e:auth      # rôles, mots de passe, réinitialisation
+pnpm --filter @benime/api test:e2e:medias    # images : signature Cloudinary, adresses acceptées
 ```
 
 ## Points de vigilance

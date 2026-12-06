@@ -1,0 +1,151 @@
+'use client';
+
+import Image from 'next/image';
+import Link from 'next/link';
+import { useState } from 'react';
+import { lien, type Locale } from '@/lib/i18n';
+import type { Agent } from '@/lib/gestion-api';
+import type { PageGestion } from './contexte';
+import { IconeGestion, type NomIconeGestion } from './IconesGestion';
+import { POSTES } from './libelles';
+
+export interface EntreeMenu {
+  page: PageGestion;
+  libelle: string;
+  icone: NomIconeGestion;
+}
+export interface GroupeMenu {
+  titre: string;
+  entrees: EntreeMenu[];
+}
+
+const initiales = (nom: string) =>
+  nom
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((m) => m[0]?.toUpperCase())
+    .join('') || '?';
+
+/**
+ * Barre latérale du back-office. Réductible à une colonne d'icônes (sur grand écran) : le choix est
+ * mémorisé par `GestionApp`. Sous 960 px elle devient un bandeau en haut et ne se réduit plus.
+ */
+export function Barre({
+  groupes,
+  courante,
+  aller,
+  agent,
+  reduite,
+  onBasculer,
+  onSortie,
+  locale,
+}: {
+  groupes: GroupeMenu[];
+  courante: PageGestion;
+  aller: (page: PageGestion) => void;
+  agent: Agent;
+  reduite: boolean;
+  onBasculer: () => void;
+  onSortie: () => void;
+  locale: Locale;
+}) {
+  // En mode réduit, un libellé flottant (position fixe : la liste défile, elle couperait une bulle normale).
+  const [bulle, setBulle] = useState<{ texte: string; x: number; y: number } | null>(null);
+  const montrer = (texte: string) => (e: React.SyntheticEvent<HTMLElement>) => {
+    if (!reduite || !window.matchMedia('(min-width: 961px)').matches) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    setBulle({ texte, x: r.right + 12, y: r.top + r.height / 2 });
+  };
+  const cacher = () => setBulle(null);
+
+  const bouton = (page: PageGestion, libelle: string, icone: NomIconeGestion, actif: boolean, action: () => void, variante?: string) => (
+    <button
+      key={page + libelle}
+      className={`gs-menu__lien${actif ? ' gs-menu__lien--actif' : ''}${variante ? ` ${variante}` : ''}`}
+      aria-current={actif ? 'page' : undefined}
+      aria-label={libelle}
+      onClick={() => {
+        cacher();
+        action();
+      }}
+      onMouseEnter={montrer(libelle)}
+      onFocus={montrer(libelle)}
+      onMouseLeave={cacher}
+      onBlur={cacher}
+    >
+      <IconeGestion nom={icone} />
+      <span className="gs-menu__texte">{libelle}</span>
+    </button>
+  );
+
+  return (
+    <aside className="gs-menu" id="gs-menu" data-reduite={reduite}>
+      <button
+        type="button"
+        className="gs-menu__bascule"
+        onClick={() => {
+          cacher();
+          onBasculer();
+        }}
+        aria-expanded={!reduite}
+        aria-controls="gs-menu"
+        aria-label={reduite ? 'Étendre le menu' : 'Réduire le menu'}
+        onMouseEnter={montrer('Étendre le menu')}
+        onFocus={montrer('Étendre le menu')}
+        onMouseLeave={cacher}
+        onBlur={cacher}
+      >
+        <IconeGestion nom={reduite ? 'droite' : 'gauche'} taille={18} />
+      </button>
+
+      <Link href={lien(locale, 'accueil')} className="gs-menu__logo" aria-label="Retour au site">
+        <Image src="/logo-benime-mark.png" alt="" width={40} height={40} />
+        <span className="gs-menu__texte">
+          BENIME
+          <small>Back-office</small>
+        </span>
+      </Link>
+
+      <nav aria-label="Principale" className="gs-menu__liens">
+        {groupes.map((groupe) => (
+          <div key={groupe.titre} className="gs-menu__groupe" role="group" aria-label={groupe.titre}>
+            <p className="gs-menu__titre" aria-hidden="true">
+              <span>{groupe.titre}</span>
+            </p>
+            {groupe.entrees.map((e) => bouton(e.page, e.libelle, e.icone, courante === e.page, () => aller(e.page)))}
+          </div>
+        ))}
+      </nav>
+
+      <div className="gs-menu__pied">
+        <button
+          type="button"
+          className={`gs-menu__moi${courante === 'compte' ? ' gs-menu__moi--actif' : ''}`}
+          aria-label="Mon compte"
+          aria-current={courante === 'compte' ? 'page' : undefined}
+          onClick={() => {
+            cacher();
+            aller('compte');
+          }}
+          onMouseEnter={montrer(`Mon compte · ${agent.nom}`)}
+          onFocus={montrer(`Mon compte · ${agent.nom}`)}
+          onMouseLeave={cacher}
+          onBlur={cacher}
+        >
+          <span className="gs-menu__avatar" aria-hidden="true">{initiales(agent.nom)}</span>
+          <span className="gs-menu__texte">
+            <strong>{agent.nom}</strong>
+            <small>{POSTES[agent.poste]}</small>
+          </span>
+        </button>
+        {bouton('tableau', 'Se déconnecter', 'sortie', false, onSortie, 'gs-menu__lien--sortie')}
+      </div>
+      {bulle ? (
+        <div className="gs-infobulle" role="tooltip" style={{ left: bulle.x, top: bulle.y }}>
+          {bulle.texte}
+        </div>
+      ) : null}
+    </aside>
+  );
+}

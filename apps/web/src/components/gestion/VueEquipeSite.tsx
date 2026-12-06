@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { g, type MembreSiteGestion } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
+import { ChampImage } from './ChampImage';
 import { Chargement, Confirmer, EnTete, Etat, Vide } from './Petits';
 
 type Valeurs = {
@@ -67,11 +68,8 @@ function FormulaireMembre({
           <input className="gs-champ" {...champ('presentationEn')} maxLength={400} />
         </label>
       </div>
-      <label>
-        Photo (chemin /photos/… ou adresse https, facultatif)
-        <input className="gs-champ" {...champ('photo')} maxLength={300} placeholder="/photos/equipe/nom.jpg" />
-      </label>
-      <p className="gs-entete__aide">Publiez une photo uniquement avec l’accord de la personne.</p>
+      <ChampImage libelle="Photo (facultatif)" valeur={v.photo || null} dossier="equipe" onChange={(adresse) => setV({ ...v, photo: adresse })} />
+      <p className="gs-entete__aide">Publiez une photo uniquement avec l’accord de la personne. Les images sont envoyées sur Cloudinary.</p>
       <div className="gs-actions-ligne">
         <button className="gs-bouton gs-bouton--plein" disabled={occupe}>{libelleBouton}</button>
         <button type="button" className="gs-bouton" onClick={onAnnuler}>Annuler</button>

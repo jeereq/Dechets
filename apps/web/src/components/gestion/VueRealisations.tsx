@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { g, type RealisationGestion } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
+import { ChampImage } from './ChampImage';
 import { dateFr } from './libelles';
 import { Chargement, Confirmer, EnTete, Etat, Vide } from './Petits';
 
@@ -13,6 +14,8 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
   const [lieu, setLieu] = useState('');
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [legende, setLegende] = useState('');
+  const [photoAvant, setPhotoAvant] = useState('');
+  const [photoApres, setPhotoApres] = useState('');
 
   return (
     <>
@@ -28,12 +31,14 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
           onSubmit={(e) => {
             e.preventDefault();
             void agir(
-              () => g('/realisations', { corps: { lieu, date: `${date}T12:00:00.000Z`, legende: legende || null, publiee: false } }),
+              () => g('/realisations', { corps: { lieu, date: `${date}T12:00:00.000Z`, legende: legende || null, photoAvant, photoApres, publiee: false } }),
               'Réalisation ajoutée.',
               () => {
                 setAjout(false);
                 setLieu('');
                 setLegende('');
+                setPhotoAvant('');
+                setPhotoApres('');
                 recharger();
               },
             );
@@ -51,6 +56,10 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
             Légende (facultatif)
             <textarea className="gs-champ" rows={3} value={legende} onChange={(e) => setLegende(e.target.value)} maxLength={400} />
           </label>
+          <div className="gs-images">
+            <ChampImage libelle="Photo avant" valeur={photoAvant || null} dossier="realisations" onChange={setPhotoAvant} />
+            <ChampImage libelle="Photo après" valeur={photoApres || null} dossier="realisations" onChange={setPhotoApres} />
+          </div>
           <div className="gs-actions-ligne">
             <button className="gs-bouton gs-bouton--plein" disabled={occupe}>Enregistrer</button>
             <button type="button" className="gs-bouton" onClick={() => setAjout(false)}>Annuler</button>
@@ -74,6 +83,20 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
                 <Etat statut={r.publiee ? 'VALIDE' : 'RECUE'} libelle={r.publiee ? 'Publiée' : 'Brouillon'} />
               </div>
               {r.legende ? <p className="gs-demande__corps">{r.legende}</p> : null}
+              <div className="gs-images">
+                {(['photoAvant', 'photoApres'] as const).map((cle) => (
+                  <ChampImage
+                    key={cle}
+                    libelle={cle === 'photoAvant' ? 'Photo avant' : 'Photo après'}
+                    valeur={r[cle]}
+                    dossier="realisations"
+                    desactive={occupe}
+                    onChange={(adresse) =>
+                      agir(() => g(`/realisations/${r.id}`, { methode: 'PATCH', corps: { [cle]: adresse } }), adresse ? 'Photo enregistrée.' : 'Photo retirée.', recharger).then(() => undefined)
+                    }
+                  />
+                ))}
+              </div>
               <div className="gs-actions-ligne">
                 <button
                   className="gs-bouton"

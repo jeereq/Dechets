@@ -1,4 +1,5 @@
 import { getDictionnaireCommunes } from '@/lib/communes';
+import { imageOptimisee } from '@/lib/images';
 import { CarteCamions } from '@/components/CarteCamions';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -242,7 +243,7 @@ export default async function Accueil({ params }: { params: Promise<{ locale: st
                   <li key={membre.id} className="equipe__membre">
                     {membre.photo ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img className="equipe__photo" src={membre.photo} alt={membre.nom} width={240} height={240} loading="lazy" />
+                      <img className="equipe__photo" src={imageOptimisee(membre.photo, 480, 480)} alt={membre.nom} width={240} height={240} loading="lazy" />
                     ) : (
                       <span className="equipe__photo equipe__photo--vide" aria-hidden="true">
                         <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">

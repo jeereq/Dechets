@@ -40,6 +40,12 @@ const schema = z.object({
   SMS_API_ID: z.string().optional(),
   SMS_SENDER_ID: z.string().default('BENIMECONGO'),
 
+  // Images du site (equipe, realisations) : envoyees directement vers Cloudinary depuis le back-office.
+  CLOUDINARY_CLOUD_NAME: z.string().optional(),
+  CLOUDINARY_API_KEY: z.string().optional(),
+  CLOUDINARY_API_SECRET: z.string().optional(),
+  CLOUDINARY_FOLDER: z.string().default('benime'),
+
   WHATSAPP_PROVIDER: z.string().default('mock'),
   WHATSAPP_PHONE_NUMBER_ID: z.string().optional(),
   WHATSAPP_TOKEN: z.string().optional(),

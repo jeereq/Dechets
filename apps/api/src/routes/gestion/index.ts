@@ -3,6 +3,7 @@ import { exigerPoste, agentDe } from '../../lib/acces.js';
 import { prisma } from '../../prisma.js';
 import { demandesGestion } from './demandes.js';
 import { menagesGestion } from './menages.js';
+import { mediasGestion } from './medias.js';
 import { paiementsGestion } from './paiements.js';
 import { personnelGestion } from './personnel.js';
 import { equipeSiteGestion } from './equipe-site.js';
@@ -47,5 +48,6 @@ export async function gestionRoutes(app: FastifyInstance) {
   await app.register(zonesGestion);
   await app.register(realisationsGestion);
   await app.register(equipeSiteGestion);
+  await app.register(mediasGestion);
   await app.register(reglagesGestion);
 }

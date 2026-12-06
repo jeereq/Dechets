@@ -3,14 +3,15 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { exigerPoste } from '../../lib/acces.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
+import { imageFacultative } from '../../lib/medias.js';
 import { prisma } from '../../prisma.js';
 
 const corps = z.object({
   lieu: z.string().trim().min(2).max(160),
   date: z.coerce.date(),
   legende: z.string().trim().max(400).nullable().optional(),
-  photoAvant: z.string().trim().max(300).nullable().optional(),
-  photoApres: z.string().trim().max(300).nullable().optional(),
+  photoAvant: imageFacultative,
+  photoApres: imageFacultative,
   publiee: z.boolean().optional(),
 });
 

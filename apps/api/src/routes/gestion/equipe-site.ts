@@ -3,14 +3,8 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { exigerPoste } from '../../lib/acces.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
+import { imageFacultative } from '../../lib/medias.js';
 import { prisma } from '../../prisma.js';
-
-/** Une photo est un fichier du site (/photos/...) ou une adresse https : rien d'autre. */
-const photo = z
-  .string()
-  .trim()
-  .max(300)
-  .regex(/^(\/photos\/[\w./-]+|https:\/\/\S+)$/, 'Photo : un chemin /photos/... ou une adresse https');
 
 /** Champ facultatif : une chaine vide efface la valeur. */
 const facultatif = (max: number) =>
@@ -28,7 +22,7 @@ const corps = z.object({
   fonctionEn: facultatif(120),
   presentationFr: facultatif(400),
   presentationEn: facultatif(400),
-  photo: photo.or(z.literal('').transform(() => null)).nullable().optional(),
+  photo: imageFacultative,
   ordre: z.number().int().min(0).max(999).optional(),
   visible: z.boolean().optional(),
 });

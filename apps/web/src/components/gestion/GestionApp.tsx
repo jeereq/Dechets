@@ -1,9 +1,8 @@
 'use client';
 
-import Image from 'next/image';
-import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { estChefPoste,
+import {
+  estChefPoste,
   g,
   garderJetonGestion,
   lireJetonGestion,
@@ -11,12 +10,13 @@ import { estChefPoste,
   texteErreurGestion,
   type Agent,
 } from '@/lib/gestion-api';
-import { lien, type Locale } from '@/lib/i18n';
+import type { Locale } from '@/lib/i18n';
 import { ConnexionPersonnel } from './ConnexionPersonnel';
 import type { ContexteGestion, PageGestion } from './contexte';
-import { POSTES } from './libelles';
 import { VueAbonnes } from './VueAbonnes';
 import { VueDemandes } from './VueDemandes';
+import { Barre } from './Barre';
+import type { NomIconeGestion } from './IconesGestion';
 import { VueCompte } from './VueCompte';
 import { VueEquipe } from './VueEquipe';
 import { VueEquipeSite } from './VueEquipeSite';
@@ -27,21 +27,46 @@ import { VueTableau } from './VueTableau';
 import { VueTournees } from './VueTournees';
 import { VueZones } from './VueZones';
 
-const MENU: Array<{ page: PageGestion; libelle: string; chef?: boolean; admin?: boolean }> = [
-  { page: 'tableau', libelle: 'Tableau de bord' },
-  { page: 'abonnes', libelle: 'Abonnés' },
-  { page: 'demandes', libelle: 'Demandes', chef: true },
-  { page: 'tournees', libelle: 'Tournées', chef: true },
-  { page: 'paiements', libelle: 'Paiements' },
-  { page: 'zones', libelle: 'Zones et contacts', chef: true },
-  { page: 'realisations', libelle: 'Réalisations', chef: true },
-  { page: 'equipe', libelle: 'Équipe terrain', chef: true },
-  { page: 'equipeSite', libelle: 'Équipe du site', chef: true },
-  { page: 'reglages', libelle: 'Réglages', chef: true, admin: true },
+interface Entree {
+  page: PageGestion;
+  libelle: string;
+  icone: NomIconeGestion;
+  chef?: boolean;
+  admin?: boolean;
+}
+
+/** Le menu, par thèmes. « chef » : direction et superviseurs ; « admin » : direction seule. */
+const GROUPES: Array<{ titre: string; entrees: Entree[] }> = [
+  {
+    titre: 'Activité',
+    entrees: [
+      { page: 'tableau', libelle: 'Tableau de bord', icone: 'tableau' },
+      { page: 'abonnes', libelle: 'Abonnés', icone: 'abonnes' },
+      { page: 'demandes', libelle: 'Demandes', icone: 'demandes', chef: true },
+      { page: 'tournees', libelle: 'Tournées', icone: 'tournees', chef: true },
+      { page: 'paiements', libelle: 'Paiements', icone: 'paiements' },
+    ],
+  },
+  {
+    titre: 'Site et zones',
+    entrees: [
+      { page: 'zones', libelle: 'Zones et contacts', icone: 'zones', chef: true },
+      { page: 'realisations', libelle: 'Réalisations', icone: 'realisations', chef: true },
+      { page: 'equipeSite', libelle: 'Équipe du site', icone: 'equipeSite', chef: true },
+    ],
+  },
+  {
+    titre: 'Administration',
+    entrees: [
+      { page: 'equipe', libelle: 'Équipe terrain', icone: 'equipe', chef: true },
+      { page: 'reglages', libelle: 'Réglages', icone: 'reglages', chef: true, admin: true },
+    ],
+  },
 ];
 
-// « Mon compte » n'est pas dans le menu : on y va depuis le pied de la barre latérale.
-const PAGES: PageGestion[] = [...MENU.map((m) => m.page), 'compte'];
+const PAGES: PageGestion[] = [...GROUPES.flatMap((gr) => gr.entrees.map((e) => e.page)), 'compte'];
+
+const CLE_MENU = 'benime_menu_gestion';
 
 const pageDepuisHash = (): PageGestion => {
   const h = window.location.hash.replace('#', '') as PageGestion;
@@ -54,6 +79,24 @@ export function GestionApp({ locale }: { locale: Locale }) {
   const [etat, setEtat] = useState<Etat>({ nom: 'chargement' });
   const [page, setPage] = useState<PageGestion>('tableau');
   const [annonce, setAnnonce] = useState<{ texte: string; ok: boolean } | null>(null);
+  // Menu réduit à ses icônes : choix mémorisé sur cet appareil.
+  const [reduite, setReduite] = useState(() => {
+    try {
+      return typeof window !== 'undefined' && window.localStorage.getItem(CLE_MENU) === 'reduit';
+    } catch {
+      return false;
+    }
+  });
+  const basculerMenu = useCallback(() => {
+    setReduite((r) => {
+      try {
+        window.localStorage.setItem(CLE_MENU, r ? 'etendu' : 'reduit');
+      } catch {
+        /* mode privé : on ne retient rien */
+      }
+      return !r;
+    });
+  }, []);
   const minuterie = useRef<number | null>(null);
 
   const annoncer = useCallback((texte: string, ok = true) => {
@@ -108,9 +151,12 @@ export function GestionApp({ locale }: { locale: Locale }) {
   const agent = etat.agent;
   const estChef = estChefPoste(agent.poste);
   const estAdmin = agent.poste === 'ADMIN';
-  const menu = MENU.filter((m) => (!m.chef || estChef) && (!m.admin || estAdmin));
+  const groupes = GROUPES.map((gr) => ({
+    titre: gr.titre,
+    entrees: gr.entrees.filter((e) => (!e.chef || estChef) && (!e.admin || estAdmin)),
+  })).filter((gr) => gr.entrees.length > 0);
   // Une page réservée à un autre poste ramène au tableau ; « Mon compte » est ouvert à tous.
-  const courante = page === 'compte' || menu.some((m) => m.page === page) ? page : 'tableau';
+  const courante = page === 'compte' || groupes.some((gr) => gr.entrees.some((e) => e.page === page)) ? page : 'tableau';
 
   const ctx: ContexteGestion = {
     agent,
@@ -122,38 +168,17 @@ export function GestionApp({ locale }: { locale: Locale }) {
   };
 
   return (
-    <div className="gs">
-      <aside className="gs-menu">
-        <Link href={lien(locale, 'accueil')} className="gs-menu__logo" aria-label="Retour au site">
-          <Image src="/logo-benime-mark.png" alt="" width={40} height={40} />
-          <span>
-            BENIME
-            <small>Back-office</small>
-          </span>
-        </Link>
-        <nav aria-label="Principale" className="gs-menu__liens">
-          {menu.map((m) => (
-            <button
-              key={m.page}
-              className={`gs-menu__lien${courante === m.page ? ' gs-menu__lien--actif' : ''}`}
-              aria-current={courante === m.page ? 'page' : undefined}
-              onClick={() => aller(m.page)}
-            >
-              {m.libelle}
-            </button>
-          ))}
-        </nav>
-        <div className="gs-menu__pied">
-          <strong>{agent.nom}</strong>
-          <span>{POSTES[agent.poste]}</span>
-          <button className={`gs-menu__sortie${courante === 'compte' ? ' gs-menu__sortie--actif' : ''}`} onClick={() => aller('compte')}>
-            Mon compte
-          </button>
-          <button className="gs-menu__sortie" onClick={() => deconnecter()}>
-            Se déconnecter
-          </button>
-        </div>
-      </aside>
+    <div className={`gs${reduite ? ' gs--reduit' : ''}`}>
+      <Barre
+        groupes={groupes}
+        courante={courante}
+        aller={aller}
+        agent={agent}
+        reduite={reduite}
+        onBasculer={basculerMenu}
+        onSortie={() => deconnecter()}
+        locale={locale}
+      />
 
       <main className="gs-corps">
         {annonce ? (

@@ -212,5 +212,7 @@ export interface RealisationGestion {
   lieu: string;
   date: string;
   legende: string | null;
+  photoAvant: string | null;
+  photoApres: string | null;
   publiee: boolean;
 }
