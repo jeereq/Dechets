@@ -3196,7 +3196,7 @@ figcaption {
   padding: 0 8px;
   color: var(--vert-fonce);
   text-decoration: none;
-  font-size: 23px;
+  font-size: 20px;
   font-weight: 800;
   line-height: 1.1;
 }
@@ -3204,7 +3204,7 @@ figcaption {
 .gs-menu__logo small {
   display: block;
   margin-top: 3px;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--gris);
 }
@@ -3229,7 +3229,7 @@ figcaption {
 .gs-menu__titre {
   margin: 0 0 4px;
   padding: 0 14px;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -3252,7 +3252,7 @@ figcaption {
   background: none;
   color: var(--gris);
   font: inherit;
-  font-size: 17px;
+  font-size: 14.5px;
   font-weight: 700;
   text-align: left;
   white-space: nowrap;
@@ -3352,7 +3352,7 @@ figcaption {
   border-radius: 50%;
   background: var(--vert);
   color: var(--blanc);
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 800;
 }
 
@@ -3367,12 +3367,12 @@ figcaption {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--encre);
-  font-size: 16px;
+  font-size: 14px;
 }
 
 .gs-menu__moi small {
   color: var(--gris);
-  font-size: 14px;
+  font-size: 12px;
 }
 
 .gs-infobulle {
@@ -3383,7 +3383,7 @@ figcaption {
   border-radius: 8px;
   background: var(--encre);
   color: var(--blanc);
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
   pointer-events: none;
@@ -3525,24 +3525,24 @@ figcaption {
 }
 
 .gs-entete h1 {
-  font-size: 32px;
+  font-size: 27.5px;
 }
 
 .gs-entete__aide {
   margin: 6px 0 0;
   max-width: 62ch;
   color: var(--gris);
-  font-size: 17px;
+  font-size: 14.5px;
 }
 
 .gs-sous-titre {
   margin-top: 18px;
-  font-size: 22px;
+  font-size: 19px;
 }
 
 .gs-discret {
   display: block;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--gris);
 }
@@ -3593,7 +3593,7 @@ figcaption {
   border: 0;
   background: none;
   color: inherit;
-  font-size: 24px;
+  font-size: 20.5px;
   line-height: 1;
   cursor: pointer;
 }
@@ -3619,7 +3619,7 @@ figcaption {
   color: var(--vert);
   font: inherit;
   font-weight: 700;
-  font-size: 16px;
+  font-size: 14px;
   cursor: pointer;
   list-style: none;
   white-space: nowrap;
@@ -3660,7 +3660,7 @@ figcaption {
 
 .gs-bouton--grand {
   min-height: 52px;
-  font-size: 18px;
+  font-size: 15.5px;
 }
 
 .gs-bouton[disabled] {
@@ -3689,7 +3689,7 @@ figcaption {
   background: var(--blanc);
   color: var(--encre);
   font: inherit;
-  font-size: 16px;
+  font-size: 14px;
 }
 
 .gs-champ--court {
@@ -3704,7 +3704,7 @@ figcaption {
 
 .gs-champ--code {
   text-align: center;
-  font-size: 28px;
+  font-size: 24px;
   letter-spacing: 0.4em;
 }
 
@@ -3720,7 +3720,7 @@ figcaption {
   flex-direction: column;
   gap: 4px;
   font-weight: 700;
-  font-size: 15px;
+  font-size: 13px;
 }
 
 .gs-formulaire--ligne {
@@ -3778,14 +3778,14 @@ figcaption {
 .gs-tableau {
   width: 100%;
   border-collapse: collapse;
-  font-size: 16px;
+  font-size: 14px;
 }
 
 .gs-tableau th {
   padding: 12px 14px;
   background: var(--vert-pale);
   color: var(--vert-fonce);
-  font-size: 14px;
+  font-size: 12px;
   text-align: left;
   white-space: nowrap;
 }
@@ -3816,7 +3816,7 @@ figcaption {
   display: inline-block;
   padding: 3px 10px;
   border-radius: 999px;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -3895,7 +3895,7 @@ figcaption {
   border-radius: 999px;
   background: var(--soleil);
   color: var(--encre);
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 800;
 }
 
@@ -3924,19 +3924,19 @@ figcaption {
 
 .gt-hero h1 {
   margin: 2px 0 6px;
-  font-size: clamp(28px, 3.4vw, 40px);
+  font-size: clamp(24px, 3.4vw, 34.5px);
   color: var(--blanc);
 }
 
 .gt-hero__date {
   margin: 0;
-  font-size: 15px;
+  font-size: 13px;
   color: var(--clair);
 }
 
 .gt-hero__resume {
   margin: 0;
-  font-size: 18px;
+  font-size: 15.5px;
   color: var(--clair);
 }
 
@@ -3984,7 +3984,7 @@ figcaption {
 
 .gt-titre {
   margin: 0;
-  font-size: 20px;
+  font-size: 17px;
 }
 
 .gt-actions {
@@ -4032,13 +4032,13 @@ figcaption {
 
 .gt-action strong {
   margin-top: 8px;
-  font-size: 38px;
+  font-size: 32.5px;
   line-height: 1;
   color: var(--gris);
 }
 
 .gt-action__libelle {
-  font-size: 16px;
+  font-size: 14px;
 }
 
 .gt-action--active {
@@ -4079,12 +4079,12 @@ figcaption {
 }
 
 .gt-stat__libelle {
-  font-size: 15px;
+  font-size: 13px;
   color: var(--gris);
 }
 
 .gt-stat strong {
-  font-size: 24px;
+  font-size: 20.5px;
   letter-spacing: -0.01em;
   color: var(--vert-fonce);
 }
@@ -4119,7 +4119,7 @@ figcaption {
 }
 
 .gt-graphique__total {
-  font-size: 26px;
+  font-size: 22.5px;
   color: var(--vert);
   letter-spacing: -0.01em;
 }
@@ -4145,7 +4145,7 @@ figcaption {
 
 .gt-barre__valeur {
   height: 16px;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--gris);
   white-space: nowrap;
@@ -4172,7 +4172,7 @@ figcaption {
 }
 
 .gt-barre__jour {
-  font-size: 14px;
+  font-size: 12px;
   color: var(--gris);
   text-transform: capitalize;
 }
@@ -4240,7 +4240,7 @@ figcaption {
 
 .gs-panneau h2 {
   margin-bottom: 14px;
-  font-size: 20px;
+  font-size: 17px;
   letter-spacing: 0;
 }
 
@@ -4349,7 +4349,7 @@ figcaption {
   padding: 0;
   margin-bottom: 6px;
   font-weight: 700;
-  font-size: 15px;
+  font-size: 13px;
 }
 
 .gs-jour {
@@ -4394,7 +4394,7 @@ figcaption {
   align-items: flex-start;
   gap: 12px !important;
   font-weight: 400 !important;
-  font-size: 17px !important;
+  font-size: 14.5px !important;
 }
 
 .gs-interrupteur > span {
@@ -4448,7 +4448,7 @@ figcaption {
 
 .gs-tiroir__corps h3 {
   margin-top: 8px;
-  font-size: 18px;
+  font-size: 15.5px;
 }
 
 .gs-fiche {
@@ -4495,7 +4495,7 @@ figcaption {
 }
 
 .gs-connexion__carte h1 {
-  font-size: 30px;
+  font-size: 26px;
 }
 
 .gs-connexion__carte p {
@@ -4786,7 +4786,7 @@ figcaption {
 
 .gs-panneau__titre {
   margin: 0 0 12px;
-  font-size: 22px;
+  font-size: 19px;
 }
 
 /* réglages par thème */
@@ -4799,7 +4799,7 @@ figcaption {
 
 .gs-theme__tete h2 {
   margin: 0 0 4px;
-  font-size: 24px;
+  font-size: 20.5px;
 }
 
 .gs-theme__tete p {
@@ -4898,7 +4898,7 @@ figcaption {
 
 .gp-incident__texte {
   margin: 0;
-  font-size: 17px;
+  font-size: 14.5px;
 }
 
 .gp-incident__pied {
@@ -4919,7 +4919,7 @@ figcaption {
   border-radius: var(--r);
   background: var(--vert-pale);
   color: var(--vert-fonce);
-  font-size: 14px;
+  font-size: 12px;
 }
 
 .gp-sortie__rate {
@@ -5084,7 +5084,7 @@ figcaption {
 
 .gp-jour__long {
   min-width: 11em;
-  font-size: 20px;
+  font-size: 17px;
   font-weight: 800;
   text-align: center;
   color: var(--vert-fonce);
@@ -5124,7 +5124,7 @@ figcaption {
 
 .gp-equipe__tete h2 {
   margin: 0 0 2px;
-  font-size: 20px;
+  font-size: 17px;
 }
 
 .gp-equipe__tete p {
@@ -5142,7 +5142,7 @@ figcaption {
   background: #fff4d6;
   color: #7a4b00;
   font-weight: 700;
-  font-size: 14px;
+  font-size: 12px;
 }
 
 .gp-champs {
@@ -5186,7 +5186,7 @@ figcaption {
   padding: 8px 12px;
   border: 1.5px solid var(--ligne);
   border-radius: 999px;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -5209,7 +5209,7 @@ figcaption {
 .gp-echeance {
   display: block;
   font-weight: 700;
-  font-size: 14px;
+  font-size: 12px;
 }
 
 .gp-echeance--ko {
@@ -5250,7 +5250,7 @@ figcaption {
   border-radius: var(--r);
   background: var(--fond);
   color: var(--gris);
-  font-size: 14px;
+  font-size: 12px;
   text-align: center;
 }
 
@@ -6384,7 +6384,7 @@ figcaption {
 .gp-a-prevoir__etat {
   flex: none;
   min-width: 84px;
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -6429,7 +6429,7 @@ figcaption {
 }
 
 .gp-bilan strong {
-  font-size: 22px;
+  font-size: 19px;
   color: var(--vert-fonce);
 }
 
@@ -6462,12 +6462,12 @@ figcaption {
 }
 
 .gs-entete h1 {
-  font-size: 34px;
+  font-size: 29px;
   letter-spacing: -0.02em;
 }
 
 .gs-entete__aide {
-  font-size: 16px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
@@ -6558,14 +6558,14 @@ p.gs-vide--erreur {
 }
 
 .gs-chiffre dt {
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--gris);
 }
 
 .gs-chiffre dd {
   margin: 2px 0 0;
-  font-size: 24px;
+  font-size: 20.5px;
   font-weight: 800;
   color: var(--vert-fonce);
   font-variant-numeric: tabular-nums;
@@ -6630,7 +6630,7 @@ p.gs-vide--erreur {
 }
 
 .gs-code--discret {
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--gris);
 }
@@ -6651,7 +6651,7 @@ p.gs-vide--erreur {
   background: #f5f9f6;
   border-bottom: 1px solid var(--ligne);
   color: var(--gris);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -6709,7 +6709,7 @@ p.gs-vide--erreur {
 .gs-demande .gs-actions-ligne .gs-bouton {
   min-height: 36px;
   padding: 0 12px;
-  font-size: 14px;
+  font-size: 12px;
 }
 
 .gs-theme__tete--actions {
@@ -6787,7 +6787,7 @@ html.gs-sans-defilement {
 
 .gs-modale__tete h2 {
   margin: 0;
-  font-size: 22px;
+  font-size: 19px;
   letter-spacing: -0.01em;
 }
 
@@ -6828,7 +6828,7 @@ html.gs-sans-defilement {
   flex-direction: column;
   gap: 6px;
   font-weight: 700;
-  font-size: 15px;
+  font-size: 13px;
 }
 
 .gs-modale__corps :where(label) .gs-discret {
@@ -6889,7 +6889,7 @@ html.gs-sans-defilement {
   padding: 0;
   margin-bottom: 6px;
   font-weight: 700;
-  font-size: 15px;
+  font-size: 13px;
 }
 
 .gs-modale__corps .gs-choix__option,
@@ -6946,4 +6946,29 @@ html.gs-sans-defilement {
 
 .gs-tableau .gs-champ--discret {
   min-width: 150px;
+}
+
+/* Back-office : texte plus compact (le site public et l'application terrain gardent leurs tailles). */
+.gs {
+  font-size: 15px;
+}
+
+/* Titres sans règle propre : plus petits que ceux du site public (les règles des composants priment). */
+:where(.gs) h1 {
+  font-size: 29px;
+}
+
+:where(.gs) h2 {
+  font-size: 19px;
+}
+
+:where(.gs) h3 {
+  font-size: 16px;
+}
+
+/* Sur téléphone, 16 px dans les champs évite le zoom automatique d'iOS. */
+@media (max-width: 640px) {
+  .gs .gs-champ {
+    font-size: 16px;
+  }
 }
