@@ -4850,6 +4850,26 @@ figcaption {
   border-top: 1px solid var(--ligne);
 }
 
+/* devises : taux saisi dans la ligne, actions à droite */
+.gs-devise__taux {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.gs-devise__taux .gs-champ--court {
+  width: 120px;
+}
+
+.gs-devise__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 /* envoi d'images (Cloudinary) */
 .gs-image {
   display: flex;

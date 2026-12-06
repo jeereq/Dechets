@@ -9,6 +9,23 @@ export function formaterPrix(valeur: string | number | undefined, devise = 'CDF'
   return `${separe} ${devise === 'CDF' ? 'FC' : devise}`;
 }
 
+/** Devise d'affichage : `taux` = nombre de francs congolais que vaut une unité. */
+export interface DeviseAffichage {
+  code: string;
+  symbole: string;
+  taux: number;
+  decimales: number;
+}
+
+/** Montant stocké en francs, converti dans la devise voulue : 7 000 FC, taux 2 800 -> « 2,50 $ ». */
+export function formaterMontant(francs: number, devise: DeviseAffichage): string {
+  const valeur = devise.taux > 0 ? francs / devise.taux : francs;
+  const texte = valeur
+    .toLocaleString('fr-FR', { minimumFractionDigits: devise.decimales, maximumFractionDigits: devise.decimales })
+    .replace(/ | /g, ' ');
+  return `${texte} ${devise.symbole}`;
+}
+
 /** « 2026-11-23T... » -> « 23 novembre 2026 ». */
 export function formaterDate(iso: string | null | undefined): string | null {
   if (!iso) return null;

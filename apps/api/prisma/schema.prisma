@@ -385,6 +385,21 @@ model Notification {
   @@index([menageId])
 }
 
+/// Devises connues du back-office. Les montants restent stockes en francs congolais (CDF) ;
+/// `taux` dit combien de francs vaut une unite de la devise (CDF : 1, USD : 2 800 par exemple).
+/// La devise par defaut est celle dans laquelle le tableau de bord affiche ses chiffres.
+model Devise {
+  code      String   @id // CDF, USD, EUR...
+  nom       String
+  symbole   String
+  taux      Float
+  decimales Int      @default(2)
+  parDefaut Boolean  @default(false)
+  active    Boolean  @default(true)
+  creeLe    DateTime @default(now())
+  modifieLe DateTime @updatedAt
+}
+
 /// Reglages modifiables depuis le back-office : prix, canaux, langues.
 model Reglage {
   cle       String   @id

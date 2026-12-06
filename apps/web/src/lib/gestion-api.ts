@@ -63,6 +63,17 @@ export interface Page<T> {
   elements: T[];
 }
 
+export interface DeviseGestion {
+  code: string;
+  nom: string;
+  symbole: string;
+  /** Francs congolais pour une unité de cette devise. */
+  taux: number;
+  decimales: number;
+  parDefaut: boolean;
+  active: boolean;
+}
+
 export interface Tableau {
   menagesActifs: number;
   demandesARecevoir: number;
@@ -75,6 +86,8 @@ export interface Tableau {
   contactsATraiter: number;
   comptesAValider: number;
   creditTotal: number;
+  /** Devise par défaut : les montants ci-dessus sont en francs, à convertir avec son taux. */
+  devise: { code: string; symbole: string; taux: number; decimales: number };
   serie: Array<{ date: string; montant: number }>;
   dernieresDemandes: Array<{
     id: string;

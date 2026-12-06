@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { prisma } from '../../prisma.js';
+import { deviseParDefaut } from './devises.js';
 
 export async function tableauGestion(app: FastifyInstance) {
   /** Les chiffres du jour : ce qui demande une action d'abord. */
@@ -23,6 +24,7 @@ export async function tableauGestion(app: FastifyInstance) {
       creditTotal,
       recents,
       dernieresDemandes,
+      devise,
     ] = await Promise.all([
       prisma.menage.count({ where: { statut: 'ACTIF' } }),
       prisma.demandeCollecte.count({ where: { statut: 'RECUE' } }),
@@ -45,6 +47,7 @@ export async function tableauGestion(app: FastifyInstance) {
         take: 6,
         include: { menage: { select: { nom: true, code: true, avenue: true, commune: { select: { nom: true } } } } },
       }),
+      deviseParDefaut(),
     ]);
 
     // Encaissements des sept derniers jours, un total par jour.
@@ -71,6 +74,8 @@ export async function tableauGestion(app: FastifyInstance) {
         contactsATraiter,
         comptesAValider,
         creditTotal: creditTotal._sum.credit ?? 0,
+        // Les montants ci-dessus sont en francs ; le tableau de bord les convertit avec ce taux.
+        devise: { code: devise.code, symbole: devise.symbole, taux: devise.taux, decimales: devise.decimales },
         serie: [...parJour.entries()].map(([date, montant]) => ({ date, montant })),
         dernieresDemandes: dernieresDemandes.map((d) => ({
           id: d.id,

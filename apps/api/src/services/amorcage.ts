@@ -42,6 +42,16 @@ export async function amorcer(journal: Journal = console) {
     });
   }
 
+  // Devises de depart : le franc (monnaie de stockage, par defaut) et le dollar. Jamais ecrasees.
+  if ((await prisma.devise.count()) === 0) {
+    await prisma.devise.createMany({
+      data: [
+        { code: 'CDF', nom: 'Franc congolais', symbole: 'FC', taux: 1, decimales: 0, parDefaut: true },
+        { code: 'USD', nom: 'Dollar américain', symbole: '$', taux: 2800, decimales: 2 },
+      ],
+    });
+  }
+
   for (const reglage of REGLAGES) {
     await prisma.reglage.upsert({ where: { cle: reglage.cle }, update: {}, create: reglage });
   }

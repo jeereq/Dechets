@@ -1,7 +1,7 @@
 'use client';
 
 import type { Tableau } from '@/lib/gestion-api';
-import { formaterPrix } from '@/lib/format';
+import { formaterMontant } from '@/lib/format';
 import { useCharge, type ContexteGestion, type PageGestion } from './contexte';
 import { IconeGestion, type NomIconeGestion } from './IconesGestion';
 import { dateFr, TYPE_DEMANDE } from './libelles';
@@ -43,6 +43,7 @@ export function VueTableau({ ctx }: { ctx: ContexteGestion }) {
   const total = enAttente.reduce((n, a) => n + a.valeur, 0);
   const premiere = enAttente[0];
 
+  const prix = (francs: number) => formaterMontant(francs, d.devise);
   const max = Math.max(...d.serie.map((s) => s.montant), 1);
   const totalSemaine = d.serie.reduce((n, s) => n + s.montant, 0);
   const meilleur = d.serie.reduce((m, s) => (s.montant > m.montant ? s : m), d.serie[0]!);
@@ -53,8 +54,8 @@ export function VueTableau({ ctx }: { ctx: ContexteGestion }) {
 
   const stats: Array<{ libelle: string; valeur: string; icone: NomIconeGestion }> = [
     { libelle: 'Abonnés actifs', valeur: String(d.menagesActifs), icone: 'abonnes' },
-    { libelle: 'Encaissé ce mois', valeur: formaterPrix(d.encaisseMois), icone: 'paiements' },
-    { libelle: 'Crédit total des abonnés', valeur: formaterPrix(d.creditTotal), icone: 'portefeuille' },
+    { libelle: 'Encaissé ce mois', valeur: prix(d.encaisseMois), icone: 'paiements' },
+    { libelle: 'Crédit total des abonnés', valeur: prix(d.creditTotal), icone: 'portefeuille' },
     { libelle: 'Communes desservies', valeur: String(d.communesOuvertes), icone: 'zones' },
   ];
 
@@ -122,16 +123,16 @@ export function VueTableau({ ctx }: { ctx: ContexteGestion }) {
               <h2>Encaissements des 7 derniers jours</h2>
               <p className="gs-discret">
                 {totalSemaine > 0
-                  ? `Meilleur jour : ${jour(meilleur.date, true)} (${formaterPrix(meilleur.montant)})`
+                  ? `Meilleur jour : ${jour(meilleur.date, true)} (${prix(meilleur.montant)})`
                   : 'Aucun encaissement cette semaine.'}
               </p>
             </div>
-            <strong className="gt-graphique__total">{formaterPrix(totalSemaine)}</strong>
+            <strong className="gt-graphique__total">{prix(totalSemaine)}</strong>
           </div>
-          <div className="gt-barres" role="img" aria-label={`Encaissements par jour, total ${formaterPrix(totalSemaine)}`}>
+          <div className="gt-barres" role="img" aria-label={`Encaissements par jour, total ${prix(totalSemaine)}`}>
             {d.serie.map((s, i) => (
-              <div key={s.date} className="gt-barre" title={`${jour(s.date, true)} : ${formaterPrix(s.montant)}`}>
-                <span className="gt-barre__valeur">{s.montant ? formaterPrix(s.montant) : ''}</span>
+              <div key={s.date} className="gt-barre" title={`${jour(s.date, true)} : ${prix(s.montant)}`}>
+                <span className="gt-barre__valeur">{s.montant ? prix(s.montant) : ''}</span>
                 <span className="gt-barre__zone">
                   <span
                     className={`gt-barre__fut${i === d.serie.length - 1 ? ' gt-barre__fut--jour' : ''}`}

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { g } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { Chargement, EnTete, Onglets } from './Petits';
+import { CarteDevises } from './VueDevises';
 
 type Valeurs = Record<string, string>;
 type Genre = 'entier' | 'decimal' | 'devise';
@@ -180,13 +181,16 @@ export function VueReglages({ ctx }: { ctx: ContexteGestion }) {
   return (
     <>
       <EnTete titre="Réglages" aide="Réservés à l’administrateur. Le site public lit ces valeurs : pas besoin de le republier." />
-      <Onglets etiquette="Thèmes des réglages" actif={theme} onChange={setTheme} onglets={THEMES.map((t) => ({ id: t.id, libelle: t.titre }))} />
+      <Onglets etiquette="Thèmes des réglages" actif={theme} onChange={setTheme} onglets={[...THEMES.map((t) => ({ id: t.id, libelle: t.titre })), { id: 'devises', libelle: 'Devises' }]} />
       {/* Tous les thèmes restent montés : changer d'onglet ne perd pas une saisie non enregistrée. */}
       {THEMES.map((t) => (
         <div key={t.id} hidden={t.id !== theme} role="tabpanel" aria-labelledby={`onglet-${t.id}`}>
           <CarteTheme theme={t} initial={donnees} ctx={ctx} onEnregistre={recharger} />
         </div>
       ))}
+      <div hidden={theme !== 'devises'} role="tabpanel" aria-labelledby="onglet-devises">
+        <CarteDevises ctx={ctx} />
+      </div>
     </>
   );
 }
