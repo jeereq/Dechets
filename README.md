@@ -160,8 +160,11 @@ vrai fournisseur SMS et FlexPay, faute d'identifiants. À faire dans l'ordre :
    puis `pnpm db:seed`. Cette personne ajoute ensuite le reste de l'équipe
    depuis le back-office.
 4. **Passerelle SMS.** Sans elle, personne ne reçoit de code de connexion : c'est
-   le point bloquant. Renseigner `SMS_PROVIDER`, `SMS_API_URL`, `SMS_API_KEY`
-   (`apps/api/src/services/alertes.ts`) et tester avec son propre numéro.
+   le point bloquant. Fournisseur branché : Dream Digital. Sur Render, renseigner
+   `SMS_PROVIDER=dream-digital`, `SMS_API_URL=https://papi.dream-digital.info/api/SendSms`,
+   `SMS_API_ID` (api_id), `SMS_API_KEY` (api_password) et `SMS_SENDER_ID=BENIMECONGO`
+   (`apps/api/src/services/notifications.ts`), puis tester avec son propre numéro.
+   Les identifiants ne vont jamais dans le dépôt.
 5. **FlexPay.** `FLEXPAY_MERCHANT`, `FLEXPAY_TOKEN`, `FLEXPAY_CALLBACK_URL`
    (adresse publique de l'API, `/webhooks/flexpay`) et `FLEXPAY_CALLBACK_SECRET`
    (ajouté à l'adresse de rappel sous la forme `?cle=…`). Faire un premier

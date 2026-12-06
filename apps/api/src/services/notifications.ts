@@ -20,10 +20,70 @@ export interface ResultatEnvoi {
   erreur?: string;
 }
 
+const DELAI_SMS_MS = 10_000;
+
+/**
+ * Dream Digital (papi.dream-digital.info) : un simple GET avec le compte, le mot de passe,
+ * l'expediteur, le numero (sans « + ») et le texte. Les identifiants restent dans l'environnement
+ * (SMS_API_ID, SMS_API_KEY) et ne sont jamais ecrits dans les journaux.
+ */
+async function envoyerSmsDreamDigital(message: MessageSortant): Promise<ResultatEnvoi> {
+  const fournisseur = 'dream-digital';
+  try {
+    const url = new URL(env.SMS_API_URL as string);
+    url.search = new URLSearchParams({
+      api_id: env.SMS_API_ID ?? '',
+      api_password: env.SMS_API_KEY ?? '',
+      sms_type: 'T',
+      encoding: '',
+      sender_id: env.SMS_SENDER_ID,
+      phonenumber: message.telephone.replace(/^\+/, ''),
+      textmessage: message.texte,
+    }).toString();
+
+    const reponse = await fetch(url, { signal: AbortSignal.timeout(DELAI_SMS_MS) });
+    const brut = (await reponse.text().catch(() => '')).slice(0, 300);
+
+    // Le fournisseur repond du JSON ; on ne connait pas tous ses codes d'echec, donc on lit
+    // le statut s'il y en a un et on garde la reponse brute dans le journal pour comprendre.
+    let json: Record<string, unknown> = {};
+    try {
+      json = JSON.parse(brut) as Record<string, unknown>;
+    } catch {
+      /* reponse non JSON */
+    }
+    const statut = String(json.status ?? json.Status ?? json.state ?? '').toLowerCase();
+    const echec =
+      !reponse.ok ||
+      ['f', 'e', 'fail', 'failed', 'failure', 'error', 'rejected'].includes(statut) ||
+      /\b(invalid|error|failed|unauthori[sz]ed|insufficient)\b/i.test(brut);
+
+    if (echec) {
+      console.error('[sms:%s] echec vers %s : HTTP %d %s', fournisseur, message.telephone, reponse.status, brut);
+      return { envoye: false, fournisseur, erreur: `HTTP ${reponse.status} ${brut}`.trim() };
+    }
+
+    const reference = json.message_id ?? json.messageId ?? json.MessageId ?? json.id;
+    return { envoye: true, fournisseur, reference: reference === undefined ? undefined : String(reference) };
+  } catch (erreur) {
+    const texte = erreur instanceof Error ? erreur.message : 'Erreur inconnue';
+    console.error('[sms:%s] echec vers %s : %s', fournisseur, message.telephone, texte);
+    return { envoye: false, fournisseur, erreur: texte };
+  }
+}
+
 export async function envoyerSms(message: MessageSortant): Promise<ResultatEnvoi> {
   if (env.SMS_PROVIDER === 'mock' || !env.SMS_API_URL || !env.SMS_API_KEY) {
     console.info('[sms:mock] %s -> %s', message.telephone, message.texte);
     return { envoye: true, fournisseur: 'mock' };
+  }
+
+  if (env.SMS_PROVIDER === 'dream-digital') {
+    if (!env.SMS_API_ID) {
+      console.error('[sms] SMS_PROVIDER=dream-digital mais SMS_API_ID est vide.');
+      return { envoye: false, fournisseur: 'dream-digital', erreur: 'SMS_API_ID manquant' };
+    }
+    return envoyerSmsDreamDigital(message);
   }
 
   try {
@@ -38,6 +98,7 @@ export async function envoyerSms(message: MessageSortant): Promise<ResultatEnvoi
         from: env.SMS_SENDER_ID,
         text: message.texte,
       }),
+      signal: AbortSignal.timeout(DELAI_SMS_MS),
     });
 
     if (!reponse.ok) {

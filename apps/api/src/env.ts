@@ -36,7 +36,9 @@ const schema = z.object({
   SMS_PROVIDER: z.string().default('mock'),
   SMS_API_URL: z.string().optional(),
   SMS_API_KEY: z.string().optional(),
-  SMS_SENDER_ID: z.string().default('BENIME'),
+  /** Identifiant du compte chez le fournisseur (Dream Digital : api_id). */
+  SMS_API_ID: z.string().optional(),
+  SMS_SENDER_ID: z.string().default('BENIMECONGO'),
 
   WHATSAPP_PROVIDER: z.string().default('mock'),
   WHATSAPP_PHONE_NUMBER_ID: z.string().optional(),
