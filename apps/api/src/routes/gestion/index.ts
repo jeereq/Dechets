@@ -14,11 +14,12 @@ import { zonesGestion } from './zones.js';
 
 /**
  * Back-office : tout ce qui est sous /gestion est reserve au personnel.
- * Le superviseur peut tout faire ; l'agent de recouvrement voit les abonnes et
+ * L'administrateur (direction) et le superviseur peuvent tout faire, sauf les comptes de
+ * direction et les reglages, reserves a l'administrateur ; l'agent de recouvrement voit les abonnes et
  * les paiements. Les chauffeurs et eboueurs auront leur propre application.
  */
 export async function gestionRoutes(app: FastifyInstance) {
-  app.addHook('preHandler', exigerPoste('SUPERVISEUR', 'RECOUVREMENT'));
+  app.addHook('preHandler', exigerPoste('SUPERVISEUR', 'RECOUVREMENT')); // l'administrateur passe aussi
 
   app.get('/moi', async (request, reply) => {
     const agent = agentDe(request);
@@ -26,7 +27,14 @@ export async function gestionRoutes(app: FastifyInstance) {
       ? await prisma.equipe.findUnique({ where: { id: agent.equipeId }, select: { id: true, nom: true } })
       : null;
     return reply.send({
-      data: { id: agent.id, nom: agent.nom, telephone: agent.telephone, poste: agent.poste, equipe },
+      data: {
+        id: agent.id,
+        nom: agent.nom,
+        telephone: agent.telephone,
+        poste: agent.poste,
+        equipe,
+        motDePasseDefini: (await prisma.identifiant.count({ where: { telephone: agent.telephone } })) > 0,
+      },
     });
   });
 

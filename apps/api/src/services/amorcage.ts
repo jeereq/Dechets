@@ -21,8 +21,9 @@ const REGLAGES: Array<{ cle: string; valeur: string }> = [
  *
  * - les communes manquantes sont ajoutees (le statut d'une commune existante est conserve) ;
  * - les reglages manquants sont ajoutes (les valeurs existantes sont conservees) ;
- * - le premier superviseur est cree depuis ADMIN_TELEPHONE / ADMIN_NOM s'il n'existe pas :
- *   sans lui, personne ne peut ouvrir le back-office.
+ * - le compte ADMIN_TELEPHONE / ADMIN_NOM est cree s'il n'existe pas ; s'il existe deja comme
+ *   superviseur (ancien deploiement) et qu'aucun administrateur n'existe, il est promu :
+ *   sans lui, personne ne peut gerer les comptes de direction ni les tarifs.
  */
 export async function amorcer(journal: Journal = console) {
   for (const commune of COMMUNES_KINSHASA) {
@@ -44,18 +45,24 @@ export async function amorcer(journal: Journal = console) {
 
   const telephone = process.env.ADMIN_TELEPHONE?.replace(/[\s.-]/g, '');
   if (telephone && /^\+243\d{9}$/.test(telephone)) {
-    const existant = await prisma.personnel.findUnique({ where: { telephone }, select: { id: true } });
+    const existant = await prisma.personnel.findUnique({
+      where: { telephone },
+      select: { id: true, poste: true },
+    });
     if (!existant) {
       await prisma.personnel.create({
-        data: { telephone, nom: process.env.ADMIN_NOM?.trim() || 'Superviseur', poste: 'SUPERVISEUR' },
+        data: { telephone, nom: process.env.ADMIN_NOM?.trim() || 'Administrateur', poste: 'ADMIN' },
       });
-      journal.info(`Superviseur cree : ${telephone}`);
+      journal.info(`Administrateur cree : ${telephone}`);
+    } else if (existant.poste === 'SUPERVISEUR' && (await prisma.personnel.count({ where: { poste: 'ADMIN', actif: true } })) === 0) {
+      await prisma.personnel.update({ where: { id: existant.id }, data: { poste: 'ADMIN' } });
+      journal.info(`Compte promu administrateur : ${telephone}`);
     }
   } else {
-    const superviseurs = await prisma.personnel.count({ where: { poste: 'SUPERVISEUR', actif: true } });
-    if (superviseurs === 0) {
+    const direction = await prisma.personnel.count({ where: { poste: { in: ['ADMIN', 'SUPERVISEUR'] }, actif: true } });
+    if (direction === 0) {
       journal.warn(
-        'Aucun superviseur : renseignez ADMIN_TELEPHONE (format +243XXXXXXXXX) pour pouvoir ouvrir le back-office.',
+        'Aucun administrateur : renseignez ADMIN_TELEPHONE (format +243XXXXXXXXX) pour pouvoir ouvrir le back-office.',
       );
     }
   }

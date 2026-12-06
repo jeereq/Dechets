@@ -25,20 +25,26 @@ packages/
   terrain, demandes, passages, paiements, avis, réalisations, notifications,
   réglages.
 - **Application des ménages « My BENIME »** (PWA, `/fr/espace` et `/en/espace`) :
-  connexion par code SMS, inscription, demande de passage (annulable, crédit
+  connexion par code SMS ou par mot de passe (facultatif, à créer depuis le profil, avec
+  « mot de passe oublié » par code SMS), inscription, demande de passage (annulable, crédit
   remboursé), recharge du crédit par mobile money ou carte, suivi du paiement,
   reçus imprimables, messages (SMS et WhatsApp), profil et langue. Installable
   sur l'écran d'accueil, avec un service worker pour l'ouverture hors réseau.
-- **Back-office** (`/fr/gestion`, réservé au personnel, connexion par code SMS) :
+- **Back-office** (`/fr/gestion`, réservé au personnel, connexion par mot de passe ou code SMS) :
   tableau de bord, abonnés (fiche détaillée), demandes de passage (planifier,
   terminer, annuler avec remboursement), tournées et équipes (préparer le jour,
   valider les passages), paiements (rapprochement des virements, encaissement
   espèces), zones (ouvrir une commune, prévenir par SMS ceux qui attendaient,
   messages du site), réalisations, équipe BENIME et réglages (prix, canaux).
-  Le superviseur peut tout faire ; l'agent de recouvrement voit les abonnés et
-  les paiements. Le premier superviseur se crée tout seul au démarrage de l'API
-  à partir de `ADMIN_TELEPHONE` (et `ADMIN_NOM`), ainsi que les communes et les
-  réglages de départ ; `pnpm db:seed` fait la même chose à la demande.
+  Trois niveaux : l'**administrateur** (direction) peut tout faire, et lui seul gère
+  les comptes de direction et les réglages (prix, canaux) ; le **superviseur** pilote
+  l'activité et le personnel de terrain ; l'agent de recouvrement voit les abonnés et
+  les paiements. Le premier administrateur se crée tout seul au démarrage de l'API
+  à partir de `ADMIN_TELEPHONE` (et `ADMIN_NOM`) ; un ancien superviseur créé avec ce
+  numéro est promu administrateur s'il n'y en a pas encore. Les communes et les ainsi que les communes et les
+  réglages de départ sont créés de la même façon ; `pnpm db:seed` le fait à la demande.
+  Mots de passe : jamais gardés en clair (scrypt), cinq échecs bloquent le numéro
+  quinze minutes, et un code SMS de réinitialisation ne sert qu'à cela.
 - **Application de terrain** (`/fr/terrain`, personnel, même code SMS et même
   session que le back-office, installable sur l'écran d'accueil) : le chauffeur
   ou l'éboueur voit la tournée de son équipe, note le résultat de chaque passage
@@ -150,7 +156,7 @@ vrai fournisseur SMS et FlexPay, faute d'identifiants. À faire dans l'ordre :
 2. **Secrets.** `JWT_SECRET` (32 caractères au moins, aléatoire) est
    obligatoire en production. `NODE_ENV=production` empêche l'API de renvoyer
    le code SMS de test.
-3. **Premier superviseur.** `ADMIN_TELEPHONE=+243XXXXXXXXX` (et `ADMIN_NOM`),
+3. **Premier administrateur.** `ADMIN_TELEPHONE=+243XXXXXXXXX` (et `ADMIN_NOM`),
    puis `pnpm db:seed`. Cette personne ajoute ensuite le reste de l'équipe
    depuis le back-office.
 4. **Passerelle SMS.** Sans elle, personne ne reçoit de code de connexion : c'est
@@ -169,6 +175,7 @@ Tests contre une base **neuve** (`prisma db push --force-reset` puis
 ```bash
 pnpm --filter @benime/api test:e2e           # ménages : connexion, crédit, paiements
 pnpm --filter @benime/api test:e2e:terrain   # back-office et terrain
+pnpm --filter @benime/api test:e2e:auth      # rôles, mots de passe, réinitialisation
 ```
 
 ## Points de vigilance

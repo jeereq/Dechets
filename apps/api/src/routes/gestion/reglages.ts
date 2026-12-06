@@ -29,7 +29,8 @@ export async function reglagesGestion(app: FastifyInstance) {
 
   app.get('/reglages', chef, async (_request, reply) => reply.send({ data: await lireTous() }));
 
-  app.put('/reglages', chef, async (request, reply) => {
+  // Tarifs et canaux : seule la direction les modifie.
+  app.put('/reglages', { preHandler: exigerPoste('ADMIN') }, async (request, reply) => {
     const corps = lire(z.record(z.string(), z.string().trim().max(40)), request.body);
     for (const [cle, valeur] of Object.entries(corps)) {
       const regle = REGLES[cle];

@@ -226,7 +226,7 @@ export async function paiementsRoutes(app: FastifyInstance) {
     const agent = await prisma.personnel.findFirst({
       where: { id: session.id as string, actif: true },
     });
-    if (!agent || !['RECOUVREMENT', 'SUPERVISEUR'].includes(agent.poste)) {
+    if (!agent || !['RECOUVREMENT', 'SUPERVISEUR', 'ADMIN'].includes(agent.poste)) {
       throw new ErreurMetier(403, "Seuls les agents de recouvrement et les superviseurs encaissent.");
     }
 

@@ -11,7 +11,8 @@ export type PageGestion =
   | 'equipeSite'
   | 'zones'
   | 'realisations'
-  | 'reglages';
+  | 'reglages'
+  | 'compte';
 
 export interface ContexteGestion {
   agent: Agent;
@@ -20,6 +21,8 @@ export interface ContexteGestion {
   /** Message affiché en haut : succès (vert) ou problème (rouge). */
   annoncer: (texte: string, ok?: boolean) => void;
   estChef: boolean;
+  /** Direction : réglages, tarifs et comptes de direction. */
+  estAdmin: boolean;
 }
 
 /**

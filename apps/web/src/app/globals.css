@@ -4005,6 +4005,349 @@ figcaption {
 }
 
 /* ===========================================================================
+   Écrans de connexion (abonnés et équipe) : une zone verte comme celles du site
+   (photo BENIME teintée, étiquette soleil) et le formulaire sur fond clair.
+   Sur téléphone, la zone verte devient un bandeau et le formulaire une feuille qui remonte.
+=========================================================================== */
+
+.auth {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  min-height: 100dvh;
+  background: var(--fond);
+}
+
+.auth__vitrine {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  padding: clamp(28px, 4vw, 56px);
+  background: var(--vert-fonce);
+  color: var(--blanc);
+}
+
+/* La photo, puis le voile vert : le texte reste lisible, la photo reste visible au centre. */
+.auth__vitrine::before,
+.auth__vitrine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.auth__vitrine::before {
+  background: var(--photo) center / cover no-repeat;
+}
+
+.auth__vitrine::after {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--vert-fonce) 94%, transparent) 0%,
+    color-mix(in srgb, var(--vert-fonce) 70%, transparent) 38%,
+    color-mix(in srgb, var(--vert-fonce) 58%, transparent) 55%,
+    color-mix(in srgb, var(--vert-fonce) 95%, transparent) 100%
+  );
+}
+
+.auth__marque {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  align-self: flex-start;
+  color: var(--blanc);
+  font-weight: 800;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.auth__marque small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: var(--clair);
+}
+
+.auth__message {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.auth__etiquette {
+  align-self: flex-start;
+  margin: 0;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--soleil);
+  color: var(--vert-fonce);
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.auth__accroche {
+  margin: 0;
+  max-width: 14em;
+  font-size: clamp(30px, 3.2vw, 44px);
+  font-weight: 800;
+  line-height: 1.12;
+}
+
+.auth__chapeau {
+  margin: 0;
+  max-width: 28em;
+  font-size: 19px;
+  color: var(--clair);
+}
+
+.auth__points {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 17px;
+}
+
+.auth__points li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.auth__points li span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--soleil);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.auth__panneau {
+  display: grid;
+  place-items: center;
+  padding: clamp(24px, 4vw, 56px);
+}
+
+.auth__carte {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: min(460px, 100%);
+  padding: clamp(24px, 3vw, 36px);
+  border: 1px solid var(--ligne);
+  border-radius: var(--r-xl);
+  background: var(--blanc);
+  box-shadow: 0 24px 60px -36px rgba(11, 60, 34, 0.45);
+}
+
+.auth__entete h1 {
+  font-size: clamp(28px, 2.6vw, 34px);
+}
+
+.auth__entete p {
+  margin: 8px 0 0;
+  color: var(--gris);
+}
+
+.auth__aide {
+  margin: 0;
+  text-align: center;
+  font-size: 16px;
+  color: var(--gris);
+}
+
+/* choix mot de passe / code SMS */
+.auth__onglets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--vert-pale);
+}
+
+.auth__onglets button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--vert-fonce);
+  font: inherit;
+  font-weight: 700;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.auth__onglets button[aria-selected='true'] {
+  background: var(--blanc);
+  color: var(--vert);
+  box-shadow: 0 1px 3px rgba(11, 60, 34, 0.25);
+}
+
+/* champ mot de passe */
+.champ__mdp {
+  position: relative;
+}
+
+.champ__mdp input {
+  width: 100%;
+  padding-right: 104px;
+}
+
+.champ__oeil {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--vert-pale);
+  color: var(--vert-fonce);
+  font: inherit;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.champ__oeil:hover {
+  background: var(--clair);
+}
+
+/* ce qu'il manque au mot de passe, en direct */
+.auth__regles {
+  padding: 14px 16px;
+  border-radius: var(--r);
+  background: var(--fond);
+  font-size: 16px;
+}
+
+.auth__regles p {
+  margin: 0 0 8px;
+  font-weight: 700;
+}
+
+.auth__regles ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auth__regles li {
+  display: flex;
+  gap: 8px;
+  color: var(--gris);
+}
+
+.auth__regles li[data-ok='true'] {
+  color: var(--vert);
+  font-weight: 700;
+}
+
+/* créer / changer son mot de passe une fois connecté */
+.auth-compte {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.auth-compte p {
+  margin: 0;
+}
+
+.auth-compte .app-formulaire {
+  width: 100%;
+  max-width: 440px;
+}
+
+.auth-compte__boutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.gs-panneau__titre {
+  margin: 0 0 12px;
+  font-size: 22px;
+}
+
+.gs-menu__sortie--actif {
+  color: var(--blanc);
+}
+
+@media (max-width: 860px) {
+  .auth {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Bandeau vert : la marque et l'accroche ; le reste est dans la feuille. */
+  .auth__vitrine {
+    gap: 16px;
+    padding: 22px 22px 58px;
+  }
+
+  .auth__vitrine::after {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--vert-fonce) 90%, transparent) 0%,
+      color-mix(in srgb, var(--vert-fonce) 82%, transparent) 100%
+    );
+  }
+
+  .auth__accroche {
+    font-size: 24px;
+    max-width: none;
+  }
+
+  .auth__chapeau,
+  .auth__points {
+    display: none;
+  }
+
+  .auth__panneau {
+    flex: 1;
+    align-items: start;
+    margin-top: -32px;
+    padding: 0;
+    border-radius: 28px 28px 0 0;
+    background: var(--fond);
+    position: relative;
+  }
+
+  .auth__carte {
+    width: 100%;
+    padding: 26px 20px 32px;
+    border: 0;
+    border-radius: 28px 28px 0 0;
+    background: var(--fond);
+    box-shadow: none;
+  }
+
+  .auth__regles ul {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ===========================================================================
    Application de terrain (BENIME Terrain) : même base que l'application des
    ménages, avec de très gros boutons pour travailler d'une main, dehors, au
    soleil. Les couleurs ne portent jamais seules le sens : chaque état a un mot.

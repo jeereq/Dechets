@@ -2,6 +2,10 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { FormulaireMotDePasse } from '@/components/auth/FormulaireMotDePasse';
+import { TEXTES_PERSONNEL } from '@/components/auth/textes';
+import { appelerSimple, texteErreurGestion } from '@/lib/gestion-api';
+import { estChefPoste } from '@/lib/terrain-api';
 import type { Locale } from '@/lib/i18n';
 import { POSTES, type ContexteTerrain } from './contexte';
 
@@ -37,6 +41,18 @@ export function VueMoi({ ctx, locale }: { ctx: ContexteTerrain; locale: Locale }
         </dl>
       </section>
 
+      <section className="app-carte">
+        <h2 className="app-titre">{TEXTES_PERSONNEL.compte.titre}</h2>
+        <FormulaireMotDePasse
+          textes={TEXTES_PERSONNEL}
+          defini={agent.motDePasseDefini ?? false}
+          texteErreur={texteErreurGestion}
+          envoyer={async (corps) => {
+            await appelerSimple('/auth/mot-de-passe', { methode: 'PUT', corps });
+          }}
+        />
+      </section>
+
       {enAttente > 0 ? (
         <section className="app-carte">
           <h2 className="app-titre">
@@ -49,7 +65,7 @@ export function VueMoi({ ctx, locale }: { ctx: ContexteTerrain; locale: Locale }
         </section>
       ) : null}
 
-      {agent.poste === 'SUPERVISEUR' || agent.poste === 'RECOUVREMENT' ? (
+      {estChefPoste(agent.poste) || agent.poste === 'RECOUVREMENT' ? (
         <Link className="bouton bouton--secondaire bouton--grand" href={`/${locale}/gestion`}>
           Ouvrir le back-office
         </Link>

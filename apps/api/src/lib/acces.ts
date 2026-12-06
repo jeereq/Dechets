@@ -10,9 +10,12 @@ declare module 'fastify' {
   }
 }
 
+/** Direction et superviseurs : ceux qui pilotent l'activite (le reste du personnel execute). */
+export const estChef = (poste: Poste) => poste === 'ADMIN' || poste === 'SUPERVISEUR';
+
 /**
  * Garde du back-office : une session de personnel, un compte encore actif et un
- * poste autorise. Le poste est relu en base a chaque appel : retirer un acces
+ * poste autorise (l'administrateur passe partout : il est au-dessus du superviseur). Le poste est relu en base a chaque appel : retirer un acces
  * prend effet tout de suite, sans attendre l'expiration du jeton.
  */
 export function exigerPoste(...postes: Poste[]) {
@@ -26,7 +29,7 @@ export function exigerPoste(...postes: Poste[]) {
 
     const agent = await prisma.personnel.findFirst({ where: { id: session.id, actif: true } });
     if (!agent) throw new ErreurMetier(401, 'Compte introuvable ou desactive.');
-    if (!postes.includes(agent.poste)) {
+    if (agent.poste !== 'ADMIN' && !postes.includes(agent.poste)) {
       throw new ErreurMetier(403, "Votre poste n'a pas acces a cette page.");
     }
     request.agent = agent;

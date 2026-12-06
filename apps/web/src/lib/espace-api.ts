@@ -84,6 +84,7 @@ export interface Menage {
   alerteWa: boolean;
   credit: number;
   statut: string;
+  motDePasseDefini?: boolean;
 }
 
 export interface Demande {

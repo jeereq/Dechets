@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { agentDe, exigerPoste, journee } from '../lib/acces.js';
+import { agentDe, estChef as estChefPoste, exigerPoste, journee } from '../lib/acces.js';
 import { ErreurMetier, lire } from '../lib/erreurs.js';
 import { prisma } from '../prisma.js';
 
@@ -41,8 +41,9 @@ export async function terrainRoutes(app: FastifyInstance) {
         telephone: agent.telephone,
         poste: agent.poste,
         equipe,
+        motDePasseDefini: (await prisma.identifiant.count({ where: { telephone: agent.telephone } })) > 0,
         peutCollecter: agent.poste !== 'RECOUVREMENT',
-        peutEncaisser: agent.poste === 'RECOUVREMENT' || agent.poste === 'SUPERVISEUR',
+        peutEncaisser: agent.poste === 'RECOUVREMENT' || estChefPoste(agent.poste),
         aujourdhui: aujourdhui(),
       },
     });
@@ -52,7 +53,7 @@ export async function terrainRoutes(app: FastifyInstance) {
 
   /**
    * Les passages d'un jour. Un chauffeur ou un eboueur ne voit que ceux de son
-   * equipe ; le superviseur voit toutes les equipes et peut en choisir une.
+   * equipe ; le superviseur et l'administrateur voient toutes les equipes et peut en choisir une.
    */
   app.get('/tournee', collecte, async (request, reply) => {
     const agent = agentDe(request);
@@ -62,7 +63,7 @@ export async function terrainRoutes(app: FastifyInstance) {
     );
     const jour = date ?? aujourdhui();
     const { debut, fin } = journee(jour);
-    const estChef = agent.poste === 'SUPERVISEUR';
+    const estChef = estChefPoste(agent.poste);
 
     if (!estChef && !agent.equipeId) {
       return reply.send({
@@ -140,7 +141,7 @@ export async function terrainRoutes(app: FastifyInstance) {
 
     const passage = await prisma.passage.findUnique({ where: { id }, select: { equipeId: true, date: true, statut: true } });
     if (!passage) throw new ErreurMetier(404, 'Passage introuvable.');
-    if (agent.poste !== 'SUPERVISEUR' && passage.equipeId !== agent.equipeId) {
+    if (!estChefPoste(agent.poste) && passage.equipeId !== agent.equipeId) {
       throw new ErreurMetier(403, "Ce passage n'est pas dans la tournee de votre equipe.");
     }
     if (passage.date.toISOString().slice(0, 10) > aujourdhui()) {

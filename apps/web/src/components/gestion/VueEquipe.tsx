@@ -6,6 +6,8 @@ import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { POSTES } from './libelles';
 import { Chargement, EnTete, Etat, Vide } from './Petits';
 
+const DIRECTION: Poste[] = ['ADMIN', 'SUPERVISEUR'];
+
 export function VueEquipe({ ctx }: { ctx: ContexteGestion }) {
   const { donnees, erreur, recharger } = useCharge<MembrePersonnel[]>('/personnel', ctx);
   const { donnees: equipes } = useCharge<EquipeGestion[]>('/equipes', ctx);
@@ -15,12 +17,14 @@ export function VueEquipe({ ctx }: { ctx: ContexteGestion }) {
   const [telephone, setTelephone] = useState('');
   const [poste, setPoste] = useState<Poste>('EBOUEUR');
   const [equipeId, setEquipeId] = useState('');
+  // Les postes de direction ne sont proposés qu'à un administrateur.
+  const postesOuverts = (Object.keys(POSTES) as Poste[]).filter((k) => ctx.estAdmin || !DIRECTION.includes(k));
 
   return (
     <>
       <EnTete
         titre="Équipe terrain"
-        aide="Les personnes qui travaillent pour BENIME : superviseur, chauffeurs, éboueurs, agents de recouvrement. Elles se connectent avec leur téléphone (code SMS). Pour l’équipe montrée sur le site web, voir « Équipe du site »."
+        aide="Les personnes qui travaillent pour BENIME : administrateur, superviseurs, chauffeurs, éboueurs, agents de recouvrement. Elles se connectent avec leur téléphone (mot de passe ou code SMS). Les comptes de direction ne sont gérés que par un administrateur. Pour l’équipe montrée sur le site web, voir « Équipe du site »."
         actions={
           <button className="gs-bouton gs-bouton--plein" onClick={() => setAjout(!ajout)}>
             Ajouter une personne
@@ -56,7 +60,7 @@ export function VueEquipe({ ctx }: { ctx: ContexteGestion }) {
           <label>
             Poste
             <select className="gs-champ" value={poste} onChange={(e) => setPoste(e.target.value as Poste)}>
-              {Object.entries(POSTES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              {postesOuverts.map((k) => <option key={k} value={k}>{POSTES[k]}</option>)}
             </select>
           </label>
           <label>
@@ -96,11 +100,13 @@ export function VueEquipe({ ctx }: { ctx: ContexteGestion }) {
                     <select
                       className="gs-champ gs-champ--discret"
                       value={p.poste}
-                      disabled={occupe}
+                      disabled={occupe || p.id === ctx.agent.id || (!ctx.estAdmin && DIRECTION.includes(p.poste))}
                       aria-label={`Poste de ${p.nom}`}
                       onChange={(e) => void agir(() => g(`/personnel/${p.id}`, { methode: 'PATCH', corps: { poste: e.target.value } }), 'Poste mis à jour.', recharger)}
                     >
-                      {Object.entries(POSTES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                      {(Object.keys(POSTES) as Poste[])
+                        .filter((k) => postesOuverts.includes(k) || k === p.poste)
+                        .map((k) => <option key={k} value={k}>{POSTES[k]}</option>)}
                     </select>
                   </td>
                   <td>
@@ -117,7 +123,7 @@ export function VueEquipe({ ctx }: { ctx: ContexteGestion }) {
                   </td>
                   <td><Etat statut={p.actif ? 'ACTIF' : 'RESILIE'} libelle={p.actif ? 'Actif' : 'Désactivé'} /></td>
                   <td className="gs-droite">
-                    {p.id !== ctx.agent.id ? (
+                    {p.id !== ctx.agent.id && (ctx.estAdmin || !DIRECTION.includes(p.poste)) ? (
                       <button
                         className={`gs-bouton${p.actif ? ' gs-bouton--danger' : ''}`}
                         disabled={occupe}
@@ -126,7 +132,7 @@ export function VueEquipe({ ctx }: { ctx: ContexteGestion }) {
                         {p.actif ? 'Désactiver' : 'Réactiver'}
                       </button>
                     ) : (
-                      <span className="gs-discret">Vous</span>
+                      <span className="gs-discret">{p.id === ctx.agent.id ? 'Vous' : 'Direction'}</span>
                     )}
                   </td>
                 </tr>

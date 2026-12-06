@@ -42,7 +42,7 @@ export const sessionExpiree = (e: unknown) => e instanceof ErreurApi && e.statut
 
 // --- formes renvoyées par l'API ---------------------------------------------
 
-export type Poste = 'SUPERVISEUR' | 'CHAUFFEUR' | 'EBOUEUR' | 'RECOUVREMENT';
+export type Poste = 'ADMIN' | 'SUPERVISEUR' | 'CHAUFFEUR' | 'EBOUEUR' | 'RECOUVREMENT';
 
 export interface Agent {
   id: string;
@@ -50,7 +50,11 @@ export interface Agent {
   telephone: string;
   poste: Poste;
   equipe: { id: string; nom: string } | null;
+  motDePasseDefini?: boolean;
 }
+
+/** Direction et superviseurs : ceux qui pilotent l'activité. */
+export const estChefPoste = (poste: Poste) => poste === 'ADMIN' || poste === 'SUPERVISEUR';
 
 export interface Page<T> {
   total: number;

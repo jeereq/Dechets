@@ -121,7 +121,9 @@ model Menage {
 // Equipes de terrain
 // ---------------------------------------------------------------------------
 
+/// ADMIN : direction, au-dessus du superviseur (comptes de direction, reglages, tarifs).
 enum Poste {
+  ADMIN
   SUPERVISEUR
   CHAUFFEUR
   EBOUEUR
@@ -392,6 +394,8 @@ model Reglage {
 model CodeConnexion {
   id          String    @id @default(cuid())
   telephone   String
+  /// CONNEXION ou REINITIALISATION : un code ne sert que pour ce pour quoi il a ete envoye.
+  objet       String    @default("CONNEXION")
   empreinte   String
   expireLe    DateTime
   tentatives  Int       @default(0)
@@ -399,6 +403,17 @@ model CodeConnexion {
   creeLe      DateTime  @default(now())
 
   @@index([telephone, creeLe])
+}
+
+/// Mot de passe d'un numero de telephone (un seul, valable pour l'espace abonne comme pour
+/// l'equipe). Jamais en clair : empreinte scrypt avec sel. Facultatif : le code SMS reste possible.
+model Identifiant {
+  telephone    String    @id
+  motDePasse   String
+  essais       Int       @default(0)
+  verrouJusqua DateTime?
+  creeLe       DateTime  @default(now())
+  modifieLe    DateTime  @updatedAt
 }
 
 /// Compteurs pour les references lisibles : MN-0001, DM-0001, PM-0001.

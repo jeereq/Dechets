@@ -1,6 +1,7 @@
 import type { Poste } from '@/lib/gestion-api';
 
 export const POSTES: Record<Poste, string> = {
+  ADMIN: 'Administrateur',
   SUPERVISEUR: 'Superviseur',
   CHAUFFEUR: 'Chauffeur',
   EBOUEUR: 'Éboueur',

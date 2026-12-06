@@ -7,6 +7,7 @@ import { envoyerSms, envoyerWhatsapp } from './notifications.js';
  */
 type Modele =
   | 'code_connexion'
+  | 'code_reinitialisation'
   | 'bienvenue'
   | 'demande_recue'
   | 'demande_planifiee'
@@ -17,6 +18,10 @@ const TEXTES: Record<Modele, { fr: (v: Record<string, string>) => string; en: (v
   code_connexion: {
     fr: (v) => `BENIME : votre code est ${v.code}. Il est valable 10 minutes. Ne le donnez a personne.`,
     en: (v) => `BENIME: your code is ${v.code}. It is valid for 10 minutes. Do not share it.`,
+  },
+  code_reinitialisation: {
+    fr: (v) => `BENIME : code pour changer votre mot de passe : ${v.code}. Valable 10 minutes. Ne le donnez a personne.`,
+    en: (v) => `BENIME: code to reset your password: ${v.code}. Valid for 10 minutes. Do not share it.`,
   },
   bienvenue: {
     fr: (v) => `Bienvenue chez BENIME, ${v.nom}. Votre numero d'abonne est ${v.code}.`,
@@ -46,8 +51,14 @@ export function rediger(modele: Modele, langue: 'FR' | 'EN', valeurs: Record<str
 }
 
 /** Code de connexion : SMS uniquement, jamais par WhatsApp ni garde en base. */
-export async function envoyerCodeConnexion(telephone: string, code: string, langue: 'FR' | 'EN' = 'FR') {
-  return envoyerSms({ telephone, texte: rediger('code_connexion', langue, { code }) });
+export async function envoyerCodeConnexion(
+  telephone: string,
+  code: string,
+  langue: 'FR' | 'EN' = 'FR',
+  objet: 'CONNEXION' | 'REINITIALISATION' = 'CONNEXION',
+) {
+  const modele = objet === 'REINITIALISATION' ? 'code_reinitialisation' : 'code_connexion';
+  return envoyerSms({ telephone, texte: rediger(modele, langue, { code }) });
 }
 
 /**

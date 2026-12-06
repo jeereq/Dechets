@@ -3,7 +3,7 @@
 import { Chargeur, SqueletteListe } from '@/components/Squelette';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { ErreurApi, HORS_RESEAU } from '@/lib/espace-api';
-import {
+import { estChefPoste,
   avecAttente,
   garderTournee,
   marquerPassage,
@@ -38,7 +38,7 @@ const CHOIX: Array<{ resultat: Resultat; aide: string }> = [
 
 export function VueTournee({ ctx }: { ctx: ContexteTerrain }) {
   const { agent, versionDonnees } = ctx;
-  const estChef = agent.poste === 'SUPERVISEUR';
+  const estChef = estChefPoste(agent.poste);
   const [date, setDate] = useState(agent.aujourdhui);
   const [equipeId, setEquipeId] = useState('');
   const [filtre, setFiltre] = useState<Filtre>('afaire');

@@ -21,6 +21,7 @@ export interface ContexteTerrain {
 }
 
 export const POSTES = {
+  ADMIN: 'Administrateur',
   SUPERVISEUR: 'Superviseur',
   CHAUFFEUR: 'Chauffeur',
   EBOUEUR: 'Éboueur',

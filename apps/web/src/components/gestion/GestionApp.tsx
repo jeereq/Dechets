@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
+import { estChefPoste,
   g,
   garderJetonGestion,
   lireJetonGestion,
@@ -17,6 +17,7 @@ import type { ContexteGestion, PageGestion } from './contexte';
 import { POSTES } from './libelles';
 import { VueAbonnes } from './VueAbonnes';
 import { VueDemandes } from './VueDemandes';
+import { VueCompte } from './VueCompte';
 import { VueEquipe } from './VueEquipe';
 import { VueEquipeSite } from './VueEquipeSite';
 import { VuePaiements } from './VuePaiements';
@@ -26,7 +27,7 @@ import { VueTableau } from './VueTableau';
 import { VueTournees } from './VueTournees';
 import { VueZones } from './VueZones';
 
-const MENU: Array<{ page: PageGestion; libelle: string; chef?: boolean }> = [
+const MENU: Array<{ page: PageGestion; libelle: string; chef?: boolean; admin?: boolean }> = [
   { page: 'tableau', libelle: 'Tableau de bord' },
   { page: 'abonnes', libelle: 'Abonnés' },
   { page: 'demandes', libelle: 'Demandes', chef: true },
@@ -36,10 +37,11 @@ const MENU: Array<{ page: PageGestion; libelle: string; chef?: boolean }> = [
   { page: 'realisations', libelle: 'Réalisations', chef: true },
   { page: 'equipe', libelle: 'Équipe terrain', chef: true },
   { page: 'equipeSite', libelle: 'Équipe du site', chef: true },
-  { page: 'reglages', libelle: 'Réglages', chef: true },
+  { page: 'reglages', libelle: 'Réglages', chef: true, admin: true },
 ];
 
-const PAGES = MENU.map((m) => m.page);
+// « Mon compte » n'est pas dans le menu : on y va depuis le pied de la barre latérale.
+const PAGES: PageGestion[] = [...MENU.map((m) => m.page), 'compte'];
 
 const pageDepuisHash = (): PageGestion => {
   const h = window.location.hash.replace('#', '') as PageGestion;
@@ -104,10 +106,11 @@ export function GestionApp({ locale }: { locale: Locale }) {
   }
 
   const agent = etat.agent;
-  const estChef = agent.poste === 'SUPERVISEUR';
-  const menu = MENU.filter((m) => !m.chef || estChef);
-  // Un agent de recouvrement qui ouvre une page réservée retombe sur le tableau.
-  const courante = menu.some((m) => m.page === page) ? page : 'tableau';
+  const estChef = estChefPoste(agent.poste);
+  const estAdmin = agent.poste === 'ADMIN';
+  const menu = MENU.filter((m) => (!m.chef || estChef) && (!m.admin || estAdmin));
+  // Une page réservée à un autre poste ramène au tableau ; « Mon compte » est ouvert à tous.
+  const courante = page === 'compte' || menu.some((m) => m.page === page) ? page : 'tableau';
 
   const ctx: ContexteGestion = {
     agent,
@@ -115,6 +118,7 @@ export function GestionApp({ locale }: { locale: Locale }) {
     expirer: () => deconnecter('Votre session a expiré. Reconnectez-vous.'),
     annoncer,
     estChef,
+    estAdmin,
   };
 
   return (
@@ -142,6 +146,9 @@ export function GestionApp({ locale }: { locale: Locale }) {
         <div className="gs-menu__pied">
           <strong>{agent.nom}</strong>
           <span>{POSTES[agent.poste]}</span>
+          <button className={`gs-menu__sortie${courante === 'compte' ? ' gs-menu__sortie--actif' : ''}`} onClick={() => aller('compte')}>
+            Mon compte
+          </button>
           <button className="gs-menu__sortie" onClick={() => deconnecter()}>
             Se déconnecter
           </button>
@@ -165,6 +172,7 @@ export function GestionApp({ locale }: { locale: Locale }) {
         {courante === 'equipe' ? <VueEquipe ctx={ctx} /> : null}
         {courante === 'equipeSite' ? <VueEquipeSite ctx={ctx} /> : null}
         {courante === 'reglages' ? <VueReglages ctx={ctx} /> : null}
+        {courante === 'compte' ? <VueCompte ctx={ctx} /> : null}
       </main>
     </div>
   );

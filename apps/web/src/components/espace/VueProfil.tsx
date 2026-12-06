@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { FormulaireMotDePasse } from '@/components/auth/FormulaireMotDePasse';
+import { textesMenage } from '@/components/auth/textes';
 import { appeler, garderJeton, type Formule, type Menage } from '@/lib/espace-api';
 import { formaterPrix } from '@/lib/format';
 import { estSessionExpiree, texteErreur, type Contexte } from './contexte';
@@ -134,6 +136,23 @@ export function VueProfil({ ctx, onSortie }: { ctx: Contexte; onSortie: () => vo
           {occupe ? t.profil.envoi : t.profil.enregistrer}
         </button>
       </form>
+
+      <section className="app-carte">
+        <h2 className="app-titre">{textesMenage(ctx.locale).compte.titre}</h2>
+        <FormulaireMotDePasse
+          textes={textesMenage(ctx.locale)}
+          defini={menage.motDePasseDefini ?? false}
+          texteErreur={(e) => texteErreur(e, t)}
+          envoyer={async (corps) => {
+            try {
+              await appeler('/auth/mot-de-passe', { methode: 'PUT', corps });
+            } catch (e) {
+              if (estSessionExpiree(e)) ctx.expirer();
+              throw e;
+            }
+          }}
+        />
+      </section>
 
       <section className="app-carte">
         <h2 className="app-titre">{t.profil.aide}</h2>

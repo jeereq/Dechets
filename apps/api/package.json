@@ -14,6 +14,7 @@
     "prisma:seed": "tsx prisma/seed.ts",
     "prisma:studio": "prisma studio",
     "test:e2e:terrain": "tsx test/terrain.e2e.ts",
+    "test:e2e:auth": "tsx test/auth.e2e.ts",
     "prisma:deploy": "prisma migrate deploy",
     "start:sans-migration": "node dist/server.js"
   },

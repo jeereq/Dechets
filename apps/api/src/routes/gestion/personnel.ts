@@ -6,7 +6,11 @@ import { ErreurMetier, lire } from '../../lib/erreurs.js';
 import { telephoneSchema } from '../../lib/telephone.js';
 import { prisma } from '../../prisma.js';
 
-const POSTES = ['SUPERVISEUR', 'CHAUFFEUR', 'EBOUEUR', 'RECOUVREMENT'] as const;
+const POSTES = ['ADMIN', 'SUPERVISEUR', 'CHAUFFEUR', 'EBOUEUR', 'RECOUVREMENT'] as const;
+
+/** Les comptes de direction ne sont geres que par un administrateur. */
+const DIRECTION = new Set<string>(['ADMIN', 'SUPERVISEUR']);
+
 
 export async function personnelGestion(app: FastifyInstance) {
   const chef = { preHandler: exigerPoste('SUPERVISEUR') };
@@ -38,6 +42,9 @@ export async function personnelGestion(app: FastifyInstance) {
       }),
       request.body,
     );
+    if (DIRECTION.has(corps.poste) && agentDe(request).poste !== 'ADMIN') {
+      throw new ErreurMetier(403, "Seul un administrateur peut creer un compte de direction (administrateur ou superviseur).");
+    }
     try {
       const g = await prisma.personnel.create({ data: { ...corps, equipeId: corps.equipeId ?? null } });
       return reply.status(201).send({ data: { id: g.id } });
@@ -65,9 +72,27 @@ export async function personnelGestion(app: FastifyInstance) {
       request.body,
     );
 
-    // On ne peut pas se couper soi-meme l'acces : il faut toujours un superviseur.
-    if (id === moi.id && (corps.actif === false || (corps.poste && corps.poste !== 'SUPERVISEUR'))) {
-      throw new ErreurMetier(409, 'Vous ne pouvez pas retirer votre propre acces.');
+    // On ne peut pas se couper soi-meme l'acces ni changer son propre poste.
+    if (id === moi.id && (corps.actif === false || (corps.poste && corps.poste !== moi.poste))) {
+      throw new ErreurMetier(409, 'Vous ne pouvez pas modifier votre propre acces.');
+    }
+
+    // Un superviseur gere le personnel de terrain ; la direction releve d'un administrateur.
+    if (moi.poste !== 'ADMIN') {
+      const cible = await prisma.personnel.findUnique({ where: { id }, select: { poste: true } });
+      if (cible && DIRECTION.has(cible.poste)) {
+        throw new ErreurMetier(403, 'Seul un administrateur peut modifier un compte de direction.');
+      }
+      if (corps.poste && DIRECTION.has(corps.poste)) {
+        throw new ErreurMetier(403, 'Seul un administrateur peut donner un poste de direction.');
+      }
+    } else if (corps.poste !== undefined || corps.actif === false) {
+      // Il doit toujours rester un administrateur actif.
+      const cible = await prisma.personnel.findUnique({ where: { id }, select: { poste: true, actif: true } });
+      const retire = cible?.poste === 'ADMIN' && cible.actif && (corps.actif === false || (corps.poste && corps.poste !== 'ADMIN'));
+      if (retire && (await prisma.personnel.count({ where: { poste: 'ADMIN', actif: true, id: { not: id } } })) === 0) {
+        throw new ErreurMetier(409, "Il doit rester au moins un administrateur actif.");
+      }
     }
     try {
       await prisma.personnel.update({ where: { id }, data: corps });
