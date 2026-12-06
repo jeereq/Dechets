@@ -74,6 +74,46 @@ export interface DeviseGestion {
   active: boolean;
 }
 
+export interface VehiculeGestion {
+  id: string;
+  nom: string;
+  plaque: string | null;
+  type: 'CAMION' | 'TRICYCLE';
+  capaciteSacs: number | null;
+  statut: 'DISPONIBLE' | 'EN_PANNE' | 'EN_ENTRETIEN' | 'HORS_SERVICE';
+  note: string | null;
+  assuranceLe: string | null;
+  controleLe: string | null;
+  equipeAujourdhui: string | null;
+  nbAffectations: number;
+}
+
+export type RoleAffectation = 'SUPERVISEUR' | 'CHAUFFEUR' | 'EBOUEUR';
+
+export interface PlanningEquipe {
+  id: string;
+  nom: string;
+  vehiculeHabituel: 'CAMION' | 'TRICYCLE';
+  travaille: boolean;
+  membresHabituels: Array<{ id: string; nom: string; poste: string }>;
+  affectation: null | {
+    id: string;
+    vehicule: { id: string; nom: string; type: string; statut: string } | null;
+    membres: Array<{ id: string; nom: string; role: RoleAffectation; prevenu: boolean }>;
+    publieLe: string | null;
+    aPrevenir: number;
+    alertes: string[];
+  };
+}
+
+export interface Planning {
+  date: string;
+  passe: boolean;
+  equipes: PlanningEquipe[];
+  vehicules: Array<{ id: string; nom: string; type: string; statut: string; equipeId: string | null }>;
+  personnel: Array<{ id: string; nom: string; poste: string; equipeHabituelle: string | null; equipeId: string | null }>;
+}
+
 export interface Tableau {
   menagesActifs: number;
   demandesARecevoir: number;
@@ -86,6 +126,8 @@ export interface Tableau {
   contactsATraiter: number;
   comptesAValider: number;
   creditTotal: number;
+  vehiculesEnPanne: number;
+  equipesIncompletes: number;
   /** Devise par défaut : les montants ci-dessus sont en francs, à convertir avec son taux. */
   devise: { code: string; symbole: string; taux: number; decimales: number };
   serie: Array<{ date: string; montant: number }>;

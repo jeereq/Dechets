@@ -6,6 +6,8 @@ import { demandesGestion } from './demandes.js';
 import { menagesGestion } from './menages.js';
 import { mediasGestion } from './medias.js';
 import { paiementsGestion } from './paiements.js';
+import { parcGestion } from './parc.js';
+import { planningGestion } from './planning.js';
 import { personnelGestion } from './personnel.js';
 import { equipeSiteGestion } from './equipe-site.js';
 import { realisationsGestion } from './realisations.js';
@@ -52,4 +54,6 @@ export async function gestionRoutes(app: FastifyInstance) {
   await app.register(mediasGestion);
   await app.register(reglagesGestion);
   await app.register(devisesGestion);
+  await app.register(parcGestion);
+  await app.register(planningGestion);
 }

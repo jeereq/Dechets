@@ -6,6 +6,8 @@ export async function tableauGestion(app: FastifyInstance) {
   /** Les chiffres du jour : ce qui demande une action d'abord. */
   app.get('/tableau', async (_request, reply) => {
     const maintenant = new Date();
+    const aujourdhuiMinuit = new Date(`${new Date(Date.now() + 3600 * 1000).toISOString().slice(0, 10)}T00:00:00.000Z`);
+    const jourSemaine = aujourdhuiMinuit.getUTCDay() === 0 ? 7 : aujourdhuiMinuit.getUTCDay();
     const debutMois = new Date(Date.UTC(maintenant.getUTCFullYear(), maintenant.getUTCMonth(), 1));
     const il7Jours = new Date(maintenant.getTime() - 6 * 24 * 3600 * 1000);
     il7Jours.setUTCHours(0, 0, 0, 0);
@@ -25,6 +27,9 @@ export async function tableauGestion(app: FastifyInstance) {
       recents,
       dernieresDemandes,
       devise,
+      vehiculesEnPanne,
+      planifiees,
+      equipesDuJour,
     ] = await Promise.all([
       prisma.menage.count({ where: { statut: 'ACTIF' } }),
       prisma.demandeCollecte.count({ where: { statut: 'RECUE' } }),
@@ -48,7 +53,21 @@ export async function tableauGestion(app: FastifyInstance) {
         include: { menage: { select: { nom: true, code: true, avenue: true, commune: { select: { nom: true } } } } },
       }),
       deviseParDefaut(),
+      prisma.vehiculeParc.count({ where: { statut: { in: ['EN_PANNE', 'EN_ENTRETIEN'] } } }),
+      prisma.affectation.findMany({
+        where: { date: aujourdhuiMinuit },
+        select: { equipeId: true, vehiculeId: true, membres: { select: { role: true } } },
+      }),
+      prisma.equipe.findMany({ where: { jours: { has: jourSemaine } }, select: { id: true } }),
     ]);
+
+    // Les equipes qui travaillent aujourd'hui sans planning complet (vehicule, chauffeur, au moins un eboueur).
+    const complete = new Set(
+      planifiees
+        .filter((a) => a.vehiculeId && a.membres.some((m) => m.role === 'CHAUFFEUR') && a.membres.some((m) => m.role === 'EBOUEUR'))
+        .map((a) => a.equipeId),
+    );
+    const equipesIncompletes = equipesDuJour.filter((e) => !complete.has(e.id)).length;
 
     // Encaissements des sept derniers jours, un total par jour.
     const parJour = new Map<string, number>();
@@ -74,6 +93,8 @@ export async function tableauGestion(app: FastifyInstance) {
         contactsATraiter,
         comptesAValider,
         creditTotal: creditTotal._sum.credit ?? 0,
+        vehiculesEnPanne,
+        equipesIncompletes,
         // Les montants ci-dessus sont en francs ; le tableau de bord les convertit avec ce taux.
         devise: { code: devise.code, symbole: devise.symbole, taux: devise.taux, decimales: devise.decimales },
         serie: [...parJour.entries()].map(([date, montant]) => ({ date, montant })),

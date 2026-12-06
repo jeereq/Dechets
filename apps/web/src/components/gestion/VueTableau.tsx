@@ -34,6 +34,8 @@ export function VueTableau({ ctx }: { ctx: ContexteGestion }) {
     { valeur: d.comptesAValider, libelle: 'comptes à valider', page: 'abonnes', icone: 'abonnes', chef: true, filtre: 'A_VALIDER' },
     { valeur: d.demandesARecevoir, libelle: 'demandes à planifier', page: 'demandes', icone: 'demandes', chef: true },
     { valeur: d.passagesAValider, libelle: 'passages à valider', page: 'tournees', icone: 'tournees', chef: true },
+    { valeur: d.equipesIncompletes, libelle: 'équipes à planifier aujourd’hui', page: 'planning', icone: 'planning', chef: true },
+    { valeur: d.vehiculesEnPanne, libelle: 'véhicules indisponibles', page: 'parc', icone: 'parc', chef: true },
     { valeur: d.paiementsARapprocher, libelle: 'virements à rapprocher', page: 'paiements', icone: 'paiements' },
     { valeur: d.contactsATraiter, libelle: 'messages du site à traiter', page: 'zones', icone: 'message', chef: true },
     { valeur: d.leadsEnAttente, libelle: 'personnes à prévenir', page: 'zones', icone: 'cloche', chef: true },

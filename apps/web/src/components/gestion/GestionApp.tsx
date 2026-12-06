@@ -22,6 +22,8 @@ import { VueCompte } from './VueCompte';
 import { VueEquipe } from './VueEquipe';
 import { VueEquipeSite } from './VueEquipeSite';
 import { VuePaiements } from './VuePaiements';
+import { VueParc } from './VueParc';
+import { VuePlanning } from './VuePlanning';
 import { VueRealisations } from './VueRealisations';
 import { VueReglages } from './VueReglages';
 import { VueTableau } from './VueTableau';
@@ -45,6 +47,7 @@ const GROUPES: Array<{ titre: string; entrees: Entree[] }> = [
       { page: 'abonnes', libelle: 'Abonnés', icone: 'abonnes' },
       { page: 'demandes', libelle: 'Demandes', icone: 'demandes', chef: true },
       { page: 'tournees', libelle: 'Tournées', icone: 'tournees', chef: true },
+      { page: 'planning', libelle: 'Planning du jour', icone: 'planning', chef: true },
       { page: 'paiements', libelle: 'Paiements', icone: 'paiements' },
     ],
   },
@@ -60,6 +63,7 @@ const GROUPES: Array<{ titre: string; entrees: Entree[] }> = [
     titre: 'Administration',
     entrees: [
       { page: 'equipe', libelle: 'Équipe terrain', icone: 'equipe', chef: true },
+      { page: 'parc', libelle: 'Parc de véhicules', icone: 'parc', chef: true },
       { page: 'reglages', libelle: 'Réglages', icone: 'reglages', chef: true, admin: true },
     ],
   },
@@ -191,6 +195,8 @@ export function GestionApp({ locale }: { locale: Locale }) {
         {courante === 'abonnes' ? <VueAbonnes ctx={ctx} /> : null}
         {courante === 'demandes' ? <VueDemandes ctx={ctx} /> : null}
         {courante === 'tournees' ? <VueTournees ctx={ctx} /> : null}
+        {courante === 'planning' ? <VuePlanning ctx={ctx} /> : null}
+        {courante === 'parc' ? <VueParc ctx={ctx} /> : null}
         {courante === 'paiements' ? <VuePaiements ctx={ctx} /> : null}
         {courante === 'zones' ? <VueZones ctx={ctx} /> : null}
         {courante === 'realisations' ? <VueRealisations ctx={ctx} /> : null}

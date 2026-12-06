@@ -1,6 +1,6 @@
 import type { AgentTerrain } from '@/lib/terrain-api';
 
-export type PageTerrain = 'tournee' | 'encaisser' | 'moi';
+export type PageTerrain = 'tournee' | 'journee' | 'encaisser' | 'moi';
 
 export interface ContexteTerrain {
   agent: AgentTerrain;

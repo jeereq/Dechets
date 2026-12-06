@@ -9,6 +9,21 @@ const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date invalide (AAAA-
 /** Aujourd'hui a Kinshasa (UTC+1, pas d'heure d'ete), au format AAAA-MM-JJ. */
 const aujourdhui = () => new Date(Date.now() + 3600 * 1000).toISOString().slice(0, 10);
 
+const minuit = (d: string) => new Date(`${d}T00:00:00.000Z`);
+const demain = () => new Date(Date.now() + 25 * 3600 * 1000).toISOString().slice(0, 10);
+
+/**
+ * L'equipe d'une personne pour un jour : celle de son affectation publiee, a defaut son equipe habituelle.
+ * Une personne envoyee en renfort dans une autre equipe voit donc la tournee de cette equipe.
+ */
+async function equipeDuJour(agent: { id: string; equipeId: string | null }, jour: string): Promise<string | null> {
+  const m = await prisma.affectationMembre.findFirst({
+    where: { date: minuit(jour), personnelId: agent.id, affectation: { publieLe: { not: null } } },
+    select: { affectation: { select: { equipeId: true } } },
+  });
+  return m?.affectation.equipeId ?? agent.equipeId;
+}
+
 const RESULTATS = ['COLLECTE', 'PERSONNE_SUR_PLACE', 'ACCES_IMPOSSIBLE', 'DECHETS_REFUSES', 'RIEN_A_PRENDRE'] as const;
 
 const corpsMarquage = z.object({
@@ -49,6 +64,48 @@ export async function terrainRoutes(app: FastifyInstance) {
     });
   });
 
+  // --- ma journee --------------------------------------------------------------
+
+  /** Aujourd'hui et demain : l'equipe, le vehicule et les collegues, des que le superviseur a publie le planning. */
+  app.get('/ma-journee', async (request, reply) => {
+    const agent = agentDe(request);
+    const jours = [
+      { date: aujourdhui(), etiquette: 'aujourdhui' as const },
+      { date: demain(), etiquette: 'demain' as const },
+    ];
+    const lignes = await Promise.all(
+      jours.map(async ({ date, etiquette }) => {
+        const m = await prisma.affectationMembre.findFirst({
+          where: { date: minuit(date), personnelId: agent.id, affectation: { publieLe: { not: null } } },
+          include: {
+            affectation: {
+              include: {
+                equipe: { select: { id: true, nom: true, commune: { select: { nom: true } } } },
+                vehicule: { select: { nom: true, type: true, plaque: true } },
+                membres: { include: { personnel: { select: { id: true, nom: true, telephone: true } } } },
+              },
+            },
+          },
+        });
+        if (!m) return { date, etiquette, affectation: null };
+        const a = m.affectation;
+        return {
+          date,
+          etiquette,
+          affectation: {
+            equipe: { id: a.equipe.id, nom: a.equipe.nom, commune: a.equipe.commune?.nom ?? null },
+            role: m.role,
+            vehicule: a.vehicule,
+            collegues: a.membres
+              .filter((x) => x.personnelId !== agent.id)
+              .map((x) => ({ id: x.personnel.id, nom: x.personnel.nom, telephone: x.personnel.telephone, role: x.role })),
+          },
+        };
+      }),
+    );
+    return reply.send({ data: { jours: lignes } });
+  });
+
   // --- tournee -----------------------------------------------------------------
 
   /**
@@ -64,14 +121,15 @@ export async function terrainRoutes(app: FastifyInstance) {
     const jour = date ?? aujourdhui();
     const { debut, fin } = journee(jour);
     const estChef = estChefPoste(agent.poste);
+    const equipeAgent = estChef ? null : await equipeDuJour(agent, jour);
 
-    if (!estChef && !agent.equipeId) {
+    if (!estChef && !equipeAgent) {
       return reply.send({
         data: { date: jour, aujourdhui: aujourdhui(), equipe: null, equipes: [], passages: [], bilan: bilan([]) },
       });
     }
 
-    const filtreEquipe = estChef ? (equipeId ? { equipeId } : {}) : { equipeId: agent.equipeId as string };
+    const filtreEquipe = estChef ? (equipeId ? { equipeId } : {}) : { equipeId: equipeAgent as string };
 
     const [passages, demandes, equipes] = await Promise.all([
       prisma.passage.findMany({
@@ -117,7 +175,7 @@ export async function terrainRoutes(app: FastifyInstance) {
       data: {
         date: jour,
         aujourdhui: aujourdhui(),
-        equipe: estChef ? null : { id: agent.equipeId },
+        equipe: estChef ? null : { id: equipeAgent },
         equipes,
         passages: lignes,
         bilan: bilan(lignes),
@@ -141,7 +199,7 @@ export async function terrainRoutes(app: FastifyInstance) {
 
     const passage = await prisma.passage.findUnique({ where: { id }, select: { equipeId: true, date: true, statut: true } });
     if (!passage) throw new ErreurMetier(404, 'Passage introuvable.');
-    if (!estChefPoste(agent.poste) && passage.equipeId !== agent.equipeId) {
+    if (!estChefPoste(agent.poste) && passage.equipeId !== (await equipeDuJour(agent, passage.date.toISOString().slice(0, 10)))) {
       throw new ErreurMetier(403, "Ce passage n'est pas dans la tournee de votre equipe.");
     }
     if (passage.date.toISOString().slice(0, 10) > aujourdhui()) {

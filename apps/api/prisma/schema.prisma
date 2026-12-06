@@ -34,35 +34,35 @@ model Commune {
   equipes Equipe[]
   leads   Lead[]
 
-  creeLe     DateTime @default(now())
-  modifieLe  DateTime @updatedAt
+  creeLe    DateTime @default(now())
+  modifieLe DateTime @updatedAt
 
   @@index([statut])
 }
 
 /// Un visiteur hors zone qui laisse son numero pour etre prevenu.
 model Lead {
-  id         String   @id @default(cuid())
-  telephone  String
-  nom        String?
-  communeId  String
-  commune    Commune  @relation(fields: [communeId], references: [id])
-  prevenuLe  DateTime?
-  creeLe     DateTime @default(now())
+  id        String    @id @default(cuid())
+  telephone String
+  nom       String?
+  communeId String
+  commune   Commune   @relation(fields: [communeId], references: [id])
+  prevenuLe DateTime?
+  creeLe    DateTime  @default(now())
 
-  @@index([communeId])
   @@unique([telephone, communeId])
+  @@index([communeId])
 }
 
 /// Message envoye depuis le formulaire de contact du site.
 model MessageContact {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   nom       String
   telephone String
   email     String?
   message   String
   traiteLe  DateTime?
-  creeLe    DateTime @default(now())
+  creeLe    DateTime  @default(now())
 }
 
 // ---------------------------------------------------------------------------
@@ -88,27 +88,27 @@ enum StatutMenage {
 }
 
 model Menage {
-  id        String       @id @default(cuid())
-  code      String       @unique // MN-0001
-  nom       String
-  telephone String       @unique
-  communeId String
-  commune   Commune      @relation(fields: [communeId], references: [id])
-  avenue    String
-  parcelle  String
-  repere    String?
-  formule   Formule      @default(MENSUELLE)
-  langue    Langue       @default(FR)
-  alerteSms Boolean      @default(true)
-  alerteWa  Boolean      @default(true)
-  credit    Int          @default(0) // en francs congolais
-  statut    StatutMenage @default(ACTIF)
-  equipeId  String?
-  equipe    Equipe?      @relation(fields: [equipeId], references: [id])
+  id              String       @id @default(cuid())
+  code            String       @unique // MN-0001
+  nom             String
+  telephone       String       @unique
+  communeId       String
+  commune         Commune      @relation(fields: [communeId], references: [id])
+  avenue          String
+  parcelle        String
+  repere          String?
+  formule         Formule      @default(MENSUELLE)
+  langue          Langue       @default(FR)
+  alerteSms       Boolean      @default(true)
+  alerteWa        Boolean      @default(true)
+  credit          Int          @default(0) // en francs congolais
+  statut          StatutMenage @default(ACTIF)
+  equipeId        String?
+  equipe          Equipe?      @relation(fields: [equipeId], references: [id])
   /// Quand l'equipe a verifie l'adresse (vide pour les comptes anterieurs a la validation).
-  valideLe  DateTime?
+  valideLe        DateTime?
   /// Inscrit alors que sa commune n'etait pas desservie : a prevenir le jour de l'ouverture.
-  attendOuverture Boolean @default(false)
+  attendOuverture Boolean      @default(false)
 
   demandes      DemandeCollecte[]
   passages      Passage[]
@@ -149,10 +149,11 @@ model Equipe {
   communeId String?
   commune   Commune? @relation(fields: [communeId], references: [id])
 
-  membres  Personnel[]
-  menages  Menage[]
-  passages Passage[]
-  demandes DemandeCollecte[]
+  membres      Personnel[]
+  menages      Menage[]
+  passages     Passage[]
+  demandes     DemandeCollecte[]
+  affectations Affectation[]
 
   creeLe    DateTime @default(now())
   modifieLe DateTime @updatedAt
@@ -167,9 +168,10 @@ model Personnel {
   equipeId  String?
   equipe    Equipe? @relation(fields: [equipeId], references: [id])
 
-  passagesFaits   Passage[]  @relation("PassageAgent")
-  passagesValides Passage[]  @relation("PassageValidateur")
-  encaissements   Paiement[] @relation("PaiementAgent")
+  passagesFaits   Passage[]           @relation("PassageAgent")
+  passagesValides Passage[]           @relation("PassageValidateur")
+  affectations    AffectationMembre[]
+  encaissements   Paiement[]          @relation("PaiementAgent")
 
   creeLe    DateTime @default(now())
   modifieLe DateTime @updatedAt
@@ -235,6 +237,75 @@ model DemandeCollecte {
   @@index([menageId])
 }
 
+// ---------------------------------------------------------------------------
+// Parc de vehicules et affectations du jour
+// ---------------------------------------------------------------------------
+
+enum StatutVehicule {
+  DISPONIBLE
+  EN_PANNE
+  EN_ENTRETIEN
+  HORS_SERVICE
+}
+
+enum RoleAffectation {
+  SUPERVISEUR
+  CHAUFFEUR
+  EBOUEUR
+}
+
+/// Un vehicule reel de BENIME (le type camion / tricycle de l'equipe n'en est que l'habitude).
+model VehiculeParc {
+  id           String         @id @default(cuid())
+  nom          String         @unique // « Tricycle T-03 »
+  plaque       String?        @unique
+  type         Vehicule       @default(TRICYCLE)
+  capaciteSacs Int?
+  statut       StatutVehicule @default(DISPONIBLE)
+  note         String?
+  assuranceLe  DateTime?      @db.Date // fin de validite de l'assurance
+  controleLe   DateTime?      @db.Date // fin de validite du controle technique
+
+  affectations Affectation[]
+
+  creeLe    DateTime @default(now())
+  modifieLe DateTime @updatedAt
+}
+
+/// Pour un jour et une equipe : quel vehicule, et qui y est. Remplace l'equipe habituelle pour la journee.
+model Affectation {
+  id         String        @id @default(cuid())
+  date       DateTime      @db.Date
+  equipeId   String
+  equipe     Equipe        @relation(fields: [equipeId], references: [id])
+  vehiculeId String?
+  vehicule   VehiculeParc? @relation(fields: [vehiculeId], references: [id])
+  publieLe   DateTime? // quand les SMS sont partis ; l'application terrain ne montre que les affectations publiees
+
+  membres AffectationMembre[]
+
+  creeLe    DateTime @default(now())
+  modifieLe DateTime @updatedAt
+
+  @@unique([date, equipeId])
+  @@unique([date, vehiculeId]) // un vehicule ne part qu'une fois par jour
+  @@index([date])
+}
+
+model AffectationMembre {
+  id            String          @id @default(cuid())
+  affectationId String
+  affectation   Affectation     @relation(fields: [affectationId], references: [id], onDelete: Cascade)
+  personnelId   String
+  personnel     Personnel       @relation(fields: [personnelId], references: [id])
+  role          RoleAffectation
+  date          DateTime        @db.Date // copie de la date : une personne n'est que dans une equipe par jour
+  prevenuLe     DateTime?
+
+  @@unique([date, personnelId])
+  @@index([affectationId])
+}
+
 enum ResultatPassage {
   COLLECTE
   PERSONNE_SUR_PLACE
@@ -263,11 +334,11 @@ model Passage {
   photoAvant String?
   photoApres String?
 
-  agentId      String?
-  agent        Personnel? @relation("PassageAgent", fields: [agentId], references: [id])
-  valideParId  String?
-  validePar    Personnel? @relation("PassageValidateur", fields: [valideParId], references: [id])
-  valideLe     DateTime?
+  agentId     String?
+  agent       Personnel? @relation("PassageAgent", fields: [agentId], references: [id])
+  valideParId String?
+  validePar   Personnel? @relation("PassageValidateur", fields: [valideParId], references: [id])
+  valideLe    DateTime?
 
   creeLe    DateTime @default(now())
   modifieLe DateTime @updatedAt
@@ -334,12 +405,12 @@ model Paiement {
 // ---------------------------------------------------------------------------
 
 model Avis {
-  id         String   @id @default(cuid())
-  menageId   String
-  menage     Menage   @relation(fields: [menageId], references: [id])
-  note       Int // 1 a 5
+  id          String   @id @default(cuid())
+  menageId    String
+  menage      Menage   @relation(fields: [menageId], references: [id])
+  note        Int // 1 a 5
   commentaire String?
-  creeLe     DateTime @default(now())
+  creeLe      DateTime @default(now())
 
   @@index([menageId])
 }
@@ -413,15 +484,15 @@ model Reglage {
 
 /// Code a usage unique envoye par SMS. Seule l'empreinte est conservee.
 model CodeConnexion {
-  id          String    @id @default(cuid())
-  telephone   String
+  id         String    @id @default(cuid())
+  telephone  String
   /// CONNEXION ou REINITIALISATION : un code ne sert que pour ce pour quoi il a ete envoye.
-  objet       String    @default("CONNEXION")
-  empreinte   String
-  expireLe    DateTime
-  tentatives  Int       @default(0)
-  utiliseLe   DateTime?
-  creeLe      DateTime  @default(now())
+  objet      String    @default("CONNEXION")
+  empreinte  String
+  expireLe   DateTime
+  tentatives Int       @default(0)
+  utiliseLe  DateTime?
+  creeLe     DateTime  @default(now())
 
   @@index([telephone, creeLe])
 }

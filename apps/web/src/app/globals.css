@@ -4870,6 +4870,208 @@ figcaption {
   gap: 8px;
 }
 
+/* terrain : Ma journée */
+.tr-journee__tete {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.tr-journee__sous {
+  margin: 4px 0 8px;
+  font-size: 15px;
+  color: var(--gris);
+}
+
+.tr-journee__gens {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tr-journee__gens li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--ligne);
+  border-radius: var(--r);
+}
+
+.tr-journee__gens li > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.tr-journee__appel {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--vert-pale);
+  color: var(--vert-fonce);
+}
+
+/* planning du jour et parc de véhicules */
+.gp-jour {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.gp-jour__date {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.gp-jour__long {
+  min-width: 11em;
+  font-size: 20px;
+  font-weight: 800;
+  text-align: center;
+  color: var(--vert-fonce);
+}
+
+.gp-copie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.gp-grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.gp-equipe {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.gp-equipe--repos {
+  opacity: 0.8;
+}
+
+.gp-equipe__tete {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gp-equipe__tete h2 {
+  margin: 0 0 2px;
+  font-size: 20px;
+}
+
+.gp-equipe__tete p {
+  margin: 0;
+}
+
+.gp-alertes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 14px;
+  list-style: none;
+  border-radius: var(--r);
+  background: #fff4d6;
+  color: #7a4b00;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.gp-champs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.gp-jour .gs-champ,
+.gp-copie .gs-champ {
+  width: auto;
+}
+
+.gp-champs label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.gp-eboueurs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--ligne);
+  border-radius: var(--r);
+  min-width: 0;
+}
+
+.gp-eboueurs legend {
+  padding: 0 6px;
+  font-weight: 700;
+}
+
+.gp-puce {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--ligne);
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gp-puce input {
+  accent-color: var(--vert);
+}
+
+.gp-puce--active {
+  border-color: var(--vert);
+  background: var(--vert-pale);
+  color: var(--vert-fonce);
+}
+
+.gp-puce--prise {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.gp-echeance {
+  display: block;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.gp-echeance--ko {
+  color: var(--rouge, #b42318);
+}
+
+.gp-echeance--attente {
+  color: #9a5b00;
+}
+
 /* envoi d'images (Cloudinary) */
 .gs-image {
   display: flex;

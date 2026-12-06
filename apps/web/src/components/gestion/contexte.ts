@@ -6,6 +6,8 @@ export type PageGestion =
   | 'abonnes'
   | 'demandes'
   | 'tournees'
+  | 'planning'
+  | 'parc'
   | 'paiements'
   | 'equipe'
   | 'equipeSite'

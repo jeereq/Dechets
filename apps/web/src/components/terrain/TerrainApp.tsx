@@ -19,12 +19,13 @@ import { ConnexionPersonnel } from '../gestion/ConnexionPersonnel';
 import { IconeApp, type NomIconeApp } from '../espace/IconesApp';
 import type { ContexteTerrain, PageTerrain } from './contexte';
 import { VueEncaisser } from './VueEncaisser';
+import { VueJournee } from './VueJournee';
 import { VueMoi } from './VueMoi';
 import { VueTournee } from './VueTournee';
 
 type Etat = { nom: 'chargement' } | { nom: 'connexion'; message?: string } | { nom: 'connecte'; agent: AgentTerrain };
 
-const PAGES: PageTerrain[] = ['tournee', 'encaisser', 'moi'];
+const PAGES: PageTerrain[] = ['tournee', 'journee', 'encaisser', 'moi'];
 
 const pageDepuisHash = (): PageTerrain | null => {
   const h = window.location.hash.replace('#', '') as PageTerrain;
@@ -199,6 +200,7 @@ export function TerrainApp({ locale }: { locale: Locale }) {
   const agent = etat.agent;
   const onglets: Array<{ page: PageTerrain; libelle: string; icone: NomIconeApp }> = [
     ...(agent.peutCollecter ? [{ page: 'tournee' as const, libelle: 'Tournée', icone: 'passages' as const }] : []),
+    ...(agent.peutCollecter ? [{ page: 'journee' as const, libelle: 'Ma journée', icone: 'journee' as const }] : []),
     ...(agent.peutEncaisser ? [{ page: 'encaisser' as const, libelle: 'Encaisser', icone: 'credit' as const }] : []),
     { page: 'moi' as const, libelle: 'Moi', icone: 'profil' as const },
   ];
@@ -246,6 +248,7 @@ export function TerrainApp({ locale }: { locale: Locale }) {
           </p>
         ) : null}
         {courante === 'tournee' ? <VueTournee ctx={ctx} /> : null}
+        {courante === 'journee' ? <VueJournee ctx={ctx} /> : null}
         {courante === 'encaisser' ? <VueEncaisser ctx={ctx} /> : null}
         {courante === 'moi' ? <VueMoi ctx={ctx} locale={locale} /> : null}
       </main>

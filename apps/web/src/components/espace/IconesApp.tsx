@@ -14,6 +14,7 @@ const TRACES = {
   profil: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0',
   rechercher: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M21 21l-4.3-4.3',
   moins: 'M5 12h14',
+  journee: 'M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2M9 15.5l2 2 4-4',
 } as const;
 
 export type NomIconeApp = keyof typeof TRACES;
