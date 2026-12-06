@@ -87,8 +87,8 @@ export const dateHeureFr = (iso: string) =>
 
 /** Classe de couleur d'un état : ok (vert), attente (ambre), ko (rouge), neutre. */
 export function ton(statut: string): 'ok' | 'attente' | 'ko' | 'neutre' {
-  if (['RECU', 'VALIDE', 'TERMINEE', 'ACTIF', 'PLANIFIEE', 'OUVERTE', 'COLLECTE', 'ENVOYEE', 'DISPONIBLE'].includes(statut)) return 'ok';
-  if (['EN_ATTENTE', 'A_RAPPROCHER', 'RECUE', 'FAIT', 'A_FAIRE', 'DEMANDES_RECUES', 'SUSPENDU', 'A_VALIDER', 'EN_ENTRETIEN'].includes(statut)) return 'attente';
+  if (['RECU', 'VALIDE', 'TERMINEE', 'ACTIF', 'PLANIFIEE', 'OUVERTE', 'COLLECTE', 'ENVOYEE', 'DISPONIBLE', 'RESOLU'].includes(statut)) return 'ok';
+  if (['EN_ATTENTE', 'A_RAPPROCHER', 'RECUE', 'FAIT', 'A_FAIRE', 'DEMANDES_RECUES', 'SUSPENDU', 'A_VALIDER', 'EN_ENTRETIEN', 'OUVERT'].includes(statut)) return 'attente';
   if (['ECHEC', 'ANNULEE', 'REFUSE', 'RESILIE', 'ACCES_IMPOSSIBLE', 'DECHETS_REFUSES', 'EN_PANNE'].includes(statut)) return 'ko';
   return 'neutre';
 }
@@ -101,3 +101,14 @@ export const STATUT_VEHICULE: Record<string, string> = {
 };
 export const TYPE_VEHICULE: Record<string, string> = { CAMION: 'Camion', TRICYCLE: 'Tricycle' };
 export const ROLE_AFFECTATION: Record<string, string> = { SUPERVISEUR: 'Superviseur', CHAUFFEUR: 'Chauffeur', EBOUEUR: 'Éboueur' };
+
+export const TYPE_INCIDENT: Record<string, string> = { PANNE: 'Panne', ACCIDENT: 'Accident', EQUIPEMENT: 'Équipement', AUTRE: 'Autre' };
+export const NIVEAU_CARBURANT: Record<string, string> = { VIDE: 'Vide', QUART: '¼', MOITIE: '½', TROIS_QUARTS: '¾', PLEIN: 'Plein' };
+export const POINT_DE_CONTROLE: Record<string, string> = {
+  pneus: 'Pneus gonflés, sans coupure',
+  freins: 'Freins',
+  feux: 'Feux et klaxon',
+  carrosserie: 'Carrosserie, benne ou plateau',
+  proprete: 'Véhicule propre',
+};
+export const CATEGORIE_EQUIPEMENT: Record<string, string> = { EPI: 'Protection', OUTIL: 'Outil' };

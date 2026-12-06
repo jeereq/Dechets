@@ -80,6 +80,7 @@ export interface VehiculeGestion {
   plaque: string | null;
   type: 'CAMION' | 'TRICYCLE';
   capaciteSacs: number | null;
+  kilometrage: number | null;
   statut: 'DISPONIBLE' | 'EN_PANNE' | 'EN_ENTRETIEN' | 'HORS_SERVICE';
   note: string | null;
   assuranceLe: string | null;
@@ -103,6 +104,15 @@ export interface PlanningEquipe {
     publieLe: string | null;
     aPrevenir: number;
     alertes: string[];
+    sortie: null | {
+      departLe: string | null;
+      retourLe: string | null;
+      kmDepart: number | null;
+      kmRetour: number | null;
+      carburantDepart: string | null;
+      carburantRetour: string | null;
+      controlesRates: string[];
+    };
   };
 }
 
@@ -112,6 +122,35 @@ export interface Planning {
   equipes: PlanningEquipe[];
   vehicules: Array<{ id: string; nom: string; type: string; statut: string; equipeId: string | null }>;
   personnel: Array<{ id: string; nom: string; poste: string; equipeHabituelle: string | null; equipeId: string | null }>;
+}
+
+export interface IncidentGestion {
+  id: string;
+  type: 'PANNE' | 'ACCIDENT' | 'EQUIPEMENT' | 'AUTRE';
+  description: string;
+  statut: 'OUVERT' | 'RESOLU';
+  vehiculeBloque: boolean;
+  creeLe: string;
+  resoluLe: string | null;
+  noteResolution: string | null;
+  vehicule: { id: string; nom: string; statut: string } | null;
+  equipe: { nom: string } | null;
+  signalePar: { nom: string; poste: string };
+  resoluPar: { nom: string } | null;
+}
+
+export interface EquipementsGestion {
+  types: Array<{ id: string; nom: string; categorie: 'EPI' | 'OUTIL'; quantiteTotale: number; enDotation: number; disponible: number }>;
+  dotations: Array<{
+    id: string;
+    type: string;
+    categorie: 'EPI' | 'OUTIL';
+    personne: { id: string; nom: string; poste: string };
+    quantite: number;
+    remisLe: string;
+    confirmeLe: string | null;
+    note: string | null;
+  }>;
 }
 
 export interface Tableau {
@@ -127,6 +166,7 @@ export interface Tableau {
   comptesAValider: number;
   creditTotal: number;
   vehiculesEnPanne: number;
+  incidentsOuverts: number;
   equipesIncompletes: number;
   /** Devise par défaut : les montants ci-dessus sont en francs, à convertir avec son taux. */
   devise: { code: string; symbole: string; taux: number; decimales: number };

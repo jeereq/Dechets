@@ -1,29 +1,33 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
-import { g, type VehiculeGestion } from '@/lib/gestion-api';
+import { useEffect, useState, type FormEvent } from 'react';
+import { g, type IncidentGestion, type VehiculeGestion } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { dateFr, STATUT_VEHICULE, TYPE_VEHICULE } from './libelles';
-import { Chargement, Confirmer, EnTete, Etat, Vide } from './Petits';
+import { Chargement, Confirmer, EnTete, Etat, Onglets, Vide } from './Petits';
+import { OngletEquipements } from './VueEquipements';
+import { OngletIncidents } from './VueIncidents';
 
 type Saisie = {
   nom: string;
   plaque: string;
   type: 'CAMION' | 'TRICYCLE';
   capaciteSacs: string;
+  kilometrage: string;
   statut: VehiculeGestion['statut'];
   assuranceLe: string;
   controleLe: string;
   note: string;
 };
 
-const VIDE: Saisie = { nom: '', plaque: '', type: 'TRICYCLE', capaciteSacs: '', statut: 'DISPONIBLE', assuranceLe: '', controleLe: '', note: '' };
+const VIDE: Saisie = { nom: '', plaque: '', type: 'TRICYCLE', capaciteSacs: '', kilometrage: '', statut: 'DISPONIBLE', assuranceLe: '', controleLe: '', note: '' };
 
 const depuisVehicule = (v: VehiculeGestion): Saisie => ({
   nom: v.nom,
   plaque: v.plaque ?? '',
   type: v.type,
   capaciteSacs: v.capaciteSacs ? String(v.capaciteSacs) : '',
+  kilometrage: v.kilometrage !== null ? String(v.kilometrage) : '',
   statut: v.statut,
   assuranceLe: v.assuranceLe ?? '',
   controleLe: v.controleLe ?? '',
@@ -57,6 +61,7 @@ function Formulaire({ v, ctx, onFini }: { v: VehiculeGestion | null; ctx: Contex
       plaque: s.plaque || null,
       type: s.type,
       capaciteSacs: s.capaciteSacs ? Number(s.capaciteSacs) : null,
+      kilometrage: s.kilometrage ? Number(s.kilometrage) : null,
       statut: s.statut,
       assuranceLe: s.assuranceLe || null,
       controleLe: s.controleLe || null,
@@ -95,6 +100,10 @@ function Formulaire({ v, ctx, onFini }: { v: VehiculeGestion | null; ctx: Contex
           <input className="gs-champ" inputMode="numeric" value={s.capaciteSacs} onChange={(e) => maj('capaciteSacs', e.target.value.replace(/\D/g, ''))} maxLength={4} />
         </label>
         <label>
+          Kilométrage (compteur)
+          <input className="gs-champ" inputMode="numeric" value={s.kilometrage} onChange={(e) => maj('kilometrage', e.target.value.replace(/\D/g, ''))} maxLength={7} />
+        </label>
+        <label>
           État
           <select className="gs-champ" value={s.statut} onChange={(e) => maj('statut', e.target.value as Saisie['statut'])}>
             {Object.entries(STATUT_VEHICULE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
@@ -121,7 +130,7 @@ function Formulaire({ v, ctx, onFini }: { v: VehiculeGestion | null; ctx: Contex
   );
 }
 
-export function VueParc({ ctx }: { ctx: ContexteGestion }) {
+function OngletVehicules({ ctx }: { ctx: ContexteGestion }) {
   const { donnees, erreur, recharger } = useCharge<VehiculeGestion[]>('/vehicules', ctx);
   const { occupe, agir } = useAction(ctx);
   const [edition, setEdition] = useState<VehiculeGestion | 'nouveau' | null>(null);
@@ -132,15 +141,11 @@ export function VueParc({ ctx }: { ctx: ContexteGestion }) {
 
   return (
     <>
-      <EnTete
-        titre="Parc de véhicules"
-        aide="Les camions et tricycles de BENIME. Le planning du jour ne propose que les véhicules disponibles ; mettez un véhicule « en panne » dès qu’il ne peut plus partir."
-        actions={
-          <button className="gs-bouton gs-bouton--plein" onClick={() => setEdition('nouveau')}>
-            Ajouter un véhicule
-          </button>
-        }
-      />
+      <div className="gs-entete__actions gp-actions">
+        <button className="gs-bouton gs-bouton--plein" onClick={() => setEdition('nouveau')}>
+          Ajouter un véhicule
+        </button>
+      </div>
 
       {edition ? <Formulaire key={edition === 'nouveau' ? 'nouveau' : edition.id} v={edition === 'nouveau' ? null : edition} ctx={ctx} onFini={fermer} /> : null}
 
@@ -167,7 +172,7 @@ export function VueParc({ ctx }: { ctx: ContexteGestion }) {
                   <td>
                     <strong style={{ whiteSpace: 'nowrap' }}>{v.nom}</strong>
                     <span className="gs-discret">
-                      {[v.plaque, v.capaciteSacs ? `${v.capaciteSacs} sacs` : null].filter(Boolean).join(' · ') || '—'}
+                      {[v.plaque, v.capaciteSacs ? `${v.capaciteSacs} sacs` : null, v.kilometrage !== null ? `${v.kilometrage.toLocaleString('fr-FR')} km` : null].filter(Boolean).join(' · ') || '—'}
                     </span>
                     {v.note ? <span className="gs-discret">{v.note}</span> : null}
                   </td>
@@ -207,6 +212,38 @@ export function VueParc({ ctx }: { ctx: ContexteGestion }) {
           </table>
         </div>
       )}
+    </>
+  );
+}
+
+type OngletParc = 'vehicules' | 'incidents' | 'equipements';
+
+export function VueParc({ ctx }: { ctx: ContexteGestion }) {
+  const [onglet, setOnglet] = useState<OngletParc>((ctx.filtre?.valeur as OngletParc) ?? 'vehicules');
+  const { donnees: ouverts } = useCharge<IncidentGestion[]>('/incidents?statut=OUVERT', ctx);
+  useEffect(() => {
+    if (ctx.filtre && ['vehicules', 'incidents', 'equipements'].includes(ctx.filtre.valeur)) setOnglet(ctx.filtre.valeur as OngletParc);
+  }, [ctx.filtre]);
+
+  return (
+    <>
+      <EnTete
+        titre="Parc et équipements"
+        aide="Les camions et tricycles de BENIME, les problèmes signalés depuis le terrain, et les équipements remis à chaque personne. Le planning du jour ne propose que les véhicules disponibles."
+      />
+      <Onglets
+        etiquette="Parc"
+        actif={onglet}
+        onChange={setOnglet}
+        onglets={[
+          { id: 'vehicules', libelle: 'Véhicules' },
+          { id: 'incidents', libelle: 'Problèmes signalés', compte: ouverts?.length ?? 0 },
+          { id: 'equipements', libelle: 'Équipements' },
+        ]}
+      />
+      {onglet === 'vehicules' ? <OngletVehicules ctx={ctx} /> : null}
+      {onglet === 'incidents' ? <OngletIncidents ctx={ctx} /> : null}
+      {onglet === 'equipements' ? <OngletEquipements ctx={ctx} /> : null}
     </>
   );
 }

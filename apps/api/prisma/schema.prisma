@@ -154,6 +154,7 @@ model Equipe {
   passages     Passage[]
   demandes     DemandeCollecte[]
   affectations Affectation[]
+  incidents    Incident[]
 
   creeLe    DateTime @default(now())
   modifieLe DateTime @updatedAt
@@ -168,10 +169,15 @@ model Personnel {
   equipeId  String?
   equipe    Equipe? @relation(fields: [equipeId], references: [id])
 
-  passagesFaits   Passage[]           @relation("PassageAgent")
-  passagesValides Passage[]           @relation("PassageValidateur")
-  affectations    AffectationMembre[]
-  encaissements   Paiement[]          @relation("PaiementAgent")
+  passagesFaits     Passage[]           @relation("PassageAgent")
+  passagesValides   Passage[]           @relation("PassageValidateur")
+  affectations      AffectationMembre[]
+  sortiesDepart     Sortie[]            @relation("SortieDepart")
+  sortiesRetour     Sortie[]            @relation("SortieRetour")
+  incidentsSignales Incident[]          @relation("IncidentSignale")
+  incidentsResolus  Incident[]          @relation("IncidentResolu")
+  dotations         Dotation[]
+  encaissements     Paiement[]          @relation("PaiementAgent")
 
   creeLe    DateTime @default(now())
   modifieLe DateTime @updatedAt
@@ -266,7 +272,9 @@ model VehiculeParc {
   assuranceLe  DateTime?      @db.Date // fin de validite de l'assurance
   controleLe   DateTime?      @db.Date // fin de validite du controle technique
 
+  kilometrage  Int? // dernier releve du compteur
   affectations Affectation[]
+  incidents    Incident[]
 
   creeLe    DateTime @default(now())
   modifieLe DateTime @updatedAt
@@ -283,6 +291,7 @@ model Affectation {
   publieLe   DateTime? // quand les SMS sont partis ; l'application terrain ne montre que les affectations publiees
 
   membres AffectationMembre[]
+  sortie  Sortie?
 
   creeLe    DateTime @default(now())
   modifieLe DateTime @updatedAt
@@ -304,6 +313,116 @@ model AffectationMembre {
 
   @@unique([date, personnelId])
   @@index([affectationId])
+}
+
+enum NiveauCarburant {
+  VIDE
+  QUART
+  MOITIE
+  TROIS_QUARTS
+  PLEIN
+}
+
+/// Le depart et le retour du vehicule d'une equipe pour un jour : releves du compteur, carburant, verifications.
+model Sortie {
+  id            String      @id @default(cuid())
+  affectationId String      @unique
+  affectation   Affectation @relation(fields: [affectationId], references: [id], onDelete: Cascade)
+
+  kmDepart        Int?
+  carburantDepart NiveauCarburant?
+  checklist       Json? // { pneus: true, freins: false, ... }
+  departLe        DateTime?
+  departParId     String?
+  departPar       Personnel?       @relation("SortieDepart", fields: [departParId], references: [id])
+
+  kmRetour        Int?
+  carburantRetour NiveauCarburant?
+  litresAjoutes   Float?
+  retourLe        DateTime?
+  retourParId     String?
+  retourPar       Personnel?       @relation("SortieRetour", fields: [retourParId], references: [id])
+
+  remarque  String?
+  creeLe    DateTime @default(now())
+  modifieLe DateTime @updatedAt
+}
+
+enum TypeIncident {
+  PANNE
+  ACCIDENT
+  EQUIPEMENT
+  AUTRE
+}
+
+enum StatutIncident {
+  OUVERT
+  RESOLU
+}
+
+/// Un probleme signale depuis le terrain (panne, accident, equipement abime ou manquant).
+model Incident {
+  id             String         @id @default(cuid())
+  type           TypeIncident
+  description    String
+  vehiculeId     String?
+  vehicule       VehiculeParc?  @relation(fields: [vehiculeId], references: [id])
+  equipeId       String?
+  equipe         Equipe?        @relation(fields: [equipeId], references: [id])
+  signaleParId   String
+  signalePar     Personnel      @relation("IncidentSignale", fields: [signaleParId], references: [id])
+  /// Le vehicule a ete mis « en panne » par ce signalement.
+  vehiculeBloque Boolean        @default(false)
+  statut         StatutIncident @default(OUVERT)
+  creeLe         DateTime       @default(now())
+
+  resoluLe       DateTime?
+  resoluParId    String?
+  resoluPar      Personnel? @relation("IncidentResolu", fields: [resoluParId], references: [id])
+  noteResolution String?
+
+  @@index([statut])
+  @@index([vehiculeId])
+}
+
+enum CategorieEquipement {
+  EPI // gilet, gants, bottes, masque
+  OUTIL // pelle, balai, bac
+}
+
+/// Une sorte d'equipement (« Gilet ») et combien BENIME en possede.
+model TypeEquipement {
+  id             String              @id @default(cuid())
+  nom            String              @unique
+  categorie      CategorieEquipement @default(EPI)
+  quantiteTotale Int                 @default(0)
+  dotations      Dotation[]
+  creeLe         DateTime            @default(now())
+  modifieLe      DateTime            @updatedAt
+}
+
+enum IssueDotation {
+  RENDU
+  PERDU
+  ABIME
+}
+
+/// Equipement remis a une personne. Ouverte tant que `renduLe` est vide.
+model Dotation {
+  id          String         @id @default(cuid())
+  typeId      String
+  type        TypeEquipement @relation(fields: [typeId], references: [id])
+  personnelId String
+  personnel   Personnel      @relation(fields: [personnelId], references: [id])
+  quantite    Int            @default(1)
+  remisLe     DateTime       @default(now())
+  confirmeLe  DateTime? // la personne a confirme l'avoir recu
+  renduLe     DateTime?
+  issue       IssueDotation?
+  note        String?
+
+  @@index([personnelId])
+  @@index([typeId])
 }
 
 enum ResultatPassage {

@@ -63,7 +63,7 @@ const GROUPES: Array<{ titre: string; entrees: Entree[] }> = [
     titre: 'Administration',
     entrees: [
       { page: 'equipe', libelle: 'Équipe terrain', icone: 'equipe', chef: true },
-      { page: 'parc', libelle: 'Parc de véhicules', icone: 'parc', chef: true },
+      { page: 'parc', libelle: 'Parc et équipements', icone: 'parc', chef: true },
       { page: 'reglages', libelle: 'Réglages', icone: 'reglages', chef: true, admin: true },
     ],
   },

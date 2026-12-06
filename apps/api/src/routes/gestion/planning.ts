@@ -60,7 +60,7 @@ export async function planningGestion(app: FastifyInstance) {
       }),
       prisma.affectation.findMany({
         where: { date: jour },
-        include: { membres: { include: { personnel: { select: { id: true, nom: true, actif: true } } } } },
+        include: { membres: { include: { personnel: { select: { id: true, nom: true, actif: true } } } }, sortie: true },
       }),
     ]);
 
@@ -101,6 +101,17 @@ export async function planningGestion(app: FastifyInstance) {
                   membres: a.membres.map((m) => ({ id: m.personnelId, nom: m.personnel.nom, role: m.role, prevenu: m.prevenuLe !== null })),
                   publieLe: a.publieLe,
                   aPrevenir: a.membres.filter((m) => m.prevenuLe === null).length,
+                  sortie: a.sortie
+                    ? {
+                        departLe: a.sortie.departLe,
+                        retourLe: a.sortie.retourLe,
+                        kmDepart: a.sortie.kmDepart,
+                        kmRetour: a.sortie.kmRetour,
+                        carburantDepart: a.sortie.carburantDepart,
+                        carburantRetour: a.sortie.carburantRetour,
+                        controlesRates: Object.entries((a.sortie.checklist ?? {}) as Record<string, boolean>).filter(([, ok]) => !ok).map(([k]) => k),
+                      }
+                    : null,
                   alertes,
                 }
               : null,

@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { agentDe, estChef as estChefPoste, exigerPoste, journee } from '../lib/acces.js';
 import { ErreurMetier, lire } from '../lib/erreurs.js';
+import { affectationPubliee, POINTS_DE_CONTROLE, prevenirChefs } from '../lib/journee.js';
 import { prisma } from '../prisma.js';
 
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date invalide (AAAA-MM-JJ)');
@@ -75,27 +76,31 @@ export async function terrainRoutes(app: FastifyInstance) {
     ];
     const lignes = await Promise.all(
       jours.map(async ({ date, etiquette }) => {
-        const m = await prisma.affectationMembre.findFirst({
-          where: { date: minuit(date), personnelId: agent.id, affectation: { publieLe: { not: null } } },
-          include: {
-            affectation: {
-              include: {
-                equipe: { select: { id: true, nom: true, commune: { select: { nom: true } } } },
-                vehicule: { select: { nom: true, type: true, plaque: true } },
-                membres: { include: { personnel: { select: { id: true, nom: true, telephone: true } } } },
-              },
-            },
-          },
-        });
+        const m = await affectationPubliee(agent.id, date);
         if (!m) return { date, etiquette, affectation: null };
         const a = m.affectation;
+        const sortie = a.sortie;
         return {
           date,
           etiquette,
           affectation: {
             equipe: { id: a.equipe.id, nom: a.equipe.nom, commune: a.equipe.commune?.nom ?? null },
             role: m.role,
-            vehicule: a.vehicule,
+            vehicule: a.vehicule
+              ? { nom: a.vehicule.nom, type: a.vehicule.type, plaque: a.vehicule.plaque, kilometrage: a.vehicule.kilometrage }
+              : null,
+            // Le chauffeur (et le superviseur d'equipe) pointent le depart et le retour du vehicule, le jour meme.
+            peutPointer: etiquette === 'aujourdhui' && a.vehicule !== null && (m.role === 'CHAUFFEUR' || m.role === 'SUPERVISEUR'),
+            sortie: sortie
+              ? {
+                  departLe: sortie.departLe,
+                  retourLe: sortie.retourLe,
+                  kmDepart: sortie.kmDepart,
+                  kmRetour: sortie.kmRetour,
+                  carburantDepart: sortie.carburantDepart,
+                  carburantRetour: sortie.carburantRetour,
+                }
+              : null,
             collegues: a.membres
               .filter((x) => x.personnelId !== agent.id)
               .map((x) => ({ id: x.personnel.id, nom: x.personnel.nom, telephone: x.personnel.telephone, role: x.role })),
@@ -103,7 +108,158 @@ export async function terrainRoutes(app: FastifyInstance) {
         };
       }),
     );
-    return reply.send({ data: { jours: lignes } });
+    return reply.send({ data: { jours: lignes, controles: POINTS_DE_CONTROLE } });
+  });
+
+  const NIVEAUX = ['VIDE', 'QUART', 'MOITIE', 'TROIS_QUARTS', 'PLEIN'] as const;
+  const MAX_KM = 2_000_000;
+
+  /** Le vehicule d'aujourd'hui de cet agent, s'il est chauffeur ou superviseur de l'equipe. */
+  async function sortieDuJour(agentId: string) {
+    const m = await affectationPubliee(agentId, aujourdhui());
+    if (!m || !m.affectation.vehicule || (m.role !== 'CHAUFFEUR' && m.role !== 'SUPERVISEUR')) {
+      throw new ErreurMetier(403, "Vous n'avez pas de vehicule a pointer aujourd'hui.");
+    }
+    return m.affectation as typeof m.affectation & { vehicule: NonNullable<typeof m.affectation.vehicule> };
+  }
+
+  /** Depart : compteur, carburant, controles. Rejouer l'envoi (mauvais reseau) ne change rien. */
+  app.post('/sortie/depart', async (request, reply) => {
+    const agent = agentDe(request);
+    const corps = lire(
+      z.object({
+        kmDepart: z.number().int().min(0).max(MAX_KM),
+        carburant: z.enum(NIVEAUX),
+        controles: z.record(z.string(), z.boolean()),
+        remarque: z.string().trim().max(300).optional(),
+      }),
+      request.body,
+    );
+    for (const k of Object.keys(corps.controles)) {
+      if (!(POINTS_DE_CONTROLE as readonly string[]).includes(k)) throw new ErreurMetier(400, `Point de contrôle inconnu : ${k}`);
+    }
+    const a = await sortieDuJour(agent.id);
+    if (a.sortie?.departLe) return reply.send({ data: { departLe: a.sortie.departLe } });
+    const dernier = a.vehicule.kilometrage;
+    if (dernier !== null && corps.kmDepart < dernier) {
+      throw new ErreurMetier(400, `Le compteur indique moins que le dernier relevé (${dernier} km). Vérifiez le chiffre.`);
+    }
+    const departLe = new Date();
+    const donnees = {
+      kmDepart: corps.kmDepart,
+      carburantDepart: corps.carburant,
+      checklist: corps.controles,
+      departLe,
+      departParId: agent.id,
+      remarque: corps.remarque || null,
+    };
+    await prisma.sortie.upsert({ where: { affectationId: a.id }, update: donnees, create: { affectationId: a.id, ...donnees } });
+    return reply.send({ data: { departLe } });
+  });
+
+  /** Retour : compteur (qui met a jour le vehicule), carburant, litres ajoutes. */
+  app.post('/sortie/retour', async (request, reply) => {
+    const agent = agentDe(request);
+    const corps = lire(
+      z.object({
+        kmRetour: z.number().int().min(0).max(MAX_KM),
+        carburant: z.enum(NIVEAUX),
+        litresAjoutes: z.number().min(0).max(1000).optional(),
+        remarque: z.string().trim().max(300).optional(),
+      }),
+      request.body,
+    );
+    const a = await sortieDuJour(agent.id);
+    if (!a.sortie?.departLe) throw new ErreurMetier(409, "Enregistrez d'abord le départ.");
+    if (a.sortie.retourLe) return reply.send({ data: { retourLe: a.sortie.retourLe } });
+    if (a.sortie.kmDepart !== null && corps.kmRetour < a.sortie.kmDepart) {
+      throw new ErreurMetier(400, `Le compteur de retour (${corps.kmRetour}) est plus bas que celui du départ (${a.sortie.kmDepart}).`);
+    }
+    const retourLe = new Date();
+    await prisma.$transaction([
+      prisma.sortie.update({
+        where: { affectationId: a.id },
+        data: {
+          kmRetour: corps.kmRetour,
+          carburantRetour: corps.carburant,
+          litresAjoutes: corps.litresAjoutes ?? null,
+          retourLe,
+          retourParId: agent.id,
+          remarque: [a.sortie.remarque, corps.remarque].filter(Boolean).join(' | ') || null,
+        },
+      }),
+      prisma.vehiculeParc.update({ where: { id: a.vehicule.id }, data: { kilometrage: corps.kmRetour } }),
+    ]);
+    return reply.send({ data: { retourLe } });
+  });
+
+  // --- incidents ---------------------------------------------------------------
+
+  /**
+   * Signale un probleme. Le vehicule et l'equipe du jour sont rattaches automatiquement ; une panne
+   * qui empeche de rouler met le vehicule « en panne » (il disparait du planning) et previent les superviseurs.
+   */
+  app.post('/incidents', async (request, reply) => {
+    const agent = agentDe(request);
+    const corps = lire(
+      z.object({
+        type: z.enum(['PANNE', 'ACCIDENT', 'EQUIPEMENT', 'AUTRE']),
+        description: z.string().trim().min(3, 'Décrivez le problème en quelques mots.').max(500),
+        vehiculeBloque: z.boolean().default(false),
+      }),
+      request.body,
+    );
+    const m = await affectationPubliee(agent.id, aujourdhui());
+    const vehicule = m?.affectation.vehicule ?? null;
+    const bloque = corps.vehiculeBloque && vehicule !== null && (corps.type === 'PANNE' || corps.type === 'ACCIDENT');
+
+    const incident = await prisma.$transaction(async (tx) => {
+      if (bloque && vehicule) {
+        await tx.vehiculeParc.updateMany({ where: { id: vehicule.id, statut: 'DISPONIBLE' }, data: { statut: 'EN_PANNE' } });
+      }
+      return tx.incident.create({
+        data: {
+          type: corps.type,
+          description: corps.description,
+          vehiculeId: vehicule?.id ?? null,
+          equipeId: m?.affectation.equipe.id ?? null,
+          signaleParId: agent.id,
+          vehiculeBloque: bloque,
+        },
+      });
+    });
+
+    const quoi = { PANNE: 'Panne', ACCIDENT: 'Accident', EQUIPEMENT: 'Probleme d equipement', AUTRE: 'Probleme' }[corps.type];
+    void prevenirChefs(`BENIME : ${quoi}${vehicule ? ` sur ${vehicule.nom}` : ''} signale par ${agent.nom}. ${corps.description.slice(0, 80)}`);
+    return reply.status(201).send({ data: { id: incident.id, vehiculeBloque: bloque } });
+  });
+
+  // --- mes equipements ---------------------------------------------------------
+
+  app.get('/mes-equipements', async (request, reply) => {
+    const agent = agentDe(request);
+    const lignes = await prisma.dotation.findMany({
+      where: { personnelId: agent.id, renduLe: null },
+      orderBy: { remisLe: 'desc' },
+      include: { type: { select: { nom: true, categorie: true } } },
+    });
+    return reply.send({
+      data: lignes.map((d) => ({ id: d.id, nom: d.type.nom, categorie: d.type.categorie, quantite: d.quantite, remisLe: d.remisLe, confirmeLe: d.confirmeLe })),
+    });
+  });
+
+  /** « Je l'ai bien recu » : la personne confirme depuis son telephone. */
+  app.post<{ Params: { id: string } }>('/mes-equipements/:id/confirmer', async (request, reply) => {
+    const agent = agentDe(request);
+    const r = await prisma.dotation.updateMany({
+      where: { id: request.params.id, personnelId: agent.id, renduLe: null, confirmeLe: null },
+      data: { confirmeLe: new Date() },
+    });
+    if (r.count === 0) {
+      const existe = await prisma.dotation.findFirst({ where: { id: request.params.id, personnelId: agent.id } });
+      if (!existe) throw new ErreurMetier(404, 'Équipement introuvable.');
+    }
+    return reply.send({ data: { id: request.params.id } });
   });
 
   // --- tournee -----------------------------------------------------------------

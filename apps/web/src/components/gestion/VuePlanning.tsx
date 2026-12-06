@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { g, type Planning, type PlanningEquipe } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { IconeGestion } from './IconesGestion';
-import { dateFr, STATUT_VEHICULE, TYPE_VEHICULE } from './libelles';
+import { dateFr, NIVEAU_CARBURANT, POINT_DE_CONTROLE, STATUT_VEHICULE, TYPE_VEHICULE } from './libelles';
 import { Chargement, EnTete } from './Petits';
 
 const aujourdhui = () => new Date(Date.now() + 3600 * 1000).toISOString().slice(0, 10);
@@ -101,6 +101,22 @@ function CarteEquipe({
         <ul className="gp-alertes">
           {a.alertes.map((t) => <li key={t}>{t}</li>)}
         </ul>
+      ) : null}
+
+      {a?.sortie?.departLe ? (
+        <p className="gp-sortie">
+          <strong>{a.sortie.retourLe ? 'Rentré' : 'Parti'}</strong>
+          {' · départ '}
+          {new Date(a.sortie.departLe).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Kinshasa' })}
+          {a.sortie.kmDepart !== null ? `, ${a.sortie.kmDepart.toLocaleString('fr-FR')} km` : ''}
+          {a.sortie.carburantDepart ? `, carburant ${NIVEAU_CARBURANT[a.sortie.carburantDepart]}` : ''}
+          {a.sortie.retourLe
+            ? ` · retour ${new Date(a.sortie.retourLe).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Kinshasa' })}${a.sortie.kmRetour !== null && a.sortie.kmDepart !== null ? `, ${(a.sortie.kmRetour - a.sortie.kmDepart).toLocaleString('fr-FR')} km parcourus` : ''}`
+            : ''}
+          {a.sortie.controlesRates.length ? (
+            <span className="gp-sortie__rate"> · À revoir : {a.sortie.controlesRates.map((k) => POINT_DE_CONTROLE[k] ?? k).join(', ')}</span>
+          ) : null}
+        </p>
       ) : null}
 
       <div className="gp-champs">

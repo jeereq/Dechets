@@ -19,6 +19,7 @@
     "test:e2e:inscription": "tsx test/inscription.e2e.ts",
     "test:e2e:devises": "tsx test/devises.e2e.ts",
     "test:e2e:parc": "tsx test/parc.e2e.ts",
+    "test:e2e:exploitation": "tsx test/exploitation.e2e.ts",
     "prisma:deploy": "prisma migrate deploy",
     "start:sans-migration": "node dist/server.js"
   },

@@ -4870,6 +4870,154 @@ figcaption {
   gap: 8px;
 }
 
+/* parc : actions, problèmes signalés */
+.gp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.gp-incidents {
+  display: grid;
+  gap: 14px;
+}
+
+.gp-incident {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gp-incident__tete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gp-incident__texte {
+  margin: 0;
+  font-size: 17px;
+}
+
+.gp-incident__pied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.gp-incident__pied .gs-champ {
+  flex: 1 1 240px;
+}
+
+/* planning : sortie du véhicule */
+.gp-sortie {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--r);
+  background: var(--vert-pale);
+  color: var(--vert-fonce);
+  font-size: 14px;
+}
+
+.gp-sortie__rate {
+  color: #9a5b00;
+  font-weight: 700;
+}
+
+.tr-bouton {
+  width: 100%;
+  justify-content: center;
+}
+
+/* terrain : départ, retour, signalement */
+.tr-pointage {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 6px;
+  border-top: 1px solid var(--ligne);
+}
+
+.tr-champ {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.tr-saisie {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--ligne);
+  border-radius: var(--r);
+  background: var(--blanc);
+  font: inherit;
+  font-weight: 500;
+  font-size: 18px;
+}
+
+.tr-saisie:focus {
+  outline: 3px solid color-mix(in srgb, var(--vert) 35%, transparent);
+  border-color: var(--vert);
+}
+
+.tr-niveaux {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tr-niveau {
+  min-width: 56px;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1.5px solid var(--ligne);
+  border-radius: 999px;
+  background: var(--blanc);
+  font: inherit;
+  font-weight: 700;
+  color: var(--vert-fonce);
+}
+
+.tr-niveau--actif {
+  border-color: var(--vert);
+  background: var(--vert);
+  color: var(--blanc);
+}
+
+.tr-controles {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tr-controles legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-weight: 700;
+}
+
+.tr-controle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  font-weight: 600;
+}
+
+.tr-controle input {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--vert);
+}
+
 /* terrain : Ma journée */
 .tr-journee__tete {
   display: flex;
