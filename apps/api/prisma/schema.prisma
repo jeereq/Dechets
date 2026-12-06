@@ -275,6 +275,8 @@ model VehiculeParc {
   kilometrage  Int? // dernier releve du compteur
   affectations Affectation[]
   incidents    Incident[]
+  entretiens   Entretien[]
+  achatsCarburant AchatCarburant[]
 
   creeLe    DateTime @default(now())
   modifieLe DateTime @updatedAt
@@ -631,4 +633,46 @@ model Identifiant {
 model Compteur {
   cle    String @id
   valeur Int    @default(0)
+}
+
+enum TypeEntretien {
+  VIDANGE
+  PNEUS
+  FREINS
+  REVISION
+  REPARATION
+  AUTRE
+}
+
+/// Un entretien ou une reparation faits sur un vehicule. « prochain* » fixe l'echeance suivante du meme type.
+model Entretien {
+  id            String        @id @default(cuid())
+  vehiculeId    String
+  vehicule      VehiculeParc  @relation(fields: [vehiculeId], references: [id], onDelete: Cascade)
+  type          TypeEntretien
+  faitLe        DateTime      @db.Date
+  kilometrage   Int?
+  /// Cout en francs congolais, comme tous les montants.
+  cout          Int           @default(0)
+  note          String?
+  prochainKm    Int?
+  prochaineDate DateTime?     @db.Date
+  creeLe        DateTime      @default(now())
+
+  @@index([vehiculeId, faitLe])
+}
+
+/// Un achat de carburant pour un vehicule (le cout du carburant dans les rapports).
+model AchatCarburant {
+  id          String       @id @default(cuid())
+  vehiculeId  String
+  vehicule    VehiculeParc @relation(fields: [vehiculeId], references: [id], onDelete: Cascade)
+  faitLe      DateTime     @db.Date
+  litres      Float
+  /// Cout en francs congolais.
+  cout        Int
+  kilometrage Int?
+  creeLe      DateTime     @default(now())
+
+  @@index([vehiculeId, faitLe])
 }

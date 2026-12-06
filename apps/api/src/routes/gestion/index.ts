@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { exigerPoste, agentDe } from '../../lib/acces.js';
 import { prisma } from '../../prisma.js';
+import { entretienGestion } from './entretien.js';
 import { equipementsGestion } from './equipements.js';
 import { incidentsGestion } from './incidents.js';
 import { devisesGestion } from './devises.js';
@@ -58,6 +59,7 @@ export async function gestionRoutes(app: FastifyInstance) {
   await app.register(devisesGestion);
   await app.register(parcGestion);
   await app.register(incidentsGestion);
+  await app.register(entretienGestion);
   await app.register(equipementsGestion);
   await app.register(planningGestion);
 }

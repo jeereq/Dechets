@@ -112,3 +112,18 @@ export const POINT_DE_CONTROLE: Record<string, string> = {
   proprete: 'Véhicule propre',
 };
 export const CATEGORIE_EQUIPEMENT: Record<string, string> = { EPI: 'Protection', OUTIL: 'Outil' };
+
+export const TYPE_ENTRETIEN: Record<string, string> = {
+  VIDANGE: 'Vidange',
+  PNEUS: 'Pneus',
+  FREINS: 'Freins',
+  REVISION: 'Révision',
+  REPARATION: 'Réparation',
+  AUTRE: 'Autre',
+};
+
+/** « 2026-12 » -> « décembre 2026 ». */
+export function moisFr(mois: string): string {
+  const [a, m] = mois.split('-').map(Number) as [number, number];
+  return new Date(Date.UTC(a, m - 1, 1)).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+}

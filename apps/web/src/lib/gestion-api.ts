@@ -167,6 +167,7 @@ export interface Tableau {
   creditTotal: number;
   vehiculesEnPanne: number;
   incidentsOuverts: number;
+  entretiensAPrevoir: number;
   equipesIncompletes: number;
   /** Devise par défaut : les montants ci-dessus sont en francs, à convertir avec son taux. */
   devise: { code: string; symbole: string; taux: number; decimales: number };
@@ -313,4 +314,62 @@ export interface RealisationGestion {
   photoAvant: string | null;
   photoApres: string | null;
   publiee: boolean;
+}
+
+export interface DeviseAffichee {
+  code: string;
+  symbole: string;
+  taux: number;
+  decimales: number;
+}
+
+export interface EcheanceParc {
+  vehiculeId: string;
+  vehicule: string;
+  source: 'ENTRETIEN' | 'ASSURANCE' | 'CONTROLE';
+  type: string | null;
+  libelle: string;
+  niveau: 'echu' | 'bientot';
+  detail: string;
+}
+
+export interface EntretiensGestion {
+  devise: DeviseAffichee;
+  echeances: EcheanceParc[];
+  entretiens: Array<{
+    id: string;
+    vehiculeId: string;
+    vehicule: string;
+    type: 'VIDANGE' | 'PNEUS' | 'FREINS' | 'REVISION' | 'REPARATION' | 'AUTRE';
+    faitLe: string;
+    kilometrage: number | null;
+    cout: number;
+    note: string | null;
+    prochainKm: number | null;
+    prochaineDate: string | null;
+  }>;
+}
+
+export interface CarburantGestion {
+  devise: DeviseAffichee;
+  achats: Array<{ id: string; vehiculeId: string; vehicule: string; faitLe: string; litres: number; cout: number; kilometrage: number | null }>;
+}
+
+export interface TotalRapport {
+  jours: number;
+  km: number;
+  litres: number;
+  coutCarburant: number;
+  coutEntretien: number;
+  incidents: number;
+  total: number;
+  coutParKm: number | null;
+}
+
+export interface RapportParc {
+  devise: DeviseAffichee;
+  mois: string;
+  precedent: { mois: string; total: TotalRapport };
+  vehicules: Array<TotalRapport & { vehiculeId: string; nom: string; plaque: string | null; type: 'CAMION' | 'TRICYCLE'; statut: string; interventions: number }>;
+  total: TotalRapport;
 }

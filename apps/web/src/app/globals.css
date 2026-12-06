@@ -6341,3 +6341,104 @@ figcaption {
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+/* parc : entretien, coûts et rapport */
+.gp-tout-va {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: var(--r);
+  background: color-mix(in srgb, var(--vert) 10%, var(--blanc));
+  color: var(--vert-fonce);
+  font-weight: 700;
+}
+
+.gp-a-prevoir {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gp-a-prevoir__ligne {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: var(--r);
+  background: var(--blanc);
+  border: 1px solid var(--ligne);
+}
+
+.gp-a-prevoir__ligne--echu {
+  border-color: color-mix(in srgb, #b3261e 40%, var(--ligne));
+  background: color-mix(in srgb, #b3261e 6%, var(--blanc));
+}
+
+.gp-a-prevoir__ligne--bientot {
+  border-color: color-mix(in srgb, #b26a00 40%, var(--ligne));
+  background: color-mix(in srgb, #f5a623 12%, var(--blanc));
+}
+
+.gp-a-prevoir__etat {
+  flex: none;
+  min-width: 84px;
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.gp-a-prevoir__ligne--echu .gp-a-prevoir__etat {
+  color: #b3261e;
+}
+
+.gp-a-prevoir__ligne--bientot .gp-a-prevoir__etat {
+  color: #8a5300;
+}
+
+.gp-mois {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.gp-mois label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.gp-bilan {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.gp-bilan > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--ligne);
+  border-radius: var(--r);
+  background: var(--blanc);
+}
+
+.gp-bilan strong {
+  font-size: 22px;
+  color: var(--vert-fonce);
+}
+
+.gp-total td {
+  font-weight: 800;
+  border-top: 2px solid var(--ligne);
+}
+
+.gp-envoi {
+  display: flex;
+  align-items: flex-end;
+}

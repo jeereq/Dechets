@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { g, type IncidentGestion, type VehiculeGestion } from '@/lib/gestion-api';
+import { g, type EntretiensGestion, type IncidentGestion, type VehiculeGestion } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { dateFr, STATUT_VEHICULE, TYPE_VEHICULE } from './libelles';
 import { Chargement, Confirmer, EnTete, Etat, Onglets, Vide } from './Petits';
+import { OngletCouts } from './VueCouts';
+import { OngletEntretien } from './VueEntretien';
 import { OngletEquipements } from './VueEquipements';
 import { OngletIncidents } from './VueIncidents';
 
@@ -216,20 +218,22 @@ function OngletVehicules({ ctx }: { ctx: ContexteGestion }) {
   );
 }
 
-type OngletParc = 'vehicules' | 'incidents' | 'equipements';
+type OngletParc = 'vehicules' | 'incidents' | 'entretien' | 'couts' | 'equipements';
+const ONGLETS_PARC: OngletParc[] = ['vehicules', 'incidents', 'entretien', 'couts', 'equipements'];
 
 export function VueParc({ ctx }: { ctx: ContexteGestion }) {
   const [onglet, setOnglet] = useState<OngletParc>((ctx.filtre?.valeur as OngletParc) ?? 'vehicules');
   const { donnees: ouverts } = useCharge<IncidentGestion[]>('/incidents?statut=OUVERT', ctx);
+  const { donnees: entretiens } = useCharge<EntretiensGestion>('/entretiens', ctx);
   useEffect(() => {
-    if (ctx.filtre && ['vehicules', 'incidents', 'equipements'].includes(ctx.filtre.valeur)) setOnglet(ctx.filtre.valeur as OngletParc);
+    if (ctx.filtre && (ONGLETS_PARC as string[]).includes(ctx.filtre.valeur)) setOnglet(ctx.filtre.valeur as OngletParc);
   }, [ctx.filtre]);
 
   return (
     <>
       <EnTete
         titre="Parc et équipements"
-        aide="Les camions et tricycles de BENIME, les problèmes signalés depuis le terrain, et les équipements remis à chaque personne. Le planning du jour ne propose que les véhicules disponibles."
+        aide="Les camions et tricycles de BENIME, les problèmes signalés depuis le terrain, leur entretien et leurs coûts, et les équipements remis à chaque personne. Le planning du jour ne propose que les véhicules disponibles."
       />
       <Onglets
         etiquette="Parc"
@@ -238,11 +242,15 @@ export function VueParc({ ctx }: { ctx: ContexteGestion }) {
         onglets={[
           { id: 'vehicules', libelle: 'Véhicules' },
           { id: 'incidents', libelle: 'Problèmes signalés', compte: ouverts?.length ?? 0 },
+          { id: 'entretien', libelle: 'Entretien', compte: entretiens?.echeances.length ?? 0 },
+          { id: 'couts', libelle: 'Carburant et coûts' },
           { id: 'equipements', libelle: 'Équipements' },
         ]}
       />
       {onglet === 'vehicules' ? <OngletVehicules ctx={ctx} /> : null}
       {onglet === 'incidents' ? <OngletIncidents ctx={ctx} /> : null}
+      {onglet === 'entretien' ? <OngletEntretien ctx={ctx} /> : null}
+      {onglet === 'couts' ? <OngletCouts ctx={ctx} /> : null}
       {onglet === 'equipements' ? <OngletEquipements ctx={ctx} /> : null}
     </>
   );

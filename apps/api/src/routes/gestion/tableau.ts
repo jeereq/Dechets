@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { prisma } from '../../prisma.js';
+import { echeancesParc } from '../../lib/entretien.js';
 import { deviseParDefaut } from './devises.js';
 
 export async function tableauGestion(app: FastifyInstance) {
@@ -31,6 +32,7 @@ export async function tableauGestion(app: FastifyInstance) {
       planifiees,
       equipesDuJour,
       incidentsOuverts,
+      echeances,
     ] = await Promise.all([
       prisma.menage.count({ where: { statut: 'ACTIF' } }),
       prisma.demandeCollecte.count({ where: { statut: 'RECUE' } }),
@@ -61,6 +63,7 @@ export async function tableauGestion(app: FastifyInstance) {
       }),
       prisma.equipe.findMany({ where: { jours: { has: jourSemaine } }, select: { id: true } }),
       prisma.incident.count({ where: { statut: 'OUVERT' } }),
+      echeancesParc(),
     ]);
 
     // Les equipes qui travaillent aujourd'hui sans planning complet (vehicule, chauffeur, au moins un eboueur).
@@ -97,6 +100,7 @@ export async function tableauGestion(app: FastifyInstance) {
         creditTotal: creditTotal._sum.credit ?? 0,
         vehiculesEnPanne,
         incidentsOuverts,
+        entretiensAPrevoir: echeances.length,
         equipesIncompletes,
         // Les montants ci-dessus sont en francs ; le tableau de bord les convertit avec ce taux.
         devise: { code: devise.code, symbole: devise.symbole, taux: devise.taux, decimales: devise.decimales },
