@@ -19,6 +19,7 @@ export async function tableauGestion(app: FastifyInstance) {
       communesOuvertes,
       leadsEnAttente,
       contactsATraiter,
+      comptesAValider,
       creditTotal,
       recents,
       dernieresDemandes,
@@ -30,8 +31,9 @@ export async function tableauGestion(app: FastifyInstance) {
       prisma.paiement.count({ where: { statut: 'A_RAPPROCHER' } }),
       prisma.paiement.aggregate({ _sum: { montant: true }, where: { statut: 'RECU', modifieLe: { gte: debutMois } } }),
       prisma.commune.count({ where: { statut: 'OUVERTE' } }),
-      prisma.lead.count({ where: { prevenuLe: null } }),
+      prisma.lead.count({ where: { prevenuLe: null } }).then(async (n) => n + (await prisma.menage.count({ where: { attendOuverture: true } }))),
       prisma.messageContact.count({ where: { traiteLe: null } }),
+      prisma.menage.count({ where: { statut: 'A_VALIDER' } }),
       prisma.menage.aggregate({ _sum: { credit: true } }),
       prisma.paiement.findMany({
         where: { statut: 'RECU', modifieLe: { gte: il7Jours } },
@@ -67,6 +69,7 @@ export async function tableauGestion(app: FastifyInstance) {
         communesOuvertes,
         leadsEnAttente,
         contactsATraiter,
+        comptesAValider,
         creditTotal: creditTotal._sum.credit ?? 0,
         serie: [...parJour.entries()].map(([date, montant]) => ({ date, montant })),
         dernieresDemandes: dernieresDemandes.map((d) => ({

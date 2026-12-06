@@ -27,6 +27,9 @@ assert.equal(r.statut, 401); ok('code a usage unique');
 r = await appel('POST', '/menages', { nom: 'Marie K', communeSlug: 'lingwala', avenue: 'Kasa-Vubu', parcelle: '12', formule: 'PAR_PASSAGE' }, jeton);
 assert.equal(r.statut, 201, JSON.stringify(r.corps)); jeton = r.corps.data.jeton;
 assert.equal(r.corps.data.menage.code, 'MN-0001'); assert.equal(r.corps.data.menage.credit, 0); ok('inscription MN-0001, jeton de menage');
+assert.equal(r.corps.data.menage.statut, 'A_VALIDER');
+// L'equipe valide le compte (la validation par l'API est couverte par test:e2e:inscription).
+await prisma.menage.update({ where: { code: 'MN-0001' }, data: { statut: 'ACTIF', valideLe: new Date() } });
 r = await appel('GET', '/moi', undefined, jeton); assert.equal(r.corps.data.type, 'MENAGE'); ok('/moi');
 const v = await appel('POST', '/menages', { nom: 'X Y', communeSlug: 'lingwala', avenue: 'a', parcelle: '1', formule: 'MENSUELLE' }, jeton);
 assert.equal(v.statut, 403); ok('menage ne peut pas se reinscrire');
@@ -78,7 +81,7 @@ r = await appel('GET', '/moi', undefined, jeton); assert.equal(r.corps.data.mena
 r = await appel('GET', '/moi'); assert.equal(r.statut, 401);
 r = await appel('GET', '/moi', undefined, jeton.slice(0, -2) + 'xx'); assert.equal(r.statut, 401); ok('jeton absent ou falsifie refuse');
 r = await appel('POST', '/menages', { nom: 'Z Z', communeSlug: 'gombe', avenue: 'Avenue Test', parcelle: '1', formule: 'MENSUELLE' }, (await (async () => { const c = await appel('POST','/auth/code',{telephone:'0970000002'}); const v2 = await appel('POST','/auth/verifier',{telephone:'0970000002',code:c.corps.data.codeDeTest}); return v2.corps.data.jeton; })()));
-assert.equal(r.statut, 409); ok('commune non desservie refusee');
+assert.equal(r.statut, 201); assert.equal(r.corps.data.menage.statut, 'A_VALIDER'); ok('commune non desservie : compte cree, en attente de validation');
 
 console.log('\nTous les controles passent.');
 await prisma.$disconnect(); await app.close();

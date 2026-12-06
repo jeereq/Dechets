@@ -79,7 +79,9 @@ enum Langue {
   EN
 }
 
+/// A_VALIDER : compte cree par l'abonne lui-meme, en attente de verification par l'equipe.
 enum StatutMenage {
+  A_VALIDER
   ACTIF
   SUSPENDU
   RESILIE
@@ -103,6 +105,10 @@ model Menage {
   statut    StatutMenage @default(ACTIF)
   equipeId  String?
   equipe    Equipe?      @relation(fields: [equipeId], references: [id])
+  /// Quand l'equipe a verifie l'adresse (vide pour les comptes anterieurs a la validation).
+  valideLe  DateTime?
+  /// Inscrit alors que sa commune n'etait pas desservie : a prevenir le jour de l'ouverture.
+  attendOuverture Boolean @default(false)
 
   demandes      DemandeCollecte[]
   passages      Passage[]

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   g,
   type DetailMenage,
@@ -26,12 +26,19 @@ import { Chargement, EnTete, Etat, Onglets, Pagination, Vide } from './Petits';
 export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
   const [q, setQ] = useState('');
   const [recherche, setRecherche] = useState('');
-  const [statut, setStatut] = useState('');
+  const [statut, setStatut] = useState(ctx.filtre?.valeur ?? '');
   const [page, setPage] = useState(1);
   const [ouvert, setOuvert] = useState<string | null>(null);
+  // Un raccourci du tableau de bord (« comptes à valider ») choisit l'onglet à l'arrivée.
+  useEffect(() => {
+    if (ctx.filtre) {
+      setStatut(ctx.filtre.valeur);
+      setPage(1);
+    }
+  }, [ctx.filtre]);
 
   const chemin = `/menages?page=${page}&taille=15${recherche ? `&q=${encodeURIComponent(recherche)}` : ''}${statut ? `&statut=${statut}` : ''}`;
-  const { donnees, erreur, chargement, recharger } = useCharge<Page<LigneMenage>>(chemin, ctx);
+  const { donnees, erreur, chargement, recharger } = useCharge<Page<LigneMenage> & { aValider: number }>(chemin, ctx);
 
   return (
     <>
@@ -44,7 +51,10 @@ export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
           setStatut(id === 'TOUS' ? '' : id);
           setPage(1);
         }}
-        onglets={[{ id: 'TOUS', libelle: 'Tous' }, ...Object.entries(STATUT_MENAGE).map(([id, libelle]) => ({ id, libelle }))]}
+        onglets={[
+          { id: 'TOUS', libelle: 'Tous' },
+          ...Object.entries(STATUT_MENAGE).map(([id, libelle]) => ({ id, libelle, compte: id === 'A_VALIDER' ? donnees?.aValider : undefined })),
+        ]}
       />
 
       <form
@@ -162,7 +172,34 @@ function FicheAbonne({
               <div><dt>Inscrit le</dt><dd>{dateFr(m.creeLe)}</dd></div>
             </dl>
 
-            {ctx.estChef ? (
+            {m.statut === 'A_VALIDER' ? (
+              <ValidationCompte
+                m={m}
+                equipes={equipes ?? []}
+                occupe={occupe}
+                peut={ctx.estChef}
+                onValider={(equipe) =>
+                  void agir(
+                    () => g(`/menages/${m.id}/valider`, { corps: equipe ? { equipeId: equipe } : {} }),
+                    'Compte validé : l’abonné a été prévenu par SMS.',
+                    () => {
+                      recharger();
+                      onMaj();
+                    },
+                  )
+                }
+                onRefuser={(motif) =>
+                  void agir(
+                    () => g(`/menages/${m.id}/refuser`, { corps: motif ? { motif } : {} }),
+                    'Inscription refusée : l’abonné a été prévenu.',
+                    () => {
+                      recharger();
+                      onMaj();
+                    },
+                  )
+                }
+              />
+            ) : ctx.estChef ? (
               <form
                 className="gs-formulaire gs-formulaire--ligne"
                 onSubmit={(e) => {
@@ -180,9 +217,11 @@ function FicheAbonne({
                 <label>
                   État
                   <select className="gs-champ" value={statutActuel} onChange={(e) => setStatut(e.target.value)}>
-                    {Object.entries(STATUT_MENAGE).map(([k, v]) => (
-                      <option key={k} value={k}>{v}</option>
-                    ))}
+                    {Object.entries(STATUT_MENAGE)
+                      .filter(([k]) => k !== 'A_VALIDER')
+                      .map(([k, v]) => (
+                        <option key={k} value={k}>{v}</option>
+                      ))}
                   </select>
                 </label>
                 <label>
@@ -250,5 +289,78 @@ function FicheAbonne({
         )}
       </aside>
     </div>
+  );
+}
+
+/** Vérification d'un compte créé par l'abonné : adresse, commune, équipe de collecte. */
+function ValidationCompte({
+  m,
+  equipes,
+  occupe,
+  peut,
+  onValider,
+  onRefuser,
+}: {
+  m: DetailMenage;
+  equipes: EquipeGestion[];
+  occupe: boolean;
+  peut: boolean;
+  onValider: (equipeId: string) => void;
+  onRefuser: (motif: string) => void;
+}) {
+  const desservie = m.commune.statut === 'OUVERTE';
+  const [equipeId, setEquipeId] = useState('');
+  const [motif, setMotif] = useState('');
+
+  return (
+    <section className="gs-validation" aria-label="Validation du compte">
+      <h3>Compte à valider</h3>
+      <p>
+        {m.nom} s’est inscrit·e le {dateFr(m.creeLe)}. Vérifiez que l’adresse existe :{' '}
+        <strong>
+          {m.avenue}, parcelle {m.parcelle}
+          {m.repere ? ` (${m.repere})` : ''} · {m.commune.nom}
+        </strong>
+        .
+      </p>
+      {!desservie ? (
+        <p className="gs-validation__note">
+          {m.commune.nom} n’est pas encore desservie. Vous pouvez valider le compte : l’abonné est prévenu que le
+          service démarrera à l’ouverture de la commune.
+        </p>
+      ) : null}
+      {peut ? (
+        <>
+          {desservie ? (
+            <label>
+              Équipe de collecte (facultatif)
+              <select className="gs-champ" value={equipeId} onChange={(e) => setEquipeId(e.target.value)}>
+                <option value="">À choisir plus tard</option>
+                {equipes.map((e) => (
+                  <option key={e.id} value={e.id}>{e.nom}</option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          <div className="gs-actions-ligne">
+            <button className="gs-bouton gs-bouton--plein" disabled={occupe} onClick={() => onValider(desservie ? equipeId : '')}>
+              Valider le compte
+            </button>
+          </div>
+          <details className="gs-validation__refus">
+            <summary>Refuser l’inscription</summary>
+            <label>
+              Motif envoyé à l’abonné (facultatif)
+              <input className="gs-champ" value={motif} maxLength={160} onChange={(e) => setMotif(e.target.value)} placeholder="Adresse introuvable" />
+            </label>
+            <button className="gs-bouton gs-bouton--danger-plein" disabled={occupe} onClick={() => onRefuser(motif.trim())}>
+              Refuser et prévenir
+            </button>
+          </details>
+        </>
+      ) : (
+        <p className="gs-discret">La validation est faite par un superviseur ou la direction.</p>
+      )}
+    </section>
   );
 }

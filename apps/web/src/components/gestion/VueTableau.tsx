@@ -21,6 +21,8 @@ interface Action {
   page: PageGestion;
   icone: NomIconeGestion;
   chef?: boolean;
+  /** Onglet à ouvrir dans la page cible. */
+  filtre?: string;
 }
 
 export function VueTableau({ ctx }: { ctx: ContexteGestion }) {
@@ -29,6 +31,7 @@ export function VueTableau({ ctx }: { ctx: ContexteGestion }) {
 
   // Ce qui attend une action en premier ; les chiffres de fond ensuite.
   const toutes: Action[] = [
+    { valeur: d.comptesAValider, libelle: 'comptes à valider', page: 'abonnes', icone: 'abonnes', chef: true, filtre: 'A_VALIDER' },
     { valeur: d.demandesARecevoir, libelle: 'demandes à planifier', page: 'demandes', icone: 'demandes', chef: true },
     { valeur: d.passagesAValider, libelle: 'passages à valider', page: 'tournees', icone: 'tournees', chef: true },
     { valeur: d.paiementsARapprocher, libelle: 'virements à rapprocher', page: 'paiements', icone: 'paiements' },
@@ -68,7 +71,7 @@ export function VueTableau({ ctx }: { ctx: ContexteGestion }) {
           </p>
         </div>
         {premiere ? (
-          <button className="gt-hero__bouton" onClick={() => ctx.aller(premiere.page)}>
+          <button className="gt-hero__bouton" onClick={() => ctx.aller(premiere.page, premiere.filtre)}>
             Commencer : {premiere.libelle}
             <IconeGestion nom="fleche" taille={18} />
           </button>
@@ -86,7 +89,7 @@ export function VueTableau({ ctx }: { ctx: ContexteGestion }) {
             <button
               key={a.libelle}
               className={`gt-action${a.valeur > 0 ? ' gt-action--active' : ''}`}
-              onClick={() => ctx.aller(a.page)}
+              onClick={() => ctx.aller(a.page, a.filtre)}
             >
               <span className="gt-puce" aria-hidden="true">
                 <IconeGestion nom={a.valeur > 0 ? a.icone : 'coche'} taille={22} />

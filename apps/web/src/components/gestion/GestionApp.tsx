@@ -131,7 +131,9 @@ export function GestionApp({ locale }: { locale: Locale }) {
   // Un message de succès ne suit pas d'une page à l'autre.
   useEffect(() => setAnnonce(null), [page]);
 
-  const aller = useCallback((p: PageGestion) => {
+  const [filtre, setFiltre] = useState<{ valeur: string; cle: number } | undefined>(undefined);
+  const aller = useCallback((p: PageGestion, valeur?: string) => {
+    setFiltre(valeur ? { valeur, cle: Date.now() } : undefined);
     window.location.hash = p;
     window.scrollTo({ top: 0 });
   }, []);
@@ -161,6 +163,7 @@ export function GestionApp({ locale }: { locale: Locale }) {
   const ctx: ContexteGestion = {
     agent,
     aller,
+    filtre,
     expirer: () => deconnecter('Votre session a expiré. Reconnectez-vous.'),
     annoncer,
     estChef,

@@ -4,11 +4,12 @@ import { z } from 'zod';
 import { exigerPoste, pagination } from '../../lib/acces.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
 import { prisma } from '../../prisma.js';
+import { alerterMenage } from '../../services/alertes.js';
 
 const filtres = z.object({
   q: z.string().trim().max(80).optional(),
   communeSlug: z.string().trim().optional(),
-  statut: z.enum(['ACTIF', 'SUSPENDU', 'RESILIE']).optional(),
+  statut: z.enum(['A_VALIDER', 'ACTIF', 'SUSPENDU', 'RESILIE']).optional(),
 });
 
 const corpsMaj = z
@@ -42,8 +43,9 @@ export async function menagesGestion(app: FastifyInstance) {
         : {}),
     };
 
-    const [total, lignes] = await Promise.all([
+    const [total, aValider, lignes] = await Promise.all([
       prisma.menage.count({ where }),
+      prisma.menage.count({ where: { statut: 'A_VALIDER' } }),
       prisma.menage.findMany({
         where,
         orderBy: { creeLe: 'desc' },
@@ -56,6 +58,8 @@ export async function menagesGestion(app: FastifyInstance) {
     return reply.send({
       data: {
         total,
+        /** Comptes qui attendent la validation de l'equipe, quel que soit le filtre. */
+        aValider,
         page,
         taille,
         elements: lignes.map((m) => ({
@@ -71,6 +75,7 @@ export async function menagesGestion(app: FastifyInstance) {
           statut: m.statut,
           equipe: m.equipe,
           creeLe: m.creeLe,
+          valideLe: m.valideLe,
         })),
       },
     });
@@ -81,7 +86,7 @@ export async function menagesGestion(app: FastifyInstance) {
     const m = await prisma.menage.findUnique({
       where: { id },
       include: {
-        commune: { select: { nom: true, slug: true } },
+        commune: { select: { nom: true, slug: true, statut: true } },
         equipe: { select: { id: true, nom: true } },
         demandes: { orderBy: { creeLe: 'desc' }, take: 15 },
         paiements: { orderBy: { creeLe: 'desc' }, take: 15 },
@@ -109,5 +114,47 @@ export async function menagesGestion(app: FastifyInstance) {
       }
       throw e;
     }
+  });
+
+  /**
+   * Validation d'un compte cree par l'abonne : l'equipe a verifie l'adresse. Ouvert aux superviseurs et a
+   * la direction. Dans une commune pas encore desservie le compte est valide quand meme : le service
+   * demarrera a l'ouverture de la commune, et l'abonne en est prevenu.
+   */
+  app.post('/menages/:id/valider', { preHandler: exigerPoste('SUPERVISEUR') }, async (request, reply) => {
+    const { id } = lire(z.object({ id: z.string().min(1) }), request.params);
+    const { equipeId } = lire(z.object({ equipeId: z.string().min(1).nullable().optional() }), request.body ?? {});
+
+    const m = await prisma.menage.findUnique({ where: { id }, include: { commune: { select: { nom: true, statut: true } } } });
+    if (!m) throw new ErreurMetier(404, 'Abonne introuvable');
+    if (m.statut !== 'A_VALIDER') throw new ErreurMetier(409, "Ce compte n'attend pas de validation.");
+    if (equipeId && !(await prisma.equipe.findUnique({ where: { id: equipeId } }))) {
+      throw new ErreurMetier(404, 'Equipe introuvable');
+    }
+
+    const maj = await prisma.menage.update({
+      where: { id },
+      data: { statut: 'ACTIF', valideLe: new Date(), ...(equipeId ? { equipeId } : {}) },
+    });
+    void alerterMenage(maj, 'compte_valide', {
+      code: m.code,
+      commune: m.commune.nom,
+      desservie: m.commune.statut === 'OUVERTE' ? 'oui' : 'non',
+    });
+    return reply.send({ data: { id: maj.id, statut: maj.statut, valideLe: maj.valideLe, communeDesservie: m.commune.statut === 'OUVERTE' } });
+  });
+
+  /** Refus : l'adresse est introuvable ou fausse. Le compte est clos et l'abonne est prevenu, avec le motif. */
+  app.post('/menages/:id/refuser', { preHandler: exigerPoste('SUPERVISEUR') }, async (request, reply) => {
+    const { id } = lire(z.object({ id: z.string().min(1) }), request.params);
+    const { motif } = lire(z.object({ motif: z.string().trim().max(160).optional() }), request.body ?? {});
+
+    const m = await prisma.menage.findUnique({ where: { id } });
+    if (!m) throw new ErreurMetier(404, 'Abonne introuvable');
+    if (m.statut !== 'A_VALIDER') throw new ErreurMetier(409, "Ce compte n'attend pas de validation.");
+
+    const maj = await prisma.menage.update({ where: { id }, data: { statut: 'RESILIE', attendOuverture: false } });
+    void alerterMenage(maj, 'compte_refuse', { code: m.code, motif: motif ?? '' });
+    return reply.send({ data: { id: maj.id, statut: maj.statut } });
   });
 }

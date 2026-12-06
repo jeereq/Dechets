@@ -5830,3 +5830,111 @@ figcaption {
     animation: none;
   }
 }
+
+/* validation d'un compte créé par l'abonné */
+.gs-validation {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border: 1.5px solid var(--soleil);
+  border-radius: var(--r);
+  background: linear-gradient(180deg, #fffaf0 0%, #fff3d6 100%);
+}
+
+.gs-validation h3 {
+  margin: 0;
+  color: var(--ambre);
+}
+
+.gs-validation p {
+  margin: 0;
+}
+
+.gs-validation__note {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--blanc);
+  color: var(--ambre);
+}
+
+.gs-validation label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.gs-validation__refus {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gs-validation__refus > summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--erreur);
+}
+
+.gs-validation__refus[open] > summary {
+  margin-bottom: 10px;
+}
+
+/* compte en attente de validation (espace abonné) */
+.app-validation {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 18px;
+  border: 1.5px solid var(--soleil);
+  border-radius: var(--r);
+  background: linear-gradient(180deg, #fffaf0 0%, #fff3d6 100%);
+  color: var(--ambre);
+}
+
+.app-validation--refuse {
+  border-color: var(--erreur);
+  background: #fbeaea;
+  color: var(--erreur);
+}
+
+.app-validation__icone {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--blanc);
+}
+
+.app-validation h2 {
+  margin: 0 0 4px;
+  font-size: 20px;
+}
+
+.app-validation p {
+  margin: 0 0 6px;
+  color: var(--encre);
+}
+
+.champ__aide--info {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fff3d6;
+  color: var(--ambre);
+}
+
+.app-note {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--vert-pale);
+  color: var(--vert-fonce);
+}
+
+.app-action:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

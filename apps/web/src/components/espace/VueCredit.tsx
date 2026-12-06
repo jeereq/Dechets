@@ -12,6 +12,7 @@ import {
 import { formaterPrix } from '@/lib/format';
 import { estSessionExpiree, texteErreur, type Contexte } from './contexte';
 import { IconeApp } from './IconesApp';
+import { NoteValidation } from './NoteValidation';
 import { dateHeure, dateLongue, remplir } from './utilitaires';
 
 type ModeEnLigne = 'AIRTEL_MONEY' | 'ORANGE_MONEY' | 'M_PESA' | 'AFRIMONEY' | 'CARTE';
@@ -279,10 +280,12 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
     <div className="app-page">
       <h1 className="app-page__titre">{t.credit.titre}</h1>
 
+      <NoteValidation menage={menage} t={t} />
+
       <section className="app-solde">
         <p className="app-solde__libelle">{t.credit.solde}</p>
         <p className="app-solde__montant">{formaterPrix(menage.credit)}</p>
-        <button className="bouton bouton--soleil" onClick={() => setEtape({ nom: 'recharge' })}>
+        <button className="bouton bouton--soleil" onClick={() => setEtape({ nom: 'recharge' })} disabled={menage.statut !== 'ACTIF'}>
           <IconeApp nom="plus" taille={20} />
           {t.credit.recharger}
         </button>

@@ -74,6 +74,9 @@ export async function paiementsRoutes(app: FastifyInstance) {
     const session = sessionDe(request);
     const corps = lire(corpsPaiement, request.body);
     const menage = await prisma.menage.findUniqueOrThrow({ where: { id: session.id as string } });
+    if (menage.statut === 'A_VALIDER') {
+      throw new ErreurMetier(403, "Votre compte est en cours de validation : vous pourrez recharger votre credit des qu'il sera valide.");
+    }
 
     const paiement = await prisma.$transaction(async (tx) =>
       tx.paiement.create({

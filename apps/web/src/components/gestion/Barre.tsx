@@ -43,7 +43,7 @@ export function Barre({
 }: {
   groupes: GroupeMenu[];
   courante: PageGestion;
-  aller: (page: PageGestion) => void;
+  aller: (page: PageGestion, filtre?: string) => void;
   agent: Agent;
   reduite: boolean;
   onBasculer: () => void;

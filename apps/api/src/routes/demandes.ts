@@ -90,6 +90,9 @@ export async function demandesRoutes(app: FastifyInstance) {
 
     const demande = await prisma.$transaction(async (tx) => {
       const menage = await tx.menage.findUniqueOrThrow({ where: { id: menageId } });
+      if (menage.statut === 'A_VALIDER') {
+        throw new ErreurMetier(403, "Votre compte est en cours de validation par notre equipe. Vous pourrez demander un passage des qu'il sera valide.");
+      }
       if (menage.statut !== 'ACTIF') {
         throw new ErreurMetier(403, "Votre compte n'est pas actif. Contactez le service.");
       }

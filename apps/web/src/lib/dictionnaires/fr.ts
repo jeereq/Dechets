@@ -526,6 +526,10 @@ export const fr = {
       mensuelleTexte: 'Un abonnement de {prix} par mois.',
       creer: 'Créer mon compte',
       creation: 'Création…',
+      groupeDesservies: 'Communes desservies',
+      groupeBientot: 'Pas encore desservies',
+      verification: 'Notre équipe vérifie votre adresse avant d’activer votre compte. Nous vous prévenons par SMS.',
+      communeBientot: '{commune} n’est pas encore desservie. Vous pouvez créer votre compte : nous le validons maintenant et nous vous prévenons dès l’ouverture du service.',
     },
     onglets: {
       accueil: 'Accueil',
@@ -546,6 +550,12 @@ export const fr = {
       messages: 'Derniers messages',
       aucunMessage: 'Aucun message pour le moment.',
       toutVoir: 'Tout voir',
+      validationTitre: 'Compte en cours de validation',
+      validationTexte: 'Notre équipe vérifie votre adresse. Vous recevrez un SMS dès que votre compte sera validé : vous pourrez alors recharger votre crédit et demander un passage.',
+      validationBientot: '{commune} n’est pas encore desservie. Notre équipe valide quand même votre compte, et nous vous prévenons dès l’ouverture du service.',
+      closTitre: 'Inscription non validée',
+      closTexte: 'Votre inscription n’a pas pu être validée. Contactez-nous pour la corriger.',
+      enValidation: 'Disponible dès que votre compte sera validé.',
     },
     passages: {
       titre: 'Mes passages',

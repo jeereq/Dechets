@@ -73,6 +73,7 @@ export interface Tableau {
   communesOuvertes: number;
   leadsEnAttente: number;
   contactsATraiter: number;
+  comptesAValider: number;
   creditTotal: number;
   serie: Array<{ date: string; montant: number }>;
   dernieresDemandes: Array<{
@@ -95,12 +96,14 @@ export interface LigneMenage {
   parcelle: string;
   formule: 'PAR_PASSAGE' | 'MENSUELLE';
   credit: number;
-  statut: 'ACTIF' | 'SUSPENDU' | 'RESILIE';
+  statut: 'A_VALIDER' | 'ACTIF' | 'SUSPENDU' | 'RESILIE';
   equipe: { id: string; nom: string } | null;
   creeLe: string;
+  valideLe: string | null;
 }
 
-export interface DetailMenage extends LigneMenage {
+export interface DetailMenage extends Omit<LigneMenage, 'commune'> {
+  commune: { nom: string; slug: string; statut: string };
   repere: string | null;
   langue: 'FR' | 'EN';
   alerteSms: boolean;

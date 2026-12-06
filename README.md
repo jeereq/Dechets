@@ -186,6 +186,7 @@ pnpm --filter @benime/api test:e2e           # ménages : connexion, crédit, pa
 pnpm --filter @benime/api test:e2e:terrain   # back-office et terrain
 pnpm --filter @benime/api test:e2e:auth      # rôles, mots de passe, réinitialisation
 pnpm --filter @benime/api test:e2e:medias    # images : signature Cloudinary, adresses acceptées
+pnpm --filter @benime/api test:e2e:inscription  # inscription libre, validation par l’équipe, ouverture de commune
 ```
 
 ## Points de vigilance

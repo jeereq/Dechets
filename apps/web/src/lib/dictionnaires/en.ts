@@ -474,6 +474,10 @@ export const en: DeepPartial<Dictionnaire> = {
       mensuelleTexte: 'A subscription of {prix} per month.',
       creer: 'Create my account',
       creation: 'Creating…',
+      groupeDesservies: 'Communes we serve',
+      groupeBientot: 'Not served yet',
+      verification: 'Our team checks your address before activating your account. We will text you.',
+      communeBientot: '{commune} is not served yet. You can create your account: we approve it now and tell you as soon as the service opens.',
     },
     onglets: {
       accueil: 'Home',
@@ -494,6 +498,12 @@ export const en: DeepPartial<Dictionnaire> = {
       messages: 'Latest messages',
       aucunMessage: 'No messages yet.',
       toutVoir: 'See all',
+      validationTitre: 'Account being checked',
+      validationTexte: 'Our team is checking your address. You will get a text as soon as your account is approved: you can then top up your credit and request a pickup.',
+      validationBientot: '{commune} is not served yet. Our team still approves your account, and we tell you as soon as the service opens.',
+      closTitre: 'Registration not approved',
+      closTexte: 'Your registration could not be approved. Contact us to correct it.',
+      enValidation: 'Available as soon as your account is approved.',
     },
     passages: {
       titre: 'My pickups',

@@ -75,6 +75,8 @@ export interface Menage {
   nom: string;
   telephone: string;
   commune: { slug: string; nom: string };
+  /** Faux quand la commune n'est pas encore ouverte : le compte est validé mais le service attend. */
+  communeDesservie?: boolean;
   avenue: string;
   parcelle: string;
   repere: string | null;
@@ -83,7 +85,7 @@ export interface Menage {
   alerteSms: boolean;
   alerteWa: boolean;
   credit: number;
-  statut: string;
+  statut: 'A_VALIDER' | 'ACTIF' | 'SUSPENDU' | 'RESILIE' | string;
   motDePasseDefini?: boolean;
 }
 

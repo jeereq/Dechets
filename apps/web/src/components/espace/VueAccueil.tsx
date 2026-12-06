@@ -6,6 +6,7 @@ import { appeler, type Demande, type Message } from '@/lib/espace-api';
 import { formaterPrix } from '@/lib/format';
 import { estSessionExpiree, type Contexte } from './contexte';
 import { IconeApp } from './IconesApp';
+import { NoteValidation } from './NoteValidation';
 import { dateCourte, dateHeure, remplir } from './utilitaires';
 
 export function VueAccueil({ ctx }: { ctx: Contexte }) {
@@ -34,23 +35,26 @@ export function VueAccueil({ ctx }: { ctx: Contexte }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const actif = menage.statut === 'ACTIF';
   const enCours = demandes?.find((d) => d.statut === 'RECUE' || d.statut === 'PLANIFIEE');
   const derniers = (messages ?? []).slice(0, 2);
 
   return (
     <div className="app-page">
+      <NoteValidation menage={menage} t={t} />
+
       <section className="app-solde">
         <p className="app-solde__salut">{remplir(t.accueil.bonjour, { nom: menage.nom.split(' ')[0] ?? menage.nom })}</p>
         <p className="app-solde__code">{remplir(t.accueil.numero, { code: menage.code })}</p>
         <p className="app-solde__libelle">{t.accueil.credit}</p>
         <p className="app-solde__montant">{formaterPrix(menage.credit)}</p>
-        <button className="bouton bouton--soleil" onClick={() => ctx.aller('credit')}>
+        <button className="bouton bouton--soleil" onClick={() => ctx.aller('credit')} disabled={!actif}>
           <IconeApp nom="plus" taille={20} />
           {t.accueil.recharger}
         </button>
       </section>
 
-      <button className="app-action" onClick={() => ctx.aller('passages')}>
+      <button className="app-action" onClick={() => ctx.aller('passages')} disabled={!actif}>
         <span className="app-action__icone">
           <IconeApp nom="passages" taille={30} />
         </span>

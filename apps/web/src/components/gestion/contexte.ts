@@ -16,7 +16,10 @@ export type PageGestion =
 
 export interface ContexteGestion {
   agent: Agent;
-  aller: (page: PageGestion) => void;
+  /** Ouvre une page ; `filtre` choisit l'onglet à l'arrivée (ex. « A_VALIDER » dans Abonnés). */
+  aller: (page: PageGestion, filtre?: string) => void;
+  /** Dernier filtre demandé par `aller`, avec un numéro pour distinguer deux demandes identiques. */
+  filtre?: { valeur: string; cle: number };
   expirer: () => void;
   /** Message affiché en haut : succès (vert) ou problème (rouge). */
   annoncer: (texte: string, ok?: boolean) => void;

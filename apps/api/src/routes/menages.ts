@@ -34,7 +34,8 @@ const corpsProfil = z
 
 export async function menagesRoutes(app: FastifyInstance) {
   /**
-   * Inscription. Le telephone vient du jeton (verifie par SMS) : on ne peut
+   * Inscription, dans n'importe quelle commune (desservie ou non). Le compte attend la validation de
+   * l'equipe (statut A_VALIDER). Le telephone vient du jeton (verifie par SMS) : on ne peut
    * donc inscrire que son propre numero.
    */
   app.post('/menages', { preHandler: exiger('VISITEUR') }, async (request, reply) => {
@@ -43,9 +44,6 @@ export async function menagesRoutes(app: FastifyInstance) {
 
     const commune = await prisma.commune.findUnique({ where: { slug: corps.communeSlug } });
     if (!commune) throw new ErreurMetier(404, 'Commune inconnue');
-    if (commune.statut !== 'OUVERTE') {
-      throw new ErreurMetier(409, `${commune.nom} n'est pas encore desservie. Laissez votre numero pour etre prevenu.`);
-    }
 
     let menage;
     try {
@@ -62,6 +60,9 @@ export async function menagesRoutes(app: FastifyInstance) {
             repere: corps.repere || null,
             formule: corps.formule,
             langue: corps.langue,
+            // Le compte existe tout de suite, mais l'equipe verifie l'adresse avant de l'activer.
+            statut: 'A_VALIDER',
+            attendOuverture: commune.statut !== 'OUVERTE',
           },
         });
       });
@@ -72,7 +73,12 @@ export async function menagesRoutes(app: FastifyInstance) {
       throw erreur;
     }
 
-    void alerterMenage(menage, 'bienvenue', { nom: menage.nom, code: menage.code });
+    // Une commune qui recoit des inscriptions monte de FERMEE a DEMANDES_RECUES, comme avec les « prevenez-moi ».
+    if (commune.statut === 'FERMEE') {
+      await prisma.commune.update({ where: { id: commune.id }, data: { statut: 'DEMANDES_RECUES' } });
+    }
+
+    void alerterMenage(menage, 'inscription_recue', { nom: menage.nom, code: menage.code });
 
     // La session de visiteur devient une session de menage.
     const jeton = signerJeton({ tel: session.tel, typ: 'MENAGE', id: menage.id }, env.SESSION_JOURS * 24 * 3600);

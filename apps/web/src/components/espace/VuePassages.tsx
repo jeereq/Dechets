@@ -11,6 +11,7 @@ import {
 import { formaterPrix } from '@/lib/format';
 import { estSessionExpiree, texteErreur, type Contexte } from './contexte';
 import { IconeApp } from './IconesApp';
+import { NoteValidation } from './NoteValidation';
 import { dateCourte, joursA, remplir } from './utilitaires';
 
 type TypeDemande = Demande['type'];
@@ -113,8 +114,10 @@ export function VuePassages({ ctx }: { ctx: Contexte }) {
         </p>
       ) : null}
 
+      <NoteValidation menage={menage} t={t} />
+
       {!ouvert ? (
-        <button className="bouton bouton--principal bouton--grand" onClick={ouvrir}>
+        <button className="bouton bouton--principal bouton--grand" onClick={ouvrir} disabled={menage.statut !== 'ACTIF'}>
           <IconeApp nom="plus" />
           {t.passages.nouvelle}
         </button>

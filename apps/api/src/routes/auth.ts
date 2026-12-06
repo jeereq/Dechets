@@ -119,7 +119,7 @@ async function ouvrirSession(telephone: string, espace: 'MENAGE' | 'PERSONNEL' |
 export async function profilMenage(id: string) {
   const menage = await prisma.menage.findUnique({
     where: { id },
-    include: { commune: { select: { slug: true, nom: true } } },
+    include: { commune: { select: { slug: true, nom: true, statut: true } } },
   });
   if (!menage) return null;
   return {
@@ -127,7 +127,8 @@ export async function profilMenage(id: string) {
     code: menage.code,
     nom: menage.nom,
     telephone: menage.telephone,
-    commune: menage.commune,
+    commune: { slug: menage.commune.slug, nom: menage.commune.nom },
+    communeDesservie: menage.commune.statut === 'OUVERTE',
     avenue: menage.avenue,
     parcelle: menage.parcelle,
     repere: menage.repere,

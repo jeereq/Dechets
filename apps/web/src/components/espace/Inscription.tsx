@@ -24,12 +24,14 @@ export function Inscription({
   onAnnuler: () => void;
 }) {
   const ouvertes = communes.filter((c) => c.statut === 'OUVERTE');
+  const bientot = communes.filter((c) => c.statut !== 'OUVERTE');
   const [nom, setNom] = useState('');
   const [communeSlug, setCommuneSlug] = useState(ouvertes.length === 1 ? (ouvertes[0]?.slug ?? '') : '');
   const [avenue, setAvenue] = useState('');
   const [parcelle, setParcelle] = useState('');
   const [repere, setRepere] = useState('');
   const [formule, setFormule] = useState<Formule>('MENSUELLE');
+  const choisie = communes.find((c) => c.slug === communeSlug);
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
 
@@ -86,12 +88,28 @@ export function Inscription({
               required
             >
               <option value="">{t.inscription.communeChoisir}</option>
-              {ouvertes.map((c) => (
-                <option key={c.slug} value={c.slug}>
-                  {c.nom}
-                </option>
-              ))}
+              {ouvertes.length > 0 ? (
+                <optgroup label={t.inscription.groupeDesservies}>
+                  {ouvertes.map((c) => (
+                    <option key={c.slug} value={c.slug}>
+                      {c.nom}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
+              <optgroup label={t.inscription.groupeBientot}>
+                {bientot.map((c) => (
+                  <option key={c.slug} value={c.slug}>
+                    {c.nom}
+                  </option>
+                ))}
+              </optgroup>
             </select>
+            {choisie && choisie.statut !== 'OUVERTE' ? (
+              <span className="champ__aide champ__aide--info">
+                {remplir(t.inscription.communeBientot, { commune: choisie.nom })}
+              </span>
+            ) : null}
           </div>
 
           <div className="champ">
@@ -145,6 +163,8 @@ export function Inscription({
               </label>
             ))}
           </fieldset>
+
+          <p className="app-note">{t.inscription.verification}</p>
 
           {erreur ? (
             <p className="app-erreur" role="alert">

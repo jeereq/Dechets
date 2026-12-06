@@ -4,17 +4,22 @@ import { env } from '../../env.js';
 import { exigerPoste } from '../../lib/acces.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
 import { prisma } from '../../prisma.js';
+import { alerterMenage } from '../../services/alertes.js';
 import { envoyerSms } from '../../services/notifications.js';
 
 export async function zonesGestion(app: FastifyInstance) {
   const chef = { preHandler: exigerPoste('SUPERVISEUR') };
 
   app.get('/communes', chef, async (_request, reply) => {
-    const [communes, leads] = await Promise.all([
+    const [communes, leads, inscrits] = await Promise.all([
       prisma.commune.findMany({ orderBy: { nom: 'asc' }, include: { _count: { select: { menages: true } } } }),
       prisma.lead.groupBy({ by: ['communeId'], where: { prevenuLe: null }, _count: { _all: true } }),
+      prisma.menage.groupBy({ by: ['communeId'], where: { attendOuverture: true }, _count: { _all: true } }),
     ]);
-    const enAttente = new Map(leads.map((l) => [l.communeId, l._count._all]));
+    // « A prevenir » = les numeros laisses + les abonnes inscrits avant l'ouverture.
+    const enAttente = new Map<string, number>();
+    for (const l of leads) enAttente.set(l.communeId, (enAttente.get(l.communeId) ?? 0) + l._count._all);
+    for (const m of inscrits) enAttente.set(m.communeId, (enAttente.get(m.communeId) ?? 0) + m._count._all);
     return reply.send({
       data: communes.map((c) => ({
         slug: c.slug,
@@ -39,7 +44,7 @@ export async function zonesGestion(app: FastifyInstance) {
     return reply.send({ data: { slug, statut } });
   });
 
-  /** Previent par SMS ceux qui avaient laisse leur numero pour cette commune. */
+  /** Previent par SMS ceux qui avaient laisse leur numero, et les abonnes inscrits avant l'ouverture. */
   app.post('/communes/:slug/prevenir', chef, async (request, reply) => {
     const { slug } = lire(z.object({ slug: z.string().min(1) }), request.params);
     const commune = await prisma.commune.findUnique({ where: { slug } });
@@ -60,6 +65,14 @@ export async function zonesGestion(app: FastifyInstance) {
       } else {
         echecs++;
       }
+    }
+
+    // Les abonnes deja inscrits (compte a valider ou actif) : message dans leur langue, avec leurs preferences d'alerte.
+    const inscrits = await prisma.menage.findMany({ where: { communeId: commune.id, attendOuverture: true } });
+    for (const m of inscrits) {
+      await alerterMenage(m, 'commune_ouverte', { commune: commune.nom, code: m.code, valide: m.statut === 'ACTIF' ? 'oui' : 'non' });
+      await prisma.menage.update({ where: { id: m.id }, data: { attendOuverture: false } });
+      envoyes++;
     }
     return reply.send({ data: { envoyes, echecs } });
   });

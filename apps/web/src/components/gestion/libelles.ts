@@ -60,6 +60,7 @@ export const RESULTAT_PASSAGE: Record<string, string> = {
 };
 
 export const STATUT_MENAGE: Record<string, string> = {
+  A_VALIDER: 'À valider',
   ACTIF: 'Actif',
   SUSPENDU: 'Suspendu',
   RESILIE: 'Résilié',
@@ -87,7 +88,7 @@ export const dateHeureFr = (iso: string) =>
 /** Classe de couleur d'un état : ok (vert), attente (ambre), ko (rouge), neutre. */
 export function ton(statut: string): 'ok' | 'attente' | 'ko' | 'neutre' {
   if (['RECU', 'VALIDE', 'TERMINEE', 'ACTIF', 'PLANIFIEE', 'OUVERTE', 'COLLECTE', 'ENVOYEE'].includes(statut)) return 'ok';
-  if (['EN_ATTENTE', 'A_RAPPROCHER', 'RECUE', 'FAIT', 'A_FAIRE', 'DEMANDES_RECUES', 'SUSPENDU'].includes(statut)) return 'attente';
+  if (['EN_ATTENTE', 'A_RAPPROCHER', 'RECUE', 'FAIT', 'A_FAIRE', 'DEMANDES_RECUES', 'SUSPENDU', 'A_VALIDER'].includes(statut)) return 'attente';
   if (['ECHEC', 'ANNULEE', 'REFUSE', 'RESILIE', 'ACCES_IMPOSSIBLE', 'DECHETS_REFUSES'].includes(statut)) return 'ko';
   return 'neutre';
 }
