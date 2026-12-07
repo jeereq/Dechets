@@ -74,6 +74,18 @@ try {
   }
   ok('le terrain n’inscrit pas ; commune, téléphone et parcelle sont contrôlés');
 
+  // --- par zone -------------------------------------------------------------
+  const zones = (await appel('GET', '/gestion/menages/zones', tRec)).corps.data as Array<{ slug: string; nombre: number }>;
+  assert.ok((zones.find((z) => z.slug === 'makala')?.nombre ?? 0) >= 1);
+  const makala = await appel('GET', '/gestion/menages?communeSlug=makala&q=Kasongo', tRec);
+  assert.ok(makala.corps.data.elements.some((m: any) => m.telephone === '+243819000072'));
+  const lingwala = await appel('GET', '/gestion/menages?communeSlug=lingwala&q=Kasongo', tRec);
+  assert.ok(!lingwala.corps.data.elements.some((m: any) => m.telephone === '+243819000072'));
+  assert.equal((await appel('GET', '/gestion/demandes?communeSlug=lingwala', tSup)).statut, 200);
+  assert.equal((await appel('GET', '/gestion/demandes/zones?statut=RECUE', tSup)).statut, 200);
+  assert.equal((await appel('GET', '/gestion/demandes/zones', tRec)).statut, 403);
+  ok('abonnés et demandes se filtrent par zone, avec le nombre par commune');
+
   const liste = await appel('GET', '/gestion/menages?q=Kasongo', tSup);
   assert.ok(liste.corps.data.elements?.length ?? liste.corps.data.menages?.length ?? JSON.stringify(liste.corps).includes('MN-'));
   ok('le nouvel abonné apparaît dans la liste');

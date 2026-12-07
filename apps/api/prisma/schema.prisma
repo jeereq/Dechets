@@ -502,6 +502,9 @@ model Paiement {
   menageId  String
   menage    Menage         @relation(fields: [menageId], references: [id])
   montant   Int // en francs congolais
+  /// Encaissement dans une autre devise : le montant recu et sa devise (montant converti au taux du jour).
+  montantDevise Float?
+  deviseCode    String?
   mode      ModePaiement
   objet     ObjetPaiement  @default(PASSAGE)
   statut    StatutPaiement @default(EN_ATTENTE)
@@ -590,6 +593,28 @@ model Devise {
   active    Boolean  @default(true)
   creeLe    DateTime @default(now())
   modifieLe DateTime @updatedAt
+  tarifs    Tarif[]
+}
+
+/// La grille tarifaire, modifiable depuis le back-office et affichee sur le site.
+/// Dans chaque formule, la ligne « reference » (le menage simple) donne le prix applique aux abonnes
+/// de l'application : il est recopie dans les reglages prix_par_passage / prix_mensuel.
+model Tarif {
+  id         String   @id @default(cuid())
+  formule    Formule
+  nomFr      String
+  nomEn      String?
+  /// Dans la devise de la ligne (ex. 15 pour 15 USD).
+  montant    Float
+  deviseCode String
+  devise     Devise   @relation(fields: [deviseCode], references: [code], onDelete: Restrict)
+  reference  Boolean  @default(false)
+  ordre      Int      @default(0)
+  actif      Boolean  @default(true)
+  creeLe     DateTime @default(now())
+  modifieLe  DateTime @updatedAt
+
+  @@index([formule, ordre])
 }
 
 /// Reglages modifiables depuis le back-office : prix, canaux, langues.

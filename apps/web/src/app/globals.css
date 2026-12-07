@@ -7166,3 +7166,238 @@ html.gs-sans-defilement {
   height: 20px;
   accent-color: var(--vert);
 }
+
+/* Tarifs, montants et devises */
+.gs-pile {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.gs-pile[hidden] {
+  display: none;
+}
+
+.gs-bouton--petit {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 13.5px;
+}
+
+.gs-etat--marge {
+  margin-left: 8px;
+  vertical-align: 2px;
+}
+
+.gs-ligne--attenuee td {
+  opacity: 0.55;
+}
+
+.gs-montant-champ {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gs-montant-champ > label {
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.gs-montant-champ__ligne {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 130px;
+  gap: 8px;
+}
+
+.gs-modale__corps .gs-interrupteur-ligne,
+.gs-interrupteur-ligne {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+
+.gs-interrupteur-ligne input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--vert);
+}
+
+/* Formulaires : sections, unités, choix en cartes, raccourcis, aperçu */
+.gs-form-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.gs-form-section + .gs-form-section {
+  padding-top: 18px;
+  border-top: 1px solid var(--ligne);
+}
+
+.gs-form-section > header .gs-modale__section {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.gs-form-section > header .gs-discret {
+  margin: 4px 0 0;
+}
+
+.gs-unite {
+  position: relative;
+  display: flex;
+}
+
+.gs-unite .gs-champ {
+  width: 100%;
+  padding-right: 56px;
+}
+
+.gs-unite__texte {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--gris);
+  font-weight: 700;
+  font-size: 14px;
+  pointer-events: none;
+}
+
+.gs-cartes-choix {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.gs-cartes-choix legend {
+  grid-column: 1 / -1;
+  padding: 0;
+  margin-bottom: 8px;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.gs-modale__corps .gs-carte-choix,
+.gs-carte-choix {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--ligne);
+  border-radius: 14px;
+  background: var(--blanc);
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.gs-carte-choix input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gs-carte-choix strong {
+  font-size: 15px;
+}
+
+.gs-carte-choix span {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--gris);
+  line-height: 1.35;
+}
+
+.gs-carte-choix:hover {
+  border-color: var(--clair);
+}
+
+.gs-carte-choix--actif {
+  border-color: var(--vert);
+  background: var(--vert-pale);
+  box-shadow: inset 0 0 0 1px var(--vert);
+}
+
+.gs-carte-choix--off {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.gs-carte-choix:has(input:focus-visible) {
+  outline: 3px solid color-mix(in srgb, var(--vert) 45%, transparent);
+  outline-offset: 2px;
+}
+
+.gs-raccourcis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: -6px;
+}
+
+.gs-raccourci {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--ligne);
+  border-radius: 999px;
+  background: var(--blanc);
+  color: var(--vert-fonce);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gs-raccourci:hover {
+  border-color: var(--vert);
+  background: var(--vert-pale);
+}
+
+.gs-apercu {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f5f9f6;
+  border: 1px solid var(--ligne);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.gs-apercu strong {
+  color: var(--vert-fonce);
+}
+
+.gs-devise__actions--gauche {
+  justify-content: flex-start;
+}
+
+/* Filtre par zone (commune) */
+.gs-filtre-zone {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.gs-filtre-zone .gs-champ {
+  min-width: 210px;
+}
+
+.gs-filtres .gs-filtre-zone > span {
+  display: none;
+}
+
+.gs-devise__actions .gs-confirmer > summary {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 13.5px;
+}

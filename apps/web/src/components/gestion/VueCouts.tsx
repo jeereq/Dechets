@@ -6,7 +6,8 @@ import { g, type CarburantGestion, type RapportParc, type TotalRapport, type Veh
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { dateFr, moisFr, TYPE_VEHICULE } from './libelles';
 import { BoutonAjout, Chargement, Confirmer, ModaleFormulaire, Vide } from './Petits';
-import { enFrancs } from './VueEntretien';
+import { ChampMontant, lireNombre, useDevises, versFrancs } from './ChampMontant';
+import { Apercu, ChampUnite } from './ChampsFormulaire';
 
 const aujourdhui = () => new Date(Date.now() + 3600 * 1000).toISOString().slice(0, 10);
 const nombre = (n: number) => n.toLocaleString('fr-FR').replace(/ | /g, ' ');
@@ -117,37 +118,85 @@ function Rapport({ ctx }: { ctx: ContexteGestion }) {
   );
 }
 
+type Achat = CarburantGestion['achats'][number];
+
+/** Un plein : véhicule, litres, montant dans une devise de la liste ; le prix du litre se calcule. */
+function FormulairePlein({ ctx, achat, vehicules, onFermer, onFini }: { ctx: ContexteGestion; achat: Achat | null; vehicules: VehiculeGestion[]; onFermer: () => void; onFini: () => void }) {
+  const { occupe, agir } = useAction(ctx);
+  const { devises } = useDevises(ctx);
+  const [s, setS] = useState(() =>
+    achat
+      ? { vehiculeId: achat.vehiculeId, faitLe: achat.faitLe, litres: String(achat.litres).replace('.', ','), cout: String(achat.cout), devise: 'CDF', kilometrage: achat.kilometrage !== null ? String(achat.kilometrage) : '' }
+      : { vehiculeId: '', faitLe: aujourdhui(), litres: '', cout: '', devise: 'CDF', kilometrage: '' },
+  );
+  const maj = (k: keyof typeof s, v: string) => setS((x) => ({ ...x, [k]: v }));
+  const vehicule = vehicules.find((v) => v.id === s.vehiculeId);
+  const litres = lireNombre(s.litres);
+  const francs = versFrancs(s.cout || '0', s.devise, devises);
+  const d = devises.find((x) => x.code === s.devise);
+
+  return (
+    <ModaleFormulaire
+      titre={achat ? `Modifier le plein du ${dateFr(achat.faitLe)}` : 'Ajouter un plein'}
+      aide="Chaque plein noté affine le coût au kilomètre du rapport mensuel."
+      libelle={achat ? 'Enregistrer' : 'Ajouter le plein'}
+      occupe={occupe}
+      desactive={!s.vehiculeId || !(litres > 0) || !(francs > 0)}
+      onFermer={onFermer}
+      onEnvoyer={() => {
+        const corps = { vehiculeId: s.vehiculeId, faitLe: s.faitLe, litres, cout: francs, kilometrage: s.kilometrage ? Number(s.kilometrage) : null };
+        void agir(
+          () => (achat ? g(`/carburant/${achat.id}`, { methode: 'PATCH', corps }) : g('/carburant', { corps })),
+          achat ? 'Plein modifié.' : 'Plein enregistré.',
+          onFini,
+        );
+      }}
+    >
+      <div className="gs-modale__deux">
+        <label>
+          Véhicule
+          <select className="gs-champ" value={s.vehiculeId} onChange={(e) => maj('vehiculeId', e.target.value)} required autoFocus={!achat}>
+            <option value="">Choisir…</option>
+            {vehicules.filter((v) => v.statut !== 'HORS_SERVICE' || v.id === achat?.vehiculeId).map((v) => <option key={v.id} value={v.id}>{v.nom}</option>)}
+          </select>
+        </label>
+        <label>
+          Date
+          <input className="gs-champ" type="date" value={s.faitLe} max={aujourdhui()} onChange={(e) => maj('faitLe', e.target.value)} required />
+        </label>
+        <ChampUnite libelle="Quantité" unite="L" decimal valeur={s.litres} onChange={(x) => maj('litres', x)} requis max={7} />
+        <ChampUnite
+          libelle="Compteur (facultatif)"
+          unite="km"
+          valeur={s.kilometrage}
+          onChange={(x) => maj('kilometrage', x)}
+          aide={vehicule?.kilometrage != null ? `Dernier relevé : ${nombre(vehicule.kilometrage)} km` : 'Met à jour le compteur du véhicule.'}
+        />
+      </div>
+      <ChampMontant libelle="Montant payé" montant={s.cout} devise={s.devise} devises={devises} onMontant={(x) => maj('cout', x)} onDevise={(x) => maj('devise', x)} requis />
+      <Apercu>
+        {litres > 0 && francs > 0 ? (
+          <>
+            Prix du litre : <strong>{nombre(Math.round(francs / litres))} FC</strong>
+            {d && d.code !== 'CDF' ? ` (${(lireNombre(s.cout) / litres).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} ${d.symbole})` : ''}
+            {vehicule ? ` · ${vehicule.nom}` : ''}
+          </>
+        ) : (
+          'Saisissez la quantité et le montant : le prix du litre s’affiche ici.'
+        )}
+      </Apercu>
+    </ModaleFormulaire>
+  );
+}
+
 function Achats({ ctx }: { ctx: ContexteGestion }) {
   const { donnees, erreur, recharger } = useCharge<CarburantGestion>('/carburant', ctx);
   const { donnees: vehicules } = useCharge<VehiculeGestion[]>('/vehicules', ctx);
   const { occupe, agir } = useAction(ctx);
-  const [s, setS] = useState({ vehiculeId: '', faitLe: aujourdhui(), litres: '', cout: '', kilometrage: '' });
-  const maj = (k: keyof typeof s, v: string) => setS((x) => ({ ...x, [k]: v }));
-  const [ajout, setAjout] = useState(false);
+  const [edition, setEdition] = useState<Achat | 'nouveau' | null>(null);
 
   if (!donnees || !vehicules) return <Chargement erreur={erreur} onReessayer={recharger} forme="tableau" />;
   const { devise, achats } = donnees;
-
-  function envoyer() {
-    void agir(
-      () =>
-        g('/carburant', {
-          corps: {
-            vehiculeId: s.vehiculeId,
-            faitLe: s.faitLe,
-            litres: Number(s.litres.replace(',', '.')),
-            cout: enFrancs(s.cout, devise),
-            kilometrage: s.kilometrage ? Number(s.kilometrage) : null,
-          },
-        }),
-      'Achat de carburant enregistré.',
-      () => {
-        setS((x) => ({ ...x, litres: '', cout: '', kilometrage: '' }));
-        setAjout(false);
-        recharger();
-      },
-    );
-  }
 
   return (
     <section className="gs-panneau gs-theme">
@@ -156,44 +205,19 @@ function Achats({ ctx }: { ctx: ContexteGestion }) {
           <h2>Achats de carburant</h2>
           <p className="gs-discret">Notez chaque plein : le rapport en déduit le coût au kilomètre de chaque véhicule.</p>
         </div>
-        <BoutonAjout onClick={() => setAjout(true)}>Ajouter un plein</BoutonAjout>
+        <BoutonAjout onClick={() => setEdition('nouveau')}>Ajouter un plein</BoutonAjout>
       </header>
-      {ajout ? (
-      <ModaleFormulaire
-        titre="Ajouter un plein"
-        aide="Le compteur, s’il est noté, met à jour le kilométrage du véhicule."
-        libelle="Ajouter"
-        occupe={occupe}
-        desactive={!s.vehiculeId || !s.litres || !s.cout}
-        onFermer={() => setAjout(false)}
-        onEnvoyer={envoyer}
-      >
-      <div className="gs-modale__deux">
-        <label>
-          Véhicule
-          <select className="gs-champ" value={s.vehiculeId} onChange={(e) => maj('vehiculeId', e.target.value)} required autoFocus>
-            <option value="">Choisir…</option>
-            {vehicules.filter((v) => v.statut !== 'HORS_SERVICE').map((v) => <option key={v.id} value={v.id}>{v.nom}</option>)}
-          </select>
-        </label>
-        <label>
-          Date
-          <input className="gs-champ" type="date" value={s.faitLe} max={aujourdhui()} onChange={(e) => maj('faitLe', e.target.value)} required />
-        </label>
-        <label>
-          Litres
-          <input className="gs-champ" inputMode="decimal" value={s.litres} onChange={(e) => maj('litres', e.target.value.replace(/[^\d.,]/g, ''))} required maxLength={7} />
-        </label>
-        <label>
-          Montant payé ({devise.symbole})
-          <input className="gs-champ" inputMode="decimal" value={s.cout} onChange={(e) => maj('cout', e.target.value.replace(/[^\d.,]/g, ''))} required maxLength={12} />
-        </label>
-        <label>
-          Compteur (km, facultatif)
-          <input className="gs-champ" inputMode="numeric" value={s.kilometrage} onChange={(e) => maj('kilometrage', e.target.value.replace(/\D/g, ''))} maxLength={7} />
-        </label>
-      </div>
-      </ModaleFormulaire>
+      {edition ? (
+        <FormulairePlein
+          ctx={ctx}
+          achat={edition === 'nouveau' ? null : edition}
+          vehicules={vehicules}
+          onFermer={() => setEdition(null)}
+          onFini={() => {
+            setEdition(null);
+            recharger();
+          }}
+        />
       ) : null}
       {achats.length === 0 ? (
         <Vide icone="paiements">Aucun achat de carburant enregistré.</Vide>
@@ -208,16 +232,19 @@ function Achats({ ctx }: { ctx: ContexteGestion }) {
                 <tr key={a.id}>
                   <td>{dateFr(a.faitLe)}</td>
                   <td><strong>{a.vehicule}</strong>{a.kilometrage !== null ? <span className="gs-discret">{nombre(a.kilometrage)} km</span> : null}</td>
-                  <td className="gs-droite">{nombre(a.litres)}</td>
-                  <td className="gs-droite">{formaterMontant(a.cout, devise)}</td>
+                  <td className="gs-droite">{nombre(a.litres)} L</td>
+                  <td className="gs-droite gs-montant">{formaterMontant(a.cout, devise)}</td>
                   <td className="gs-droite">{formaterMontant(a.cout / a.litres, devise)}</td>
                   <td className="gs-droite">
-                    <Confirmer
-                      libelle="Supprimer"
-                      question="Supprimer cet achat ? Les coûts du rapport seront recalculés."
-                      occupe={occupe}
-                      onConfirme={() => void agir(() => g(`/carburant/${a.id}`, { methode: 'DELETE' }), 'Achat supprimé.', recharger)}
-                    />
+                    <div className="gs-devise__actions">
+                      <button className="gs-bouton gs-bouton--petit" onClick={() => setEdition(a)}>Modifier</button>
+                      <Confirmer
+                        libelle="Supprimer"
+                        question="Supprimer cet achat ? Les coûts du rapport seront recalculés."
+                        occupe={occupe}
+                        onConfirme={() => void agir(() => g(`/carburant/${a.id}`, { methode: 'DELETE' }), 'Achat supprimé.', recharger)}
+                      />
+                    </div>
                   </td>
                 </tr>
               ))}

@@ -127,3 +127,20 @@ export async function envoyerContact(payload: {
 }
 
 export const API_BASE = BASE;
+
+/** Une ligne de la grille tarifaire, gérée dans le back-office. */
+export interface TarifPublic {
+  id: string;
+  formule: 'PAR_PASSAGE' | 'MENSUELLE';
+  nomFr: string;
+  nomEn: string | null;
+  montant: number;
+  devise: string;
+  symbole: string;
+  reference: boolean;
+}
+
+/** Vide si l'API est arrêtée : le site retombe alors sur la grille du dictionnaire. */
+export function getTarifs(): Promise<TarifPublic[]> {
+  return lire<TarifPublic[]>('/tarifs', [], 60);
+}

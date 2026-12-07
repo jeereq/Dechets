@@ -9,7 +9,7 @@ import { PiedDePage } from '@/components/PiedDePage';
 import { TitrePage } from '@/components/TitrePage';
 import { getCommunes } from '@/lib/api';
 import { estLocale, getDictionnaire, lien } from '@/lib/i18n';
-import { groupesOffres } from '@/lib/offres';
+import { getGroupesOffres } from '@/lib/offres';
 import { metaPage } from '@/lib/seo';
 import { COORDONNEES, telLien } from '@/lib/societe';
 import type { Metadata } from 'next';
@@ -30,6 +30,7 @@ export default async function Questions({ params }: { params: Promise<{ locale: 
   if (!estLocale(locale)) notFound();
 
   const t = getDictionnaire(locale);
+  const offres = await getGroupesOffres(locale);
   const communes = await getCommunes();
   const ouvertes = communes.filter((commune) => commune.statut === 'OUVERTE');
 
@@ -67,7 +68,7 @@ export default async function Questions({ params }: { params: Promise<{ locale: 
             <div id="ecrire" className="pile" style={{ flex: '1 1 420px', minWidth: 0, gap: 20, scrollMarginTop: 96 }}>
               <h2>{t.questions.ecrireTitre}</h2>
               <Suspense fallback={null}>
-                <FormulaireContact locale={locale} etiquettes={t.questions.formulaire} offres={groupesOffres(locale)} />
+                <FormulaireContact locale={locale} etiquettes={t.questions.formulaire} offres={offres} />
               </Suspense>
             </div>
 

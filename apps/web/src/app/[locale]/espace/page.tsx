@@ -40,6 +40,7 @@ export default async function EspacePage({ params }: { params: Promise<{ locale:
         prix: {
           passage: Number(reglages.prix_par_passage) || 6000,
           mensuel: Number(reglages.prix_mensuel) || 15,
+          deviseMensuel: reglages.devise_mensuel || 'USD',
         },
         telService: COORDONNEES.telephone1,
       }}

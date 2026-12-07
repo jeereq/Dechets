@@ -8,7 +8,7 @@ import { TitrePage } from '@/components/TitrePage';
 import { getReglages } from '@/lib/api';
 import { formaterPrix } from '@/lib/format';
 import { estLocale, getDictionnaire, lien } from '@/lib/i18n';
-import { groupesOffres, lienOffre } from '@/lib/offres';
+import { getGroupesOffres, lienOffre } from '@/lib/offres';
 import { metaPage } from '@/lib/seo';
 import { COORDONNEES, telLien } from '@/lib/societe';
 import type { Metadata } from 'next';
@@ -29,6 +29,7 @@ export default async function Formules({ params }: { params: Promise<{ locale: s
   if (!estLocale(locale)) notFound();
 
   const t = getDictionnaire(locale);
+  const offres = await getGroupesOffres(locale);
   const reglages = await getReglages();
 
   return (
@@ -82,7 +83,7 @@ export default async function Formules({ params }: { params: Promise<{ locale: s
                     </th>
                   </tr>
                 </thead>
-                {groupesOffres(locale).map((groupe) => (
+                {offres.map((groupe) => (
                   <tbody key={groupe.titre}>
                     <tr className="grille-tarifaire__groupe">
                       <th scope="colgroup" colSpan={3}>

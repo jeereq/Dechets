@@ -19,7 +19,7 @@ export function Inscription({
   locale: Locale;
   t: TextesEspace;
   communes: CommunePublique[];
-  prix: { passage: number; mensuel: number };
+  prix: { passage: number; mensuel: number; deviseMensuel: string };
   onCree: (menage: Menage) => void;
   onAnnuler: () => void;
 }) {
@@ -144,7 +144,7 @@ export function Inscription({
             <legend>{t.inscription.formule}</legend>
             {(
               [
-                ['MENSUELLE', t.inscription.mensuelle, t.inscription.mensuelleTexte, formaterPrix(prix.mensuel, 'USD')],
+                ['MENSUELLE', t.inscription.mensuelle, t.inscription.mensuelleTexte, formaterPrix(prix.mensuel, prix.deviseMensuel)],
                 ['PAR_PASSAGE', t.inscription.parPassage, t.inscription.parPassageTexte, formaterPrix(prix.passage)],
               ] as const
             ).map(([valeur, titre, texte, montant]) => (

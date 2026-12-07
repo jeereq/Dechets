@@ -23,10 +23,36 @@ const MONTANT_MAX = 500_000;
 type ModeSaisi = 'CASH' | 'VIREMENT';
 type Objet = 'RECHARGE_CREDIT' | 'PASSAGE' | 'ABONNEMENT';
 
+/** Une devise de la liste du back-office (Réglages › Devises). */
+interface DeviseTerrain {
+  code: string;
+  nom: string;
+  symbole: string;
+  taux: number;
+  decimales: number;
+}
+const FRANC: DeviseTerrain = { code: 'CDF', nom: 'Franc congolais', symbole: 'FC', taux: 1, decimales: 0 };
+
+/** Montant dans sa devise ; hors francs, avec l'équivalent en francs. */
+const enDevise = (montant: number, d: DeviseTerrain) =>
+  d.code === 'CDF'
+    ? formaterPrix(montant)
+    : `${montant.toLocaleString('fr-FR', { maximumFractionDigits: d.decimales })} ${d.symbole} (≈ ${formaterPrix(Math.round(montant * d.taux))})`;
+
+function useDevises() {
+  const [devises, setDevises] = useState<DeviseTerrain[]>([FRANC]);
+  useEffect(() => {
+    terrain<DeviseTerrain[]>('/devises')
+      .then((l) => l.length && setDevises(l.some((d) => d.code === 'CDF') ? l : [FRANC, ...l]))
+      .catch(() => undefined);
+  }, []);
+  return devises;
+}
+
 type Etape =
   | { nom: 'recherche' }
   | { nom: 'saisie'; abonne: AbonneTrouve }
-  | { nom: 'confirmation'; abonne: AbonneTrouve; montant: number; mode: ModeSaisi; objet: Objet }
+  | { nom: 'confirmation'; abonne: AbonneTrouve; montant: number; devise: DeviseTerrain; mode: ModeSaisi; objet: Objet }
   | { nom: 'fait'; abonne: AbonneTrouve; paiement: EncaissementFait };
 
 export function VueEncaisser({ ctx }: { ctx: ContexteTerrain }) {
@@ -54,7 +80,7 @@ export function VueEncaisser({ ctx }: { ctx: ContexteTerrain }) {
       <Saisie
         abonne={etape.abonne}
         onRetour={() => setEtape({ nom: 'recherche' })}
-        onContinuer={(montant, mode, objet) => setEtape({ nom: 'confirmation', abonne: etape.abonne, montant, mode, objet })}
+        onContinuer={(montant, devise, mode, objet) => setEtape({ nom: 'confirmation', abonne: etape.abonne, montant, devise, mode, objet })}
       />
     );
   }
@@ -286,16 +312,21 @@ function Saisie({
 }: {
   abonne: AbonneTrouve;
   onRetour: () => void;
-  onContinuer: (montant: number, mode: ModeSaisi, objet: Objet) => void;
+  onContinuer: (montant: number, devise: DeviseTerrain, mode: ModeSaisi, objet: Objet) => void;
 }) {
   const presets = useTarifs();
+  const devises = useDevises();
+  const [code, setCode] = useState('CDF');
+  const devise = devises.find((d) => d.code === code) ?? FRANC;
   const [montant, setMontant] = useState<number | null>(null);
   const [autre, setAutre] = useState('');
   const [mode, setMode] = useState<ModeSaisi>('CASH');
   const [objet, setObjet] = useState<Objet>('RECHARGE_CREDIT');
 
-  const choisi = autre ? Number.parseInt(autre, 10) : montant;
-  const valide = choisi !== null && Number.isFinite(choisi) && choisi >= MONTANT_MIN && choisi <= MONTANT_MAX;
+  // Les montants rapides sont en francs ; dans une autre devise, on tape le montant reçu.
+  const choisi = autre ? Number(autre.replace(',', '.')) : devise.code === 'CDF' ? montant : null;
+  const enFrancs = choisi !== null ? Math.round(choisi * devise.taux) : null;
+  const valide = choisi !== null && Number.isFinite(choisi) && choisi > 0 && enFrancs !== null && enFrancs >= MONTANT_MIN && enFrancs <= MONTANT_MAX;
 
   return (
     <div className="app-page">
@@ -321,11 +352,31 @@ function Saisie({
         className="app-carte app-formulaire"
         onSubmit={(e) => {
           e.preventDefault();
-          if (valide && choisi !== null) onContinuer(choisi, mode, objet);
+          if (valide && choisi !== null) onContinuer(choisi, devise, mode, objet);
         }}
       >
         <fieldset className="app-choix">
           <legend>Montant reçu</legend>
+          {devises.length > 1 ? (
+            <div className="app-segment" role="group" aria-label="Devise reçue">
+              {devises.map((d) => (
+                <button
+                  type="button"
+                  key={d.code}
+                  className={`app-segment__option${code === d.code ? ' app-segment__option--actif' : ''}`}
+                  aria-pressed={code === d.code}
+                  onClick={() => {
+                    setCode(d.code);
+                    setAutre('');
+                    setMontant(null);
+                  }}
+                >
+                  {d.code === 'CDF' ? 'Francs' : `${d.code} (${d.symbole})`}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {devise.code === 'CDF' ? (
           <div className="app-montants">
             {presets.map((m) => (
               <button
@@ -341,17 +392,20 @@ function Saisie({
               </button>
             ))}
           </div>
+          ) : null}
           <div className="champ">
-            <label htmlFor="tr-autre">Autre montant (FC)</label>
+            <label htmlFor="tr-autre">{devise.code === 'CDF' ? 'Autre montant (FC)' : `Montant reçu (${devise.symbole})`}</label>
             <input
               id="tr-autre"
-              inputMode="numeric"
+              inputMode={devise.decimales > 0 ? 'decimal' : 'numeric'}
               placeholder="0"
               value={autre}
-              onChange={(e) => setAutre(e.target.value.replace(/\D/g, ''))}
+              onChange={(e) => setAutre(e.target.value.replace(devise.decimales > 0 ? /[^\d.,]/g : /\D/g, ''))}
             />
             <span className="champ__aide">
-              Entre {formaterPrix(MONTANT_MIN)} et {formaterPrix(MONTANT_MAX)}.
+              {devise.code !== 'CDF' && enFrancs
+                ? `Soit ${formaterPrix(enFrancs)} de crédit (1 ${devise.code} = ${formaterPrix(devise.taux)}).`
+                : `Entre ${formaterPrix(MONTANT_MIN)} et ${formaterPrix(MONTANT_MAX)}.`}
             </span>
           </div>
         </fieldset>
@@ -404,6 +458,7 @@ function Confirmation({
   ctx,
   abonne,
   montant,
+  devise,
   mode,
   objet,
   onModifier,
@@ -413,6 +468,7 @@ function Confirmation({
   ctx: ContexteTerrain;
   abonne: AbonneTrouve;
   montant: number;
+  devise: DeviseTerrain;
   mode: ModeSaisi;
   objet: Objet;
   onModifier: () => void;
@@ -429,7 +485,7 @@ function Confirmation({
     setErreur(null);
     try {
       const paiement = await appelerPersonnel<EncaissementFait>('/encaissements', {
-        corps: { menageCode: abonne.code, montant, mode, objet },
+        corps: { menageCode: abonne.code, montant, devise: devise.code, mode, objet },
       });
       onFait(paiement);
     } catch (e) {
@@ -471,7 +527,7 @@ function Confirmation({
           </div>
           <div className="app-recap__fin">
             <dt>Montant</dt>
-            <dd>{formaterPrix(montant)}</dd>
+            <dd>{enDevise(montant, devise)}</dd>
           </div>
         </dl>
       </section>
@@ -489,7 +545,7 @@ function Confirmation({
         </button>
       ) : (
         <button className="bouton bouton--principal bouton--grand" onClick={() => void enregistrer()} disabled={occupe}>
-          {occupe ? 'Enregistrement…' : `Enregistrer ${formaterPrix(montant)}`}
+          {occupe ? 'Enregistrement…' : `Enregistrer ${devise.code === 'CDF' ? formaterPrix(montant) : `${montant.toLocaleString('fr-FR')} ${devise.symbole}`}`}
         </button>
       )}
     </div>

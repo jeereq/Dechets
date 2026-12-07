@@ -52,9 +52,9 @@ try {
   let r = await appel('GET', '/gestion/tableau', undefined, tAdmin);
   assert.equal(r.statut, 200); ok('administrateur : accede au back-office (passe partout)');
 
-  r = await appel('PUT', '/gestion/reglages', { prix_par_passage: '6000' }, tSup);
+  r = await appel('PUT', '/gestion/reglages', { passages_par_semaine: '1' }, tSup);
   assert.equal(r.statut, 403); ok('superviseur : ne modifie pas les reglages');
-  r = await appel('PUT', '/gestion/reglages', { prix_par_passage: '6000' }, tAdmin);
+  r = await appel('PUT', '/gestion/reglages', { passages_par_semaine: '1' }, tAdmin);
   assert.equal(r.statut, 200); ok('administrateur : modifie les reglages');
   r = await appel('GET', '/gestion/reglages', undefined, tSup);
   assert.equal(r.statut, 200); ok('superviseur : lit les reglages');

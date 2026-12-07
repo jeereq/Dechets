@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { exigerPoste } from '../../lib/acces.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
+import { synchroniserReferences } from '../../lib/tarifs.js';
 import { prisma } from '../../prisma.js';
 
 /** Monnaie de stockage : tous les montants de la base sont en francs congolais. */
@@ -72,7 +73,12 @@ export async function devisesGestion(app: FastifyInstance) {
     if (courante.parDefaut && corps.active === false) {
       throw new ErreurMetier(409, 'Choisissez d’abord une autre devise par défaut avant de désactiver celle-ci.');
     }
+    if (corps.active === false && (await prisma.tarif.count({ where: { deviseCode: courante.code, actif: true } }))) {
+      throw new ErreurMetier(409, `${courante.code} est utilisée par la grille tarifaire : changez la devise de ces tarifs d’abord.`);
+    }
     await prisma.devise.update({ where: { code: courante.code }, data: corps });
+    // Un nouveau taux change le prix en francs d'un passage facturé dans cette devise.
+    if (corps.taux !== undefined) await synchroniserReferences();
     return reply.send({ data: await lireTout() });
   });
 
@@ -97,6 +103,8 @@ export async function devisesGestion(app: FastifyInstance) {
       where: { cle: { in: ['devise', 'devise_mensuel'] }, valeur: courante.code },
     });
     if (utilisee) throw new ErreurMetier(409, `${courante.code} est utilisée par un tarif : changez le tarif d’abord.`);
+    const tarifs = await prisma.tarif.count({ where: { deviseCode: courante.code } });
+    if (tarifs) throw new ErreurMetier(409, `${courante.code} est utilisée par ${tarifs} ligne(s) de la grille tarifaire : changez leur devise d’abord.`);
     await prisma.devise.delete({ where: { code: courante.code } });
     return reply.send({ data: await lireTout() });
   });

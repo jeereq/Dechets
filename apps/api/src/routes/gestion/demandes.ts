@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { exigerPoste } from '../../lib/acces.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
+import { compterParCommune } from '../../lib/zones.js';
 import { prisma } from '../../prisma.js';
 import { alerterMenage } from '../../services/alertes.js';
 
@@ -11,20 +12,33 @@ export async function demandesGestion(app: FastifyInstance) {
   const chef = { preHandler: exigerPoste('SUPERVISEUR') };
   const id = (request: unknown) => lire(z.object({ id: z.string().min(1) }), (request as { params: unknown }).params).id;
 
+  const filtreDemandes = z.object({ statut: z.enum(STATUTS).optional(), communeSlug: z.string().trim().min(1).optional() });
+  const statutDemandes = (statut?: (typeof STATUTS)[number]) => (statut ? { statut } : { statut: { in: ['RECUE' as const, 'PLANIFIEE' as const] } });
+
   app.get('/demandes', chef, async (request, reply) => {
-    const { statut } = lire(z.object({ statut: z.enum(STATUTS).optional() }), request.query);
+    const { statut, communeSlug } = lire(filtreDemandes, request.query);
     const demandes = await prisma.demandeCollecte.findMany({
-      where: statut ? { statut } : { statut: { in: ['RECUE', 'PLANIFIEE'] } },
+      where: { ...statutDemandes(statut), ...(communeSlug ? { menage: { commune: { slug: communeSlug } } } : {}) },
       orderBy: [{ statut: 'asc' }, { creeLe: 'asc' }],
       take: 100,
       include: {
         menage: {
-          select: { id: true, nom: true, code: true, telephone: true, avenue: true, parcelle: true, repere: true, commune: { select: { nom: true } } },
+          select: { id: true, nom: true, code: true, telephone: true, avenue: true, parcelle: true, repere: true, commune: { select: { nom: true, slug: true } } },
         },
         equipe: { select: { id: true, nom: true } },
       },
     });
     return reply.send({ data: demandes });
+  });
+
+  /** Combien de demandes par commune (même filtre d'état) : pour choisir une zone. */
+  app.get('/demandes/zones', chef, async (request, reply) => {
+    const { statut } = lire(filtreDemandes, request.query);
+    const lignes = await prisma.demandeCollecte.findMany({
+      where: statutDemandes(statut),
+      select: { menage: { select: { commune: { select: { slug: true, nom: true } } } } },
+    });
+    return reply.send({ data: compterParCommune(lignes.map((l) => l.menage.commune)) });
   });
 
   /** Fixe (ou deplace) le jour du passage et previent le menage. */

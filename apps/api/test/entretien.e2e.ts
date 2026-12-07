@@ -146,6 +146,29 @@ try {
   assert.equal(r.statut, 400);
   ok('un mois sans activité reste à zéro ; un mois invalide est refusé');
 
+  // --- modification --------------------------------------------------------
+  {
+    const l = await appel('GET', '/gestion/entretiens', undefined, tSup);
+    const e = l.corps.data.entretiens.find((x: any) => x.vehicule === 'TEST E-02' && x.type === 'FREINS');
+    r = await appel('PATCH', `/gestion/entretiens/${e.id}`, { cout: 12_500, note: 'Plaquettes avant' }, tSup);
+    assert.equal(r.statut, 200, JSON.stringify(r.corps));
+    const apres = await prisma.entretien.findUniqueOrThrow({ where: { id: e.id } });
+    assert.deepEqual([apres.cout, apres.note], [12_500, 'Plaquettes avant']);
+    r = await appel('PATCH', `/gestion/entretiens/${e.id}`, { prochaineDate: decale(-40) }, tSup);
+    assert.equal(r.statut, 400);
+    const achats = await appel('GET', '/gestion/carburant', undefined, tSup);
+    const a = achats.corps.data.achats.find((x: any) => x.vehicule === 'TEST E-01');
+    r = await appel('PATCH', `/gestion/carburant/${a.id}`, { litres: 22.5, cout: 63_000 }, tSup);
+    assert.equal(r.statut, 200);
+    const achat = await prisma.achatCarburant.findUniqueOrThrow({ where: { id: a.id } });
+    assert.deepEqual([achat.litres, achat.cout], [22.5, 63_000]);
+    r = await appel('PATCH', `/gestion/carburant/${a.id}`, { litres: 22.5, cout: 56_000 }, tSup);
+    assert.equal(r.statut, 200);
+    await prisma.achatCarburant.update({ where: { id: a.id }, data: { litres: 20 } });
+    await prisma.entretien.update({ where: { id: e.id }, data: { cout: 10_000 } });
+    ok('un entretien et un plein se modifient ; une échéance avant l’entretien est refusée');
+  }
+
   // --- suppression -----------------------------------------------------------
   const liste = await appel('GET', '/gestion/entretiens', undefined, tSup);
   const premier = liste.corps.data.entretiens.find((x: any) => x.vehicule === 'TEST E-01');

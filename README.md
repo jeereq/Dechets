@@ -233,7 +233,8 @@ pnpm --filter @benime/api test:e2e:parc        # véhicules et planning du jour
 pnpm --filter @benime/api test:e2e:exploitation  # départs, retours, problèmes signalés, équipements
 pnpm --filter @benime/api test:e2e:entretien   # échéances d’entretien, carburant, rapport des coûts
 pnpm --filter @benime/api test:e2e:tableau     # ce que chaque poste reçoit
-pnpm --filter @benime/api test:e2e:abonnes     # inscription d’un abonné par l’équipe
+pnpm --filter @benime/api test:e2e:abonnes     # inscription d’un abonné par l’équipe, filtres par zone
+pnpm --filter @benime/api test:e2e:tarifs      # grille tarifaire, prix de référence, encaissement en devise
 pnpm --filter @benime/api test:controle        # contrôle avant ouverture (sans base)
 ```
 
@@ -242,11 +243,16 @@ construction, puis chaque suite contre un vrai PostgreSQL.
 
 ## Points de vigilance
 
-**Les prix viennent de la grille tarifaire.** `6 000 FC` par évacuation et
-`15 USD` par mois (ménage simple) viennent de la grille tarifaire du 18/11/2026
-et sont posés par le seed (`apps/api/prisma/seed.ts`). Ils se changent dans la
-table `Reglage`, sans redéploiement. La grille complète (appartement, commerce,
-école, hôtel, etc.) est dans `apps/web/src/lib/dictionnaires/*.ts` (`formules.grille`).
+**Les prix viennent de la grille tarifaire, gérée dans le back-office** (Réglages › Tarifs,
+table `Tarif`). La grille du 18/11/2026 est posée au premier démarrage, puis la direction
+ajoute, modifie, masque ou réordonne les lignes ; chacune a sa devise, choisie dans la liste
+des devises. Dans chaque formule, le tarif « de référence » (ménage simple) fixe le prix
+appliqué aux abonnés de l'application : le prix d'un passage est débité en francs, converti au
+taux du jour. Le site (grille, menu Tarification, formulaire de contact) lit `/tarifs` ; si l'API
+ne répond pas, il affiche la grille du dictionnaire (`formules.grille`).
+
+**Encaisser dans une autre devise.** L'agent choisit une devise de la liste ; l'API convertit
+en francs au taux du jour (le crédit reste en francs) et garde le montant reçu.
 
 **Une seule commune est ouverte**, Lingwala (le pilote). Le statut de chaque commune vit en
 base ; le back-office l'ouvre ou la ferme, et le site suit.

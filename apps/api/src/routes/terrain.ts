@@ -412,6 +412,16 @@ export async function terrainRoutes(app: FastifyInstance) {
   });
 
   /** Ce que l'agent a encaisse un jour : la somme a remettre en caisse. */
+  /** Les devises dans lesquelles on peut encaisser (la liste du back-office, actives seulement). */
+  app.get('/devises', caisse, async (_request, reply) => {
+    const devises = await prisma.devise.findMany({
+      where: { active: true },
+      orderBy: [{ parDefaut: 'desc' }, { code: 'asc' }],
+      select: { code: true, nom: true, symbole: true, taux: true, decimales: true, parDefaut: true },
+    });
+    return reply.send({ data: devises });
+  });
+
   app.get('/encaissements', caisse, async (request, reply) => {
     const agent = agentDe(request);
     const { date } = lire(z.object({ date: dateSchema.optional() }), request.query);

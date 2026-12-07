@@ -257,6 +257,9 @@ export interface PaiementGestion {
   id: string;
   reference: string;
   montant: number;
+  /** Encaissé dans une autre devise : le montant reçu (le montant ci-dessus est en francs). */
+  montantDevise: number | null;
+  devise: string;
   mode: string;
   objet: string;
   statut: 'EN_ATTENTE' | 'RECU' | 'A_RAPPROCHER' | 'ECHEC';
@@ -372,4 +375,20 @@ export interface RapportParc {
   precedent: { mois: string; total: TotalRapport };
   vehicules: Array<TotalRapport & { vehiculeId: string; nom: string; plaque: string | null; type: 'CAMION' | 'TRICYCLE'; statut: string; interventions: number }>;
   total: TotalRapport;
+}
+
+export interface TarifGestion {
+  id: string;
+  formule: 'PAR_PASSAGE' | 'MENSUELLE';
+  nomFr: string;
+  nomEn: string | null;
+  montant: number;
+  devise: string;
+  symbole: string;
+  decimales: number;
+  /** Le montant converti en francs au taux du jour. */
+  enFrancs: number | null;
+  reference: boolean;
+  ordre: number;
+  actif: boolean;
 }

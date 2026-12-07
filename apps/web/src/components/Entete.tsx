@@ -10,7 +10,7 @@ import {
   lien,
   type Locale,
 } from '@/lib/i18n';
-import { groupesOffres, lienOffre } from '@/lib/offres';
+import { getGroupesOffres, lienOffre } from '@/lib/offres';
 
 const PAGES: Array<keyof typeof CHEMINS> = [
   'accueil',
@@ -22,7 +22,8 @@ const PAGES: Array<keyof typeof CHEMINS> = [
   'questions',
 ];
 
-export function Entete({ locale, page }: { locale: Locale; page: keyof typeof CHEMINS }) {
+export async function Entete({ locale, page }: { locale: Locale; page: keyof typeof CHEMINS }) {
+  const groupes = await getGroupesOffres(locale);
   const t = getDictionnaire(locale);
 
   /** Menus déroulants : « Nos services » liste les activités, « Tarification » les offres. */
@@ -44,7 +45,7 @@ export function Entete({ locale, page }: { locale: Locale; page: keyof typeof CH
     ),
     formules: (
       <div className="nav__sous-liste nav__sous-liste--deux">
-        {groupesOffres(locale).map((groupe) => (
+        {groupes.map((groupe) => (
           <div key={groupe.titre} className="nav__sous-groupe">
             <span className="nav__sous-titre">{groupe.titre}</span>
             <ul>

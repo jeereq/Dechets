@@ -5,12 +5,10 @@ import { ErreurMetier, lire } from '../../lib/erreurs.js';
 import { prisma } from '../../prisma.js';
 
 /** Reglages que le back-office peut modifier, et la forme de chacun. */
+// Les prix (prix_par_passage, prix_mensuel et leurs devises) ne se modifient plus ici : ils viennent des
+// tarifs de référence de la grille tarifaire (routes /tarifs), qui les recopient.
 const REGLES: Record<string, 'nombre' | 'texte' | 'booleen' | 'statistique'> = {
-  prix_par_passage: 'nombre',
-  prix_mensuel: 'nombre',
   passages_par_semaine: 'nombre',
-  devise: 'texte',
-  devise_mensuel: 'texte',
   // Chiffres affiches sur la page « Ou vont vos dechets » ; vides tant que BENIME ne les a pas renseignes.
   stat_plastique_tonnes: 'statistique',
   stat_part_valorisee: 'statistique',

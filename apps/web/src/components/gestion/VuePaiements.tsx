@@ -5,6 +5,7 @@ import { appelerSimple, g, type Page, type PaiementGestion } from '@/lib/gestion
 import { formaterPrix } from '@/lib/format';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { dateHeureFr, MODES, OBJETS, STATUT_PAIEMENT } from './libelles';
+import { ChampMontant, lireNombre, useDevises } from './ChampMontant';
 import { BoutonAjout, Personne, Chargement, Chiffres, Confirmer, EnTete, Etat, ModaleFormulaire, Onglets, Pagination, Vide } from './Petits';
 
 export function VuePaiements({ ctx }: { ctx: ContexteGestion }) {
@@ -95,7 +96,10 @@ export function VuePaiements({ ctx }: { ctx: ContexteGestion }) {
                       {p.agent ? <span className="gs-discret">par {p.agent}</span> : null}
                     </td>
                     <td>{MODES[p.mode] ?? p.mode}</td>
-                    <td className="gs-droite gs-montant">{formaterPrix(p.montant)}</td>
+                    <td className="gs-droite">
+                      <span className="gs-montant">{formaterPrix(p.montant)}</span>
+                      {p.montantDevise !== null ? <span className="gs-discret">reçu {p.montantDevise.toLocaleString('fr-FR')} {p.devise}</span> : null}
+                    </td>
                     <td><Etat statut={p.statut} libelle={STATUT_PAIEMENT[p.statut]} /></td>
                     <td className="gs-droite">
                       {ctx.estChef && ['VIREMENT', 'CASH'].includes(p.mode) && p.statut !== 'RECU' && p.statut !== 'ECHEC' ? (
@@ -131,6 +135,8 @@ export function VuePaiements({ ctx }: { ctx: ContexteGestion }) {
 function FormulaireEncaissement({ ctx: c, onFermer, onFini }: { ctx: ContexteGestion; onFermer: () => void; onFini: () => void }) {
   const [code, setCode] = useState('');
   const [montant, setMontant] = useState('');
+  const { devises, parDefaut } = useDevises(c);
+  const [devise, setDevise] = useState('CDF');
   const [modeEnc, setModeEnc] = useState<'CASH' | 'VIREMENT'>('CASH');
   const [objet, setObjet] = useState('RECHARGE_CREDIT');
   const a = useAction(c);
@@ -142,7 +148,7 @@ function FormulaireEncaissement({ ctx: c, onFermer, onFini }: { ctx: ContexteGes
       onFermer={onFermer}
       onEnvoyer={() =>
         void a.agir(
-          () => appelerSimple('/encaissements', { corps: { menageCode: code, montant: Number(montant), mode: modeEnc, objet } }),
+          () => appelerSimple('/encaissements', { corps: { menageCode: code, montant: lireNombre(montant), devise, mode: modeEnc, objet } }),
           modeEnc === 'CASH' ? 'Encaissement enregistré, crédit ajouté.' : 'Virement enregistré, à rapprocher avec le relevé.',
           onFini,
         )
@@ -162,11 +168,20 @@ function FormulaireEncaissement({ ctx: c, onFermer, onFini }: { ctx: ContexteGes
           N° d’abonné
           <input className="gs-champ" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="MN-0001" required minLength={3} autoFocus />
         </label>
-        <label>
-          Montant (FC)
-          <input className="gs-champ" inputMode="numeric" value={montant} onChange={(e) => setMontant(e.target.value.replace(/\D/g, ''))} required />
-        </label>
       </div>
+      <ChampMontant
+        libelle="Montant reçu"
+        montant={montant}
+        devise={devise}
+        devises={devises.length ? devises : parDefaut ? [parDefaut] : []}
+        onMontant={setMontant}
+        onDevise={(d) => {
+          setDevise(d);
+          setMontant('');
+        }}
+        requis
+        aide="Le crédit de l’abonné est tenu en francs."
+      />
       <label>
         Objet
         <select className="gs-champ" value={objet} onChange={(e) => setObjet(e.target.value)}>

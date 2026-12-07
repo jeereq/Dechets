@@ -14,13 +14,13 @@ export interface Contexte {
   aller: (vue: Vue) => void;
   /** Appelé quand l'API répond 401 : on revient à l'écran de connexion. */
   expirer: () => void;
-  prix: { passage: number; mensuel: number };
+  prix: { passage: number; mensuel: number; deviseMensuel: string };
   telService: string;
 }
 
 export interface DonneesPubliques {
   communes: CommunePublique[];
-  prix: { passage: number; mensuel: number };
+  prix: { passage: number; mensuel: number; deviseMensuel: string };
   telService: string;
 }
 

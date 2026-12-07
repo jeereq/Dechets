@@ -183,6 +183,37 @@ export async function entretienGestion(app: FastifyInstance) {
     return reply.status(201).send({ data: { id: e.id } });
   });
 
+  app.patch<{ Params: { id: string } }>('/entretiens/:id', chef, async (request, reply) => {
+    const e = await prisma.entretien.findUnique({ where: { id: request.params.id } });
+    if (!e) throw new ErreurMetier(404, 'Entretien introuvable.');
+    const c = lire(entretienSchema.partial(), request.body);
+    const faitLe = c.faitLe ?? e.faitLe.toISOString().slice(0, 10);
+    tropTard(faitLe);
+    if (c.vehiculeId) await exigerVehicule(c.vehiculeId);
+    const km = c.kilometrage !== undefined ? c.kilometrage : e.kilometrage;
+    const prochainKm = c.prochainKm !== undefined ? c.prochainKm : e.prochainKm;
+    const prochaineDate = c.prochaineDate !== undefined ? c.prochaineDate : e.prochaineDate?.toISOString().slice(0, 10) ?? null;
+    if (prochainKm != null && km != null && prochainKm <= km) {
+      throw new ErreurMetier(400, 'Le prochain entretien doit être à un kilométrage supérieur à celui d’aujourd’hui.');
+    }
+    if (prochaineDate && prochaineDate <= faitLe) throw new ErreurMetier(400, 'La date du prochain entretien doit être après celle-ci.');
+    await prisma.entretien.update({
+      where: { id: e.id },
+      data: {
+        ...(c.vehiculeId ? { vehiculeId: c.vehiculeId } : {}),
+        ...(c.type ? { type: c.type } : {}),
+        ...(c.faitLe ? { faitLe: minuitUtc(c.faitLe) } : {}),
+        ...(c.kilometrage !== undefined ? { kilometrage: c.kilometrage } : {}),
+        ...(c.cout !== undefined ? { cout: c.cout } : {}),
+        ...(c.note !== undefined ? { note: c.note || null } : {}),
+        ...(c.prochainKm !== undefined ? { prochainKm: c.prochainKm } : {}),
+        ...(c.prochaineDate !== undefined ? { prochaineDate: c.prochaineDate ? minuitUtc(c.prochaineDate) : null } : {}),
+      },
+    });
+    await majCompteur(c.vehiculeId ?? e.vehiculeId, km);
+    return reply.send({ data: { id: e.id } });
+  });
+
   app.delete<{ Params: { id: string } }>('/entretiens/:id', chef, async (request, reply) => {
     const e = await prisma.entretien.findUnique({ where: { id: request.params.id } });
     if (!e) throw new ErreurMetier(404, 'Entretien introuvable.');
@@ -212,6 +243,26 @@ export async function entretienGestion(app: FastifyInstance) {
     });
     await majCompteur(c.vehiculeId, c.kilometrage);
     return reply.status(201).send({ data: { id: a.id } });
+  });
+
+  app.patch<{ Params: { id: string } }>('/carburant/:id', chef, async (request, reply) => {
+    const a = await prisma.achatCarburant.findUnique({ where: { id: request.params.id } });
+    if (!a) throw new ErreurMetier(404, 'Achat introuvable.');
+    const c = lire(carburantSchema.partial(), request.body);
+    if (c.faitLe) tropTard(c.faitLe);
+    if (c.vehiculeId) await exigerVehicule(c.vehiculeId);
+    await prisma.achatCarburant.update({
+      where: { id: a.id },
+      data: {
+        ...(c.vehiculeId ? { vehiculeId: c.vehiculeId } : {}),
+        ...(c.faitLe ? { faitLe: minuitUtc(c.faitLe) } : {}),
+        ...(c.litres !== undefined ? { litres: c.litres } : {}),
+        ...(c.cout !== undefined ? { cout: c.cout } : {}),
+        ...(c.kilometrage !== undefined ? { kilometrage: c.kilometrage } : {}),
+      },
+    });
+    await majCompteur(c.vehiculeId ?? a.vehiculeId, c.kilometrage);
+    return reply.send({ data: { id: a.id } });
   });
 
   app.delete<{ Params: { id: string } }>('/carburant/:id', chef, async (request, reply) => {

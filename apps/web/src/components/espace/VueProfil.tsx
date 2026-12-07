@@ -121,7 +121,7 @@ export function VueProfil({ ctx, onSortie }: { ctx: Contexte; onSortie: () => vo
           </div>
           <span className="champ__aide">
             {formule === 'MENSUELLE'
-              ? remplir(t.inscription.mensuelleTexte, { prix: formaterPrix(ctx.prix.mensuel, 'USD') })
+              ? remplir(t.inscription.mensuelleTexte, { prix: formaterPrix(ctx.prix.mensuel, ctx.prix.deviseMensuel) })
               : remplir(t.inscription.parPassageTexte, { prix: formaterPrix(ctx.prix.passage) })}
           </span>
         </fieldset>

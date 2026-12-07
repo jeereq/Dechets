@@ -149,6 +149,17 @@ export async function menagesGestion(app: FastifyInstance) {
     });
   });
 
+  /** Combien d'abonnés par commune (même filtre d'état) : pour choisir une zone. */
+  app.get('/menages/zones', async (request, reply) => {
+    const { statut } = lire(filtres.pick({ statut: true }), request.query);
+    const groupes = await prisma.menage.groupBy({ by: ['communeId'], where: statut ? { statut } : {}, _count: { _all: true } });
+    const communes = await prisma.commune.findMany({ where: { id: { in: groupes.map((g) => g.communeId) } }, select: { id: true, slug: true, nom: true } });
+    const nombre = new Map(groupes.map((g) => [g.communeId, g._count._all]));
+    return reply.send({
+      data: communes.map((c) => ({ slug: c.slug, nom: c.nom, nombre: nombre.get(c.id) ?? 0 })).sort((a, b) => b.nombre - a.nombre || a.nom.localeCompare(b.nom)),
+    });
+  });
+
   app.get('/menages/:id', async (request, reply) => {
     const { id } = lire(z.object({ id: z.string().min(1) }), request.params);
     const m = await prisma.menage.findUnique({

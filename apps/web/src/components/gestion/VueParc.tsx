@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { g, type EntretiensGestion, type IncidentGestion, type VehiculeGestion } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { dateFr, STATUT_VEHICULE, TYPE_VEHICULE } from './libelles';
+import { ChampUnite, ChoixCartes, dansMois, Raccourcis, Section } from './ChampsFormulaire';
 import { BoutonAjout, Chargement, Chiffres, Confirmer, EnTete, Etat, ModaleFormulaire, Onglets, Vide } from './Petits';
 import { OngletCouts } from './VueCouts';
 import { OngletEntretien } from './VueEntretien';
@@ -78,55 +79,77 @@ function Formulaire({ v, ctx, onFini }: { v: VehiculeGestion | null; ctx: Contex
   return (
     <ModaleFormulaire
       titre={v ? `Modifier ${v.nom}` : 'Ajouter un véhicule'}
-      aide="Les dates d’assurance et de contrôle technique déclenchent une alerte 30 jours avant leur fin."
+      aide={v ? 'Les changements s’appliquent au planning à partir d’aujourd’hui.' : 'Il pourra être attribué à une équipe dans le planning du jour dès qu’il est disponible.'}
+      libelle={v ? 'Enregistrer' : 'Ajouter au parc'}
       large
       occupe={occupe}
       onFermer={onFini}
       onEnvoyer={envoyer}
     >
-      <div className="gs-modale__deux">
-        <label>
-          Nom
-          <input className="gs-champ" value={s.nom} onChange={(e) => maj('nom', e.target.value)} required minLength={2} maxLength={40} placeholder="Tricycle T-03" autoFocus />
-        </label>
-        <label>
-          Plaque
-          <input className="gs-champ" value={s.plaque} onChange={(e) => maj('plaque', e.target.value.toUpperCase())} maxLength={20} placeholder="1234 AB 01" />
-        </label>
-        <label>
-          Type
-          <select className="gs-champ" value={s.type} onChange={(e) => maj('type', e.target.value as Saisie['type'])}>
-            <option value="TRICYCLE">Tricycle</option>
-            <option value="CAMION">Camion</option>
-          </select>
-        </label>
-        <label>
-          Capacité (sacs)
-          <input className="gs-champ" inputMode="numeric" value={s.capaciteSacs} onChange={(e) => maj('capaciteSacs', e.target.value.replace(/\D/g, ''))} maxLength={4} />
-        </label>
-        <label>
-          Kilométrage (compteur)
-          <input className="gs-champ" inputMode="numeric" value={s.kilometrage} onChange={(e) => maj('kilometrage', e.target.value.replace(/\D/g, ''))} maxLength={7} />
-        </label>
-        <label>
-          État
-          <select className="gs-champ" value={s.statut} onChange={(e) => maj('statut', e.target.value as Saisie['statut'])}>
-            {Object.entries(STATUT_VEHICULE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-          </select>
-        </label>
-        <label>
-          Assurance valable jusqu’au
-          <input className="gs-champ" type="date" value={s.assuranceLe} onChange={(e) => maj('assuranceLe', e.target.value)} />
-        </label>
-        <label>
-          Contrôle technique valable jusqu’au
-          <input className="gs-champ" type="date" value={s.controleLe} onChange={(e) => maj('controleLe', e.target.value)} />
-        </label>
+      <Section titre="Le véhicule">
+        <ChoixCartes
+          legende="Type"
+          valeur={s.type}
+          onChange={(t) => maj('type', t)}
+          colonnes={2}
+          options={[
+            { id: 'TRICYCLE', titre: 'Tricycle', detail: 'Ruelles et avenues étroites, petites tournées' },
+            { id: 'CAMION', titre: 'Camion', detail: 'Grandes tournées et évacuation vers la décharge' },
+          ]}
+        />
+        <div className="gs-modale__deux">
+          <label>
+            Nom
+            <input className="gs-champ" value={s.nom} onChange={(e) => maj('nom', e.target.value)} required minLength={2} maxLength={40} placeholder={s.type === 'CAMION' ? 'Camion C-02' : 'Tricycle T-03'} autoFocus />
+          </label>
+          <label>
+            Plaque
+            <input className="gs-champ" value={s.plaque} onChange={(e) => maj('plaque', e.target.value.toUpperCase())} maxLength={20} placeholder="1234 AB 01" />
+          </label>
+          <ChampUnite libelle="Capacité" unite="sacs" valeur={s.capaciteSacs} onChange={(x) => maj('capaciteSacs', x)} max={4} placeholder={s.type === 'CAMION' ? '300' : '40'} />
+          <ChampUnite
+            libelle="Compteur"
+            unite="km"
+            valeur={s.kilometrage}
+            onChange={(x) => maj('kilometrage', x)}
+            aide={v?.kilometrage != null ? `Dernier relevé : ${v.kilometrage.toLocaleString('fr-FR')} km. Il ne recule jamais.` : 'Mis à jour ensuite par les départs et retours des chauffeurs.'}
+          />
+        </div>
+      </Section>
+
+      <Section titre="État">
+        <ChoixCartes
+          legende="Disponibilité"
+          valeur={s.statut}
+          onChange={(x) => maj('statut', x)}
+          colonnes={4}
+          options={[
+            { id: 'DISPONIBLE', titre: STATUT_VEHICULE.DISPONIBLE!, detail: 'Peut partir en tournée' },
+            { id: 'EN_ENTRETIEN', titre: STATUT_VEHICULE.EN_ENTRETIEN!, detail: 'Au garage' },
+            { id: 'EN_PANNE', titre: STATUT_VEHICULE.EN_PANNE!, detail: 'Ne peut plus rouler' },
+            { id: 'HORS_SERVICE', titre: STATUT_VEHICULE.HORS_SERVICE!, detail: 'Retiré du parc' },
+          ]}
+        />
         <label>
           Note
           <input className="gs-champ" value={s.note} onChange={(e) => maj('note', e.target.value)} maxLength={300} placeholder="Ex. pneu arrière à surveiller" />
         </label>
-      </div>
+      </Section>
+
+      <Section titre="Papiers" aide="Une alerte apparaît 30 jours avant la fin, ici et sur le tableau de bord.">
+        <div className="gs-modale__deux">
+          <div className="gs-montant-champ">
+            <label htmlFor="assurance">Assurance valable jusqu’au</label>
+            <input id="assurance" className="gs-champ" type="date" value={s.assuranceLe} onChange={(e) => maj('assuranceLe', e.target.value)} />
+            <Raccourcis options={[{ libelle: 'dans 6 mois', onClick: () => maj('assuranceLe', dansMois(6)) }, { libelle: 'dans 1 an', onClick: () => maj('assuranceLe', dansMois(12)) }]} />
+          </div>
+          <div className="gs-montant-champ">
+            <label htmlFor="controle">Contrôle technique valable jusqu’au</label>
+            <input id="controle" className="gs-champ" type="date" value={s.controleLe} onChange={(e) => maj('controleLe', e.target.value)} />
+            <Raccourcis options={[{ libelle: 'dans 6 mois', onClick: () => maj('controleLe', dansMois(6)) }, { libelle: 'dans 1 an', onClick: () => maj('controleLe', dansMois(12)) }]} />
+          </div>
+        </div>
+      </Section>
     </ModaleFormulaire>
   );
 }

@@ -34,7 +34,9 @@ const corpsPaiement = z.discriminatedUnion('mode', [
 
 const corpsEncaissement = z.object({
   menageCode: z.string().trim().min(3),
-  montant: z.number().int().min(MONTANT_MIN).max(MONTANT_MAX),
+  // Dans la devise choisie (francs par défaut) ; converti en francs au taux du jour.
+  montant: z.number().positive().max(1_000_000_000),
+  devise: z.string().trim().toUpperCase().min(3).max(6).default('CDF'),
   mode: z.enum(['CASH', 'VIREMENT']),
   objet: z.enum(['PASSAGE', 'ABONNEMENT', 'RECHARGE_CREDIT']).default('RECHARGE_CREDIT'),
 });
@@ -47,10 +49,14 @@ const present = (p: {
   objet: string;
   statut: string;
   creeLe: Date;
+  montantDevise?: number | null;
+  deviseCode?: string | null;
 }) => ({
   id: p.id,
   reference: p.reference,
   montant: p.montant,
+  montantDevise: p.montantDevise ?? null,
+  devise: p.deviseCode ?? 'CDF',
   mode: p.mode,
   objet: p.objet,
   statut: p.statut,
@@ -236,12 +242,22 @@ export async function paiementsRoutes(app: FastifyInstance) {
     const menage = await prisma.menage.findUnique({ where: { code: corps.menageCode.toUpperCase() } });
     if (!menage) throw new ErreurMetier(404, 'Abonne introuvable. Verifiez le numero.');
 
+    // La devise doit être dans la liste du back-office ; le crédit, lui, reste en francs.
+    const devise = await prisma.devise.findUnique({ where: { code: corps.devise } });
+    if (!devise || !devise.active) throw new ErreurMetier(400, `La devise ${corps.devise} n’est pas dans la liste des devises actives.`);
+    const francs = Math.round(corps.montant * devise.taux);
+    if (devise.code === 'CDF' && !Number.isInteger(corps.montant)) throw new ErreurMetier(400, 'Un montant en francs est un nombre entier.');
+    if (francs < MONTANT_MIN || francs > MONTANT_MAX) {
+      throw new ErreurMetier(400, `Le montant doit être compris entre ${MONTANT_MIN.toLocaleString('fr-FR')} et ${MONTANT_MAX.toLocaleString('fr-FR')} FC (soit ${francs.toLocaleString('fr-FR')} FC ici).`);
+    }
+
     const paiement = await prisma.$transaction(async (tx) =>
       tx.paiement.create({
         data: {
           reference: await prochaineReference(tx, 'PM'),
           menageId: menage.id,
-          montant: corps.montant,
+          montant: francs,
+          ...(devise.code !== 'CDF' ? { montantDevise: corps.montant, deviseCode: devise.code } : {}),
           mode: corps.mode,
           objet: corps.objet,
           agentId: agent.id,

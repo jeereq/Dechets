@@ -5,9 +5,10 @@ import { g } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { Chargement, EnTete, Onglets } from './Petits';
 import { CarteDevises } from './VueDevises';
+import { CarteTarifs } from './VueTarifs';
 
 type Valeurs = Record<string, string>;
-type Genre = 'entier' | 'decimal' | 'devise';
+type Genre = 'entier' | 'decimal';
 
 interface Champ {
   cle: string;
@@ -32,22 +33,13 @@ interface Theme {
 /** Les réglages par thème : chaque carte s'enregistre seule, et le site public lit ces valeurs. */
 const THEMES: Theme[] = [
   {
-    id: 'tarifs',
-    titre: 'Tarifs',
-    intro: 'Les prix que voient les abonnés sur le site et dans l’application.',
+    id: 'abonnement',
+    titre: 'Abonnement',
+    intro: 'Ce que comprend la formule mensuelle. Les prix se règlent dans l’onglet « Tarifs ».',
     groupes: [
       {
-        titre: 'Passage à la demande',
+        titre: 'Formule mensuelle',
         champs: [
-          { cle: 'prix_par_passage', libelle: 'Prix d’un passage', aide: 'Débité du crédit à chaque demande de passage.', genre: 'entier' },
-          { cle: 'devise', libelle: 'Devise', genre: 'devise' },
-        ],
-      },
-      {
-        titre: 'Abonnement mensuel',
-        champs: [
-          { cle: 'prix_mensuel', libelle: 'Prix par mois', aide: 'Affiché sur le site et à l’inscription.', genre: 'entier' },
-          { cle: 'devise_mensuel', libelle: 'Devise', genre: 'devise' },
           { cle: 'passages_par_semaine', libelle: 'Passages par semaine', aide: 'Nombre de passages compris dans la formule mensuelle.', genre: 'entier' },
         ],
       },
@@ -110,9 +102,6 @@ function CarteTheme({
 
   function saisie(champ: Champ) {
     const valeur = v[champ.cle] ?? '';
-    if (champ.genre === 'devise') {
-      return <input className="gs-champ" value={valeur} onChange={(e) => maj(champ.cle, e.target.value.toUpperCase())} required minLength={2} maxLength={6} />;
-    }
     if (champ.genre === 'decimal') {
       return <input className="gs-champ" inputMode="decimal" value={valeur} onChange={(e) => maj(champ.cle, e.target.value.replace(/[^\d.,]/g, ''))} maxLength={10} />;
     }
@@ -175,19 +164,22 @@ function CarteTheme({
 
 export function VueReglages({ ctx }: { ctx: ContexteGestion }) {
   const { donnees, erreur, recharger } = useCharge<Valeurs>('/reglages', ctx);
-  const [theme, setTheme] = useState(THEMES[0]!.id);
+  const [theme, setTheme] = useState('tarifs');
   if (!donnees) return <Chargement erreur={erreur} onReessayer={recharger} />;
 
   return (
     <>
       <EnTete titre="Réglages" aide="Réservés à l’administrateur. Le site public lit ces valeurs : pas besoin de le republier." />
-      <Onglets etiquette="Thèmes des réglages" actif={theme} onChange={setTheme} onglets={[...THEMES.map((t) => ({ id: t.id, libelle: t.titre })), { id: 'devises', libelle: 'Devises' }]} />
+      <Onglets etiquette="Thèmes des réglages" actif={theme} onChange={setTheme} onglets={[{ id: 'tarifs', libelle: 'Tarifs' }, ...THEMES.map((t) => ({ id: t.id, libelle: t.titre })), { id: 'devises', libelle: 'Devises' }]} />
       {/* Tous les thèmes restent montés : changer d'onglet ne perd pas une saisie non enregistrée. */}
       {THEMES.map((t) => (
         <div key={t.id} hidden={t.id !== theme} role="tabpanel" aria-labelledby={`onglet-${t.id}`}>
           <CarteTheme theme={t} initial={donnees} ctx={ctx} onEnregistre={recharger} />
         </div>
       ))}
+      <div hidden={theme !== 'tarifs'} role="tabpanel" aria-labelledby="onglet-tarifs" className="gs-pile">
+        <CarteTarifs ctx={ctx} />
+      </div>
       <div hidden={theme !== 'devises'} role="tabpanel" aria-labelledby="onglet-devises">
         <CarteDevises ctx={ctx} />
       </div>

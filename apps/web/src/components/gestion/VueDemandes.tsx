@@ -5,6 +5,7 @@ import { g, type DemandeGestion, type EquipeGestion } from '@/lib/gestion-api';
 import { formaterPrix } from '@/lib/format';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { dateFr, STATUT_DEMANDE, TYPE_DEMANDE } from './libelles';
+import { FiltreZone } from './FiltreZone';
 import { Avatar, Chargement, Confirmer, EnTete, Etat, ModaleFormulaire, Onglets, Vide } from './Petits';
 
 const ONGLETS = [
@@ -23,7 +24,9 @@ const demain = () => {
 
 export function VueDemandes({ ctx }: { ctx: ContexteGestion }) {
   const [statut, setStatut] = useState('');
-  const { donnees, erreur, recharger } = useCharge<DemandeGestion[]>(`/demandes${statut ? `?statut=${statut}` : ''}`, ctx);
+  const [zone, setZone] = useState('');
+  const parametres = new URLSearchParams({ ...(statut ? { statut } : {}), ...(zone ? { communeSlug: zone } : {}) }).toString();
+  const { donnees, erreur, recharger } = useCharge<DemandeGestion[]>(`/demandes${parametres ? `?${parametres}` : ''}`, ctx);
   const { donnees: equipes } = useCharge<EquipeGestion[]>('/equipes', ctx);
   const { occupe, agir } = useAction(ctx);
   const [planif, setPlanif] = useState<string | null>(null);
@@ -47,10 +50,15 @@ export function VueDemandes({ ctx }: { ctx: ContexteGestion }) {
         onglets={ONGLETS}
       />
 
+      <div className="gs-barre-outils">
+        <FiltreZone ctx={ctx} source={`/demandes/zones${statut ? `?statut=${statut}` : ''}`} valeur={zone} onChange={setZone} quoi="demandes" />
+        {donnees ? <span className="gs-discret">{donnees.length} demande{donnees.length > 1 ? 's' : ''}{zone ? ' dans cette zone' : ''}</span> : null}
+      </div>
+
       {!donnees ? (
         <Chargement erreur={erreur} onReessayer={recharger} />
       ) : donnees.length === 0 ? (
-        <Vide icone="demandes">Aucune demande ici.</Vide>
+        <Vide icone="demandes">{zone ? 'Aucune demande dans cette zone.' : 'Aucune demande ici.'}</Vide>
       ) : (
         <ul className="gs-cartes-liste gs-cartes-liste--grille gs-cartes-liste--larges">
           {donnees.map((d) => (

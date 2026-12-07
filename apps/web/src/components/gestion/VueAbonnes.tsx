@@ -21,6 +21,7 @@ import {
   STATUT_PASSAGE,
   TYPE_DEMANDE,
 } from './libelles';
+import { FiltreZone } from './FiltreZone';
 import { FormulaireAbonne } from './FormulaireAbonne';
 import { BoutonAjout, Chargement, Chiffres, EnTete, Etat, Onglets, Pagination, Personne, Vide } from './Petits';
 
@@ -31,6 +32,7 @@ export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
   const [page, setPage] = useState(1);
   const [ouvert, setOuvert] = useState<string | null>(null);
   const [ajout, setAjout] = useState(false);
+  const [zone, setZone] = useState('');
   // Un raccourci du tableau de bord (« comptes à valider ») choisit l'onglet à l'arrivée.
   useEffect(() => {
     if (ctx.filtre) {
@@ -39,7 +41,7 @@ export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
     }
   }, [ctx.filtre]);
 
-  const chemin = `/menages?page=${page}&taille=15${recherche ? `&q=${encodeURIComponent(recherche)}` : ''}${statut ? `&statut=${statut}` : ''}`;
+  const chemin = `/menages?page=${page}&taille=15${recherche ? `&q=${encodeURIComponent(recherche)}` : ''}${statut ? `&statut=${statut}` : ''}${zone ? `&communeSlug=${zone}` : ''}`;
   const { donnees, erreur, chargement, recharger } = useCharge<Page<LigneMenage> & { aValider: number }>(chemin, ctx);
 
   return (
@@ -103,13 +105,23 @@ export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
           onChange={(e) => setQ(e.target.value)}
           aria-label="Rechercher un abonné"
         />
+        <FiltreZone
+          ctx={ctx}
+          source={`/menages/zones${statut ? `?statut=${statut}` : ''}`}
+          valeur={zone}
+          onChange={(z) => {
+            setZone(z);
+            setPage(1);
+          }}
+          quoi="abonnés"
+        />
         <button className="gs-bouton gs-bouton--plein">Chercher</button>
       </form>
 
       {!donnees ? (
         <Chargement erreur={erreur} onReessayer={recharger} forme="tableau" />
       ) : donnees.elements.length === 0 ? (
-        <Vide icone="abonnes">Aucun abonné ne correspond.</Vide>
+        <Vide icone="abonnes">{zone ? 'Aucun abonné ne correspond dans cette zone.' : 'Aucun abonné ne correspond.'}</Vide>
       ) : (
         <div className={`gs-tableau-boite${chargement ? ' gs-charge' : ''}`}>
           <table className="gs-tableau">

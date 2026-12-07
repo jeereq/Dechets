@@ -2,16 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { formaterMontant } from '@/lib/format';
-import { g, type DeviseAffichee, type EcheanceParc, type EntretiensGestion, type VehiculeGestion } from '@/lib/gestion-api';
+import { g, type EcheanceParc, type EntretiensGestion, type VehiculeGestion } from '@/lib/gestion-api';
+import { ChampMontant, useDevises, versFrancs } from './ChampMontant';
+import { Apercu, ChampUnite, ChoixCartes, dansMois, Raccourcis, Section } from './ChampsFormulaire';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { dateFr, TYPE_ENTRETIEN } from './libelles';
 import { BoutonAjout, Chargement, Confirmer, ModaleFormulaire, Vide } from './Petits';
-
-/** Un montant saisi dans la devise par défaut, converti en francs pour l'API. */
-export const enFrancs = (saisie: string, devise: DeviseAffichee) => {
-  const n = Number(saisie.replace(/\s/g, '').replace(',', '.'));
-  return Number.isFinite(n) ? Math.round(n * devise.taux) : 0;
-};
 
 const aujourdhui = () => new Date(Date.now() + 3600 * 1000).toISOString().slice(0, 10);
 
@@ -40,87 +36,183 @@ function APrevoir({ echeances }: { echeances: EcheanceParc[] }) {
   );
 }
 
-function Formulaire({ devise, vehicules, ctx, onFermer, onFini }: { devise: DeviseAffichee; vehicules: VehiculeGestion[]; ctx: ContexteGestion; onFermer: () => void; onFini: () => void }) {
-  const { occupe, agir } = useAction(ctx);
-  const actifs = vehicules.filter((v) => v.statut !== 'HORS_SERVICE');
-  const [s, setS] = useState({ vehiculeId: '', type: 'VIDANGE', faitLe: aujourdhui(), kilometrage: '', cout: '', prochainKm: '', prochaineDate: '', note: '' });
-  const maj = (k: keyof typeof s, v: string) => setS((x) => ({ ...x, [k]: v }));
+type Entretien = EntretiensGestion['entretiens'][number];
 
-  // Le compteur actuel du véhicule sert de point de départ.
+/** Intervalle habituel avant le prochain entretien de chaque sorte (proposé, modifiable). */
+const INTERVALLES: Record<string, { km?: number; mois?: number; detail: string }> = {
+  VIDANGE: { km: 5000, mois: 3, detail: 'Tous les 5 000 km ou 3 mois' },
+  PNEUS: { km: 20000, detail: 'Tous les 20 000 km environ' },
+  FREINS: { km: 10000, mois: 6, detail: 'Plaquettes, liquide' },
+  REVISION: { mois: 6, detail: 'Contrôle général' },
+  REPARATION: { detail: 'Panne, casse' },
+  AUTRE: { detail: 'Lavage, batterie…' },
+};
+
+const km = (n: number) => `${n.toLocaleString('fr-FR').replace(/ | /g, ' ')} km`;
+
+function Formulaire({
+  entretien,
+  vehicules,
+  ctx,
+  onFermer,
+  onFini,
+}: {
+  entretien: Entretien | null;
+  vehicules: VehiculeGestion[];
+  ctx: ContexteGestion;
+  onFermer: () => void;
+  onFini: () => void;
+}) {
+  const { occupe, agir } = useAction(ctx);
+  const { devises } = useDevises(ctx);
+  const actifs = vehicules.filter((v) => v.statut !== 'HORS_SERVICE' || v.id === entretien?.vehiculeId);
+  const [s, setS] = useState(() =>
+    entretien
+      ? {
+          vehiculeId: entretien.vehiculeId,
+          type: entretien.type as string,
+          faitLe: entretien.faitLe,
+          kilometrage: entretien.kilometrage !== null ? String(entretien.kilometrage) : '',
+          cout: entretien.cout ? String(entretien.cout) : '',
+          devise: 'CDF',
+          prochainKm: entretien.prochainKm !== null ? String(entretien.prochainKm) : '',
+          prochaineDate: entretien.prochaineDate ?? '',
+          note: entretien.note ?? '',
+        }
+      : { vehiculeId: '', type: 'VIDANGE', faitLe: aujourdhui(), kilometrage: '', cout: '', devise: 'CDF', prochainKm: '', prochaineDate: '', note: '' },
+  );
+  const maj = (k: keyof typeof s, v: string) => setS((x) => ({ ...x, [k]: v }));
+  const vehicule = vehicules.find((x) => x.id === s.vehiculeId);
+  const compteur = s.kilometrage ? Number(s.kilometrage) : null;
+  const intervalle = INTERVALLES[s.type] ?? { detail: '' };
+
+  // Nouveau : le compteur du véhicule sert de point de départ, puis l'échéance habituelle est proposée.
   useEffect(() => {
+    if (entretien) return;
     const v = vehicules.find((x) => x.id === s.vehiculeId);
-    setS((x) => ({ ...x, kilometrage: v?.kilometrage != null ? String(v.kilometrage) : '' }));
-  }, [s.vehiculeId, vehicules]);
+    const depuis = v?.kilometrage ?? null;
+    setS((x) => {
+      const i = INTERVALLES[x.type];
+      return {
+        ...x,
+        kilometrage: depuis !== null ? String(depuis) : '',
+        prochainKm: i?.km && depuis !== null ? String(depuis + i.km) : '',
+        prochaineDate: i?.mois ? dansMois(i.mois, x.faitLe) : '',
+      };
+    });
+  }, [s.vehiculeId, vehicules, entretien]);
+
+  function proposerEcheance(type: string, depuis: number | null) {
+    const i = INTERVALLES[type];
+    setS((x) => ({
+      ...x,
+      type,
+      prochainKm: i?.km && depuis !== null ? String(depuis + i.km) : '',
+      prochaineDate: i?.mois ? dansMois(i.mois, x.faitLe) : '',
+    }));
+  }
 
   function envoyer() {
+    const corps = {
+      vehiculeId: s.vehiculeId,
+      type: s.type,
+      faitLe: s.faitLe,
+      kilometrage: compteur,
+      cout: versFrancs(s.cout || '0', s.devise, devises),
+      prochainKm: s.prochainKm ? Number(s.prochainKm) : null,
+      prochaineDate: s.prochaineDate || null,
+      note: s.note || null,
+    };
     void agir(
-      () =>
-        g('/entretiens', {
-          corps: {
-            vehiculeId: s.vehiculeId,
-            type: s.type,
-            faitLe: s.faitLe,
-            kilometrage: s.kilometrage ? Number(s.kilometrage) : null,
-            cout: enFrancs(s.cout, devise),
-            prochainKm: s.prochainKm ? Number(s.prochainKm) : null,
-            prochaineDate: s.prochaineDate || null,
-            note: s.note || null,
-          },
-        }),
-      'Entretien enregistré.',
+      () => (entretien ? g(`/entretiens/${entretien.id}`, { methode: 'PATCH', corps }) : g('/entretiens', { corps })),
+      entretien ? 'Entretien modifié.' : 'Entretien enregistré.',
       onFini,
     );
   }
 
+  const prochain = [s.prochainKm ? `à ${km(Number(s.prochainKm))}` : null, s.prochaineDate ? `le ${dateFr(s.prochaineDate)}` : null].filter(Boolean);
+
   return (
     <ModaleFormulaire
-      titre="Enregistrer un entretien"
-      aide="Indiquez aussi la prochaine échéance : le tableau de bord vous préviendra à temps."
+      titre={entretien ? `Modifier l’entretien du ${dateFr(entretien.faitLe)}` : 'Enregistrer un entretien'}
+      aide="Indiquez la prochaine échéance : l’onglet Entretien et le tableau de bord préviendront à temps."
+      libelle={entretien ? 'Enregistrer' : 'Enregistrer l’entretien'}
       large
       occupe={occupe}
       desactive={!s.vehiculeId}
       onFermer={onFermer}
       onEnvoyer={envoyer}
     >
-      <div className="gs-modale__deux">
-        <label>
-          Véhicule
-          <select className="gs-champ" value={s.vehiculeId} onChange={(e) => maj('vehiculeId', e.target.value)} required autoFocus>
-            <option value="">Choisir…</option>
-            {actifs.map((v) => <option key={v.id} value={v.id}>{v.nom}</option>)}
-          </select>
-        </label>
-        <label>
-          Sorte
-          <select className="gs-champ" value={s.type} onChange={(e) => maj('type', e.target.value)}>
-            {Object.entries(TYPE_ENTRETIEN).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-          </select>
-        </label>
-        <label>
-          Fait le
-          <input className="gs-champ" type="date" value={s.faitLe} max={aujourdhui()} onChange={(e) => maj('faitLe', e.target.value)} required />
-        </label>
-        <label>
-          Compteur (km)
-          <input className="gs-champ" inputMode="numeric" value={s.kilometrage} onChange={(e) => maj('kilometrage', e.target.value.replace(/\D/g, ''))} maxLength={7} />
-        </label>
-        <label>
-          Coût ({devise.symbole})
-          <input className="gs-champ" inputMode="decimal" value={s.cout} onChange={(e) => maj('cout', e.target.value.replace(/[^\d.,]/g, ''))} maxLength={12} placeholder="0" />
-        </label>
-        <label>
-          Prochain entretien à (km)
-          <input className="gs-champ" inputMode="numeric" value={s.prochainKm} onChange={(e) => maj('prochainKm', e.target.value.replace(/\D/g, ''))} maxLength={7} />
-        </label>
-        <label>
-          …ou à la date
-          <input className="gs-champ" type="date" value={s.prochaineDate} min={s.faitLe} onChange={(e) => maj('prochaineDate', e.target.value)} />
-        </label>
+      <Section titre="Ce qui a été fait">
+        <div className="gs-modale__deux">
+          <label>
+            Véhicule
+            <select className="gs-champ" value={s.vehiculeId} onChange={(e) => maj('vehiculeId', e.target.value)} required autoFocus={!entretien}>
+              <option value="">Choisir…</option>
+              {actifs.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.nom}
+                  {v.kilometrage != null ? ` · ${km(v.kilometrage)}` : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Fait le
+            <input className="gs-champ" type="date" value={s.faitLe} max={aujourdhui()} onChange={(e) => maj('faitLe', e.target.value)} required />
+          </label>
+        </div>
+        <ChoixCartes
+          legende="Sorte d’entretien"
+          valeur={s.type}
+          onChange={(t) => (entretien ? maj('type', t) : proposerEcheance(t, compteur))}
+          colonnes={3}
+          options={Object.entries(TYPE_ENTRETIEN).map(([id, titre]) => ({ id, titre, detail: INTERVALLES[id]?.detail }))}
+        />
+        <div className="gs-modale__deux">
+          <ChampUnite
+            libelle="Compteur ce jour-là"
+            unite="km"
+            valeur={s.kilometrage}
+            onChange={(x) => maj('kilometrage', x)}
+            aide={vehicule?.kilometrage != null ? `Dernier relevé du véhicule : ${km(vehicule.kilometrage)}` : undefined}
+          />
+          <ChampMontant libelle="Coût" montant={s.cout} devise={s.devise} devises={devises} onMontant={(x) => maj('cout', x)} onDevise={(x) => maj('devise', x)} aide="Pièces et main-d’œuvre. Laisser vide si gratuit." />
+        </div>
         <label>
           Note
-          <input className="gs-champ" value={s.note} onChange={(e) => maj('note', e.target.value)} maxLength={300} placeholder="Ex. huile 15W40, garage Kimbanseke" />
+          <input className="gs-champ" value={s.note} onChange={(e) => maj('note', e.target.value)} maxLength={300} placeholder="Ex. huile 15W40, garage de Kimbanseke" />
         </label>
-      </div>
+      </Section>
+
+      <Section titre="Prochaine échéance" aide="Au kilométrage, à la date, ou les deux : l’alerte part au premier atteint.">
+        <div className="gs-modale__deux">
+          <div className="gs-montant-champ">
+            <ChampUnite libelle="Au compteur" unite="km" valeur={s.prochainKm} onChange={(x) => maj('prochainKm', x)} />
+            {compteur !== null ? (
+              <Raccourcis
+                options={[3000, 5000, 10000, 20000].map((n) => ({ libelle: `+${km(n)}`, onClick: () => maj('prochainKm', String(compteur + n)) }))}
+              />
+            ) : null}
+          </div>
+          <div className="gs-montant-champ">
+            <label htmlFor="prochaine-date">Ou à la date</label>
+            <input id="prochaine-date" className="gs-champ" type="date" value={s.prochaineDate} min={s.faitLe} onChange={(e) => maj('prochaineDate', e.target.value)} />
+            <Raccourcis options={[3, 6, 12].map((n) => ({ libelle: n === 12 ? 'dans 1 an' : `dans ${n} mois`, onClick: () => maj('prochaineDate', dansMois(n, s.faitLe)) }))} />
+          </div>
+        </div>
+        <Apercu>
+          {prochain.length ? (
+            <>
+              Prochain{s.type === 'REVISION' || s.type === 'REPARATION' ? 'e' : ''} {(TYPE_ENTRETIEN[s.type] ?? '').toLowerCase()} {vehicule ? `de ${vehicule.nom} ` : ''}
+              <strong>{prochain.join(' ou ')}</strong>
+              {prochain.length > 1 ? ', au premier des deux.' : '.'}
+            </>
+          ) : (
+            'Aucune échéance : pas d’alerte pour cet entretien.'
+          )}
+        </Apercu>
+      </Section>
     </ModaleFormulaire>
   );
 }
@@ -130,7 +222,7 @@ export function OngletEntretien({ ctx }: { ctx: ContexteGestion }) {
   const { donnees, erreur, recharger } = useCharge<EntretiensGestion>('/entretiens', ctx);
   const { donnees: vehicules } = useCharge<VehiculeGestion[]>('/vehicules', ctx);
   const { occupe, agir } = useAction(ctx);
-  const [ajout, setAjout] = useState(false);
+  const [edition, setEdition] = useState<Entretien | 'nouveau' | null>(null);
 
   if (!donnees || !vehicules) return <Chargement erreur={erreur} onReessayer={recharger} forme="tableau" />;
   const { devise, echeances, entretiens } = donnees;
@@ -138,14 +230,14 @@ export function OngletEntretien({ ctx }: { ctx: ContexteGestion }) {
   return (
     <>
       <APrevoir echeances={echeances} />
-      {ajout ? (
+      {edition ? (
         <Formulaire
-          devise={devise}
+          entretien={edition === 'nouveau' ? null : edition}
           vehicules={vehicules}
           ctx={ctx}
-          onFermer={() => setAjout(false)}
+          onFermer={() => setEdition(null)}
           onFini={() => {
-            setAjout(false);
+            setEdition(null);
             recharger();
           }}
         />
@@ -153,7 +245,7 @@ export function OngletEntretien({ ctx }: { ctx: ContexteGestion }) {
       <section className="gs-panneau gs-theme">
         <header className="gs-theme__tete gs-theme__tete--actions">
           <h2>Historique</h2>
-          <BoutonAjout onClick={() => setAjout(true)}>Enregistrer un entretien</BoutonAjout>
+          <BoutonAjout onClick={() => setEdition('nouveau')}>Enregistrer un entretien</BoutonAjout>
         </header>
         {entretiens.length === 0 ? (
           <Vide icone="parc">Aucun entretien enregistré pour l’instant.</Vide>
@@ -181,12 +273,15 @@ export function OngletEntretien({ ctx }: { ctx: ContexteGestion }) {
                       )}
                     </td>
                     <td className="gs-droite">
+                      <div className="gs-devise__actions">
+                      <button className="gs-bouton gs-bouton--petit" onClick={() => setEdition(e)}>Modifier</button>
                       <Confirmer
                         libelle="Supprimer"
                         question="Supprimer cet entretien ? Les coûts du rapport seront recalculés."
                         occupe={occupe}
                         onConfirme={() => void agir(() => g(`/entretiens/${e.id}`, { methode: 'DELETE' }), 'Entretien supprimé.', recharger)}
                       />
+                      </div>
                     </td>
                   </tr>
                 ))}

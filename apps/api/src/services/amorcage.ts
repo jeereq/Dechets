@@ -1,5 +1,6 @@
 import { COMMUNES_KINSHASA } from '@benime/shared';
 import { hacherMotDePasse, motDePasseSchema } from '../lib/motdepasse.js';
+import { amorcerTarifs } from '../lib/tarifs.js';
 import { prisma } from '../prisma.js';
 
 type Journal = { info: (message: string) => void; warn: (message: string) => void };
@@ -55,6 +56,9 @@ export async function amorcer(journal: Journal = console) {
   for (const reglage of REGLAGES) {
     await prisma.reglage.upsert({ where: { cle: reglage.cle }, update: {}, create: reglage });
   }
+
+  // Grille tarifaire de départ (une seule fois) ; ses tarifs de référence fixent les prix ci-dessus.
+  await amorcerTarifs();
 
   const telephone = process.env.ADMIN_TELEPHONE?.replace(/[\s.-]/g, '');
   if (telephone && /^\+243\d{9}$/.test(telephone)) {

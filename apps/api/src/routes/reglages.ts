@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { presenterTarif } from '../lib/tarifs.js';
 import { prisma } from '../prisma.js';
 
 /** Reglages que le site public a le droit de lire. */
@@ -24,5 +25,15 @@ export async function reglagesRoutes(app: FastifyInstance) {
 
     const data = Object.fromEntries(reglages.map((r) => [r.cle, r.valeur]));
     return { data };
+  });
+
+  /** La grille tarifaire affichee sur le site : seulement les lignes visibles, dans l'ordre choisi. */
+  app.get('/tarifs', async () => {
+    const tarifs = await prisma.tarif.findMany({
+      where: { actif: true },
+      orderBy: [{ formule: 'asc' }, { ordre: 'asc' }],
+      include: { devise: true },
+    });
+    return { data: tarifs.map(presenterTarif) };
   });
 }
