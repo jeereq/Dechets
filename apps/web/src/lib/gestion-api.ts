@@ -188,9 +188,11 @@ export interface LigneMenage {
   nom: string;
   telephone: string;
   commune: { nom: string; slug: string };
+  quartier: string | null;
   avenue: string;
   parcelle: string;
   formule: 'PAR_PASSAGE' | 'MENSUELLE';
+  typeAbonne: string | null;
   credit: number;
   statut: 'A_VALIDER' | 'ACTIF' | 'SUSPENDU' | 'RESILIE';
   equipe: { id: string; nom: string } | null;
@@ -200,6 +202,12 @@ export interface LigneMenage {
 
 export interface DetailMenage extends Omit<LigneMenage, 'commune'> {
   commune: { nom: string; slug: string; statut: string };
+  tarifId: string | null;
+  prix: number | null;
+  prixDevise: string | null;
+  evacuationsParSemaine: number | null;
+  /** 1 = lundi … 7 = dimanche. */
+  joursPassage: number[];
   repere: string | null;
   langue: 'FR' | 'EN';
   alerteSms: boolean;

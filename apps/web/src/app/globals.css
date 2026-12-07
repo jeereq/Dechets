@@ -7871,3 +7871,19 @@ html.gs-sans-defilement {
   outline: 3px solid color-mix(in srgb, var(--vert) 45%, transparent);
   outline-offset: 2px;
 }
+
+/* Jours de passage d'un abonné */
+.gs-jours--abonne {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.gs-jours--abonne > * {
+  min-width: 0;
+  padding-inline: 0;
+}
+
+.gs-jour--off {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

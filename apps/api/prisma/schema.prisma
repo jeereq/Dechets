@@ -94,10 +94,23 @@ model Menage {
   telephone       String       @unique
   communeId       String
   commune         Commune      @relation(fields: [communeId], references: [id])
+  /// Quartier, entre la commune et l'avenue.
+  quartier        String?
   avenue          String
   parcelle        String
   repere          String?
   formule         Formule      @default(MENSUELLE)
+  /// Type d'abonné : une ligne de la grille tarifaire (Ménage simple, Appartement, École / Église…).
+  tarifId         String?
+  tarif           Tarif?       @relation(fields: [tarifId], references: [id], onDelete: SetNull)
+  /// Libellé du type au moment de l'inscription (reste lisible si la ligne de la grille est supprimée).
+  typeAbonne      String?
+  /// Prix convenu, dans sa devise (prérempli depuis la grille, modifiable s'il est négocié).
+  prix            Float?
+  prixDevise      String?
+  /// Formule mensuelle : nombre d'évacuations par semaine et jours de passage (1 = lundi … 7 = dimanche).
+  evacuationsParSemaine Int?
+  joursPassage    Int[]        @default([])
   langue          Langue       @default(FR)
   alerteSms       Boolean      @default(true)
   alerteWa        Boolean      @default(true)
@@ -613,6 +626,7 @@ model Tarif {
   actif      Boolean  @default(true)
   creeLe     DateTime @default(now())
   modifieLe  DateTime @updatedAt
+  menages    Menage[]
 
   @@index([formule, ordre])
 }

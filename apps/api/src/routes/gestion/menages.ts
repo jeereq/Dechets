@@ -14,13 +14,75 @@ const filtres = z.object({
   statut: z.enum(['A_VALIDER', 'ACTIF', 'SUSPENDU', 'RESILIE']).optional(),
 });
 
+/** Type d'abonné (ligne de la grille), prix convenu et rythme de passage. */
+const champsAbonnement = {
+  tarifId: z.string().min(1).nullable().optional(),
+  prix: z.coerce.number().positive('Le prix doit être positif').max(1_000_000_000).nullable().optional(),
+  prixDevise: z.string().trim().toUpperCase().min(3).max(6).nullable().optional(),
+  evacuationsParSemaine: z.coerce.number().int().min(1, 'Au moins une évacuation par semaine').max(7).nullable().optional(),
+  joursPassage: z.array(z.number().int().min(1).max(7)).max(7).optional(),
+};
+
+type Abonnement = {
+  formule: 'PAR_PASSAGE' | 'MENSUELLE';
+  tarifId?: string | null;
+  prix?: number | null;
+  prixDevise?: string | null;
+  evacuationsParSemaine?: number | null;
+  joursPassage?: number[];
+};
+
+/**
+ * Vérifie et prépare le type d'abonné, le prix et le rythme de passage :
+ * - le type est une ligne de la grille de la même formule (son libellé est recopié) ;
+ * - le prix, prérempli depuis la grille, peut être négocié ; sa devise vient de la liste des devises ;
+ * - en formule mensuelle, autant de jours que d'évacuations par semaine. En « par passage », pas de rythme.
+ */
+async function preparerAbonnement(a: Abonnement) {
+  let typeAbonne: string | null | undefined;
+  let prix = a.prix;
+  let prixDevise = a.prixDevise;
+  if (a.tarifId !== undefined) {
+    if (a.tarifId === null) typeAbonne = null;
+    else {
+      const t = await prisma.tarif.findUnique({ where: { id: a.tarifId } });
+      if (!t) throw new ErreurMetier(404, 'Type d’abonné introuvable dans la grille tarifaire.');
+      if (t.formule !== a.formule) throw new ErreurMetier(400, 'Ce type d’abonné appartient à l’autre formule.');
+      typeAbonne = t.nomFr;
+      // Sans prix saisi, celui de la grille.
+      if (prix == null) {
+        prix = t.montant;
+        prixDevise = t.deviseCode;
+      }
+    }
+  }
+  if (prix != null) {
+    const code = prixDevise ?? 'CDF';
+    const d = await prisma.devise.findUnique({ where: { code } });
+    if (!d || !d.active) throw new ErreurMetier(400, `La devise ${code} n’est pas dans la liste des devises actives.`);
+    prixDevise = code;
+  } else if (a.prix === null) prixDevise = null;
+
+  const jours = a.joursPassage ? [...new Set(a.joursPassage)].sort() : undefined;
+  if (a.formule === 'PAR_PASSAGE') {
+    return { typeAbonne, prix, prixDevise, evacuationsParSemaine: null, joursPassage: [] as number[] };
+  }
+  const n = a.evacuationsParSemaine;
+  if (jours && jours.length && n != null && jours.length !== n) {
+    throw new ErreurMetier(400, `Choisissez ${n} jour${n > 1 ? 's' : ''} de passage pour ${n} évacuation${n > 1 ? 's' : ''} par semaine.`);
+  }
+  return { typeAbonne, prix, prixDevise, evacuationsParSemaine: n ?? (jours?.length || undefined), joursPassage: jours };
+}
+
 const corpsMaj = z
   .object({
     statut: z.enum(['ACTIF', 'SUSPENDU', 'RESILIE']),
     equipeId: z.string().min(1).nullable(),
     formule: z.enum(['PAR_PASSAGE', 'MENSUELLE']),
     nom: z.string().trim().min(2).max(120),
+    quartier: z.string().trim().max(80).nullable(),
     repere: z.string().trim().max(200).nullable(),
+    ...champsAbonnement,
   })
   .partial()
   .refine((v) => Object.keys(v).length > 0, 'Rien a modifier');
@@ -29,10 +91,12 @@ const corpsCreation = z.object({
   nom: z.string().trim().min(2, 'Le nom du ménage').max(120),
   telephone: telephoneSchema,
   communeSlug: z.string().trim().min(1, 'Choisissez la commune'),
+  quartier: z.string().trim().max(80).nullable().optional(),
   avenue: z.string().trim().min(2, 'Le nom de l’avenue').max(120),
   parcelle: z.string().trim().min(1, 'Le numéro de parcelle').max(40),
   repere: z.string().trim().max(200).nullable().optional(),
   formule: z.enum(['PAR_PASSAGE', 'MENSUELLE']).default('MENSUELLE'),
+  ...champsAbonnement,
   equipeId: z.string().min(1).nullable().optional(),
   langue: z.enum(['FR', 'EN']).default('FR'),
   alerteSms: z.boolean().default(true),
@@ -52,6 +116,7 @@ export async function menagesGestion(app: FastifyInstance) {
 
     const commune = await prisma.commune.findUnique({ where: { slug: c.communeSlug } });
     if (!commune) throw new ErreurMetier(404, 'Commune inconnue.');
+    const abonnement = await preparerAbonnement(c);
     if (c.equipeId && !(await prisma.equipe.findUnique({ where: { id: c.equipeId } }))) throw new ErreurMetier(404, 'Équipe introuvable.');
 
     let menage;
@@ -63,10 +128,17 @@ export async function menagesGestion(app: FastifyInstance) {
             nom: c.nom,
             telephone: c.telephone,
             communeId: commune.id,
+            quartier: c.quartier || null,
             avenue: c.avenue,
             parcelle: c.parcelle,
             repere: c.repere || null,
             formule: c.formule,
+            tarifId: c.tarifId ?? null,
+            typeAbonne: abonnement.typeAbonne ?? null,
+            prix: abonnement.prix ?? null,
+            prixDevise: abonnement.prixDevise ?? null,
+            evacuationsParSemaine: abonnement.evacuationsParSemaine ?? null,
+            joursPassage: abonnement.joursPassage ?? [],
             langue: c.langue,
             alerteSms: c.alerteSms,
             alerteWa: c.alerteWa,
@@ -184,8 +256,36 @@ export async function menagesGestion(app: FastifyInstance) {
       const equipe = await prisma.equipe.findUnique({ where: { id: corps.equipeId } });
       if (!equipe) throw new ErreurMetier(404, 'Equipe introuvable');
     }
+    const actuel = await prisma.menage.findUnique({ where: { id }, select: { formule: true, evacuationsParSemaine: true, joursPassage: true } });
+    if (!actuel) throw new ErreurMetier(404, 'Abonné introuvable.');
+    const { tarifId, prix, prixDevise, evacuationsParSemaine, joursPassage, ...simples } = corps;
+    const formule = corps.formule ?? actuel.formule;
+    const touche = [tarifId, prix, prixDevise, evacuationsParSemaine, joursPassage].some((v) => v !== undefined) || corps.formule !== undefined;
+    const abonnement = touche
+      ? await preparerAbonnement({
+          formule,
+          tarifId,
+          prix,
+          prixDevise,
+          evacuationsParSemaine: evacuationsParSemaine !== undefined ? evacuationsParSemaine : actuel.evacuationsParSemaine,
+          joursPassage: joursPassage ?? actuel.joursPassage,
+        })
+      : null;
     try {
-      const m = await prisma.menage.update({ where: { id }, data: corps });
+      const m = await prisma.menage.update({
+        where: { id },
+        data: {
+          ...simples,
+          ...(abonnement
+            ? {
+                ...(tarifId !== undefined ? { tarifId, typeAbonne: abonnement.typeAbonne ?? null } : {}),
+                ...(abonnement.prix !== undefined ? { prix: abonnement.prix, prixDevise: abonnement.prixDevise ?? null } : {}),
+                evacuationsParSemaine: abonnement.evacuationsParSemaine ?? null,
+                ...(abonnement.joursPassage ? { joursPassage: abonnement.joursPassage } : {}),
+              }
+            : {}),
+        },
+      });
       return reply.send({ data: { id: m.id, statut: m.statut, equipeId: m.equipeId, formule: m.formule } });
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') {

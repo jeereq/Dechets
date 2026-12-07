@@ -105,6 +105,8 @@ export async function devisesGestion(app: FastifyInstance) {
     if (utilisee) throw new ErreurMetier(409, `${courante.code} est utilisée par un tarif : changez le tarif d’abord.`);
     const tarifs = await prisma.tarif.count({ where: { deviseCode: courante.code } });
     if (tarifs) throw new ErreurMetier(409, `${courante.code} est utilisée par ${tarifs} ligne(s) de la grille tarifaire : changez leur devise d’abord.`);
+    const abonnes = await prisma.menage.count({ where: { prixDevise: courante.code } });
+    if (abonnes) throw new ErreurMetier(409, `${courante.code} est la devise du prix de ${abonnes} abonné(s) : changez-la d’abord.`);
     await prisma.devise.delete({ where: { code: courante.code } });
     return reply.send({ data: await lireTout() });
   });

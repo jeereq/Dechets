@@ -53,6 +53,38 @@ try {
 
   r = await appel('POST', '/gestion/menages', tSup, { ...base, telephone: '+243819000071' });
   assert.equal(r.statut, 409);
+
+  // --- type d'abonné, prix, évacuations et jours ------------------------------
+  const tarifs = (await appel('GET', '/gestion/tarifs', tSup)).corps.data as any[];
+  const appart = tarifs.find((t) => t.formule === 'MENSUELLE' && t.nomFr === 'Appartement');
+  const passageRef = tarifs.find((t) => t.formule === 'PAR_PASSAGE');
+  r = await appel('POST', '/gestion/menages', tSup, {
+    ...base, telephone: '0819000073', quartier: 'Bon Marché', formule: 'MENSUELLE', tarifId: appart.id, evacuationsParSemaine: 2, joursPassage: [6, 3],
+  });
+  assert.equal(r.statut, 201, JSON.stringify(r.corps));
+  let n = await prisma.menage.findUniqueOrThrow({ where: { id: r.corps.data.id } });
+  assert.deepEqual([n.quartier, n.typeAbonne, n.prix, n.prixDevise, n.evacuationsParSemaine, n.joursPassage], ['Bon Marché', 'Appartement', appart.montant, appart.devise, 2, [3, 6]]);
+  ok('type pris dans la grille : prix et devise préremplis, 2 évacuations le mercredi et le samedi, quartier gardé');
+
+  r = await appel('PATCH', `/gestion/menages/${n.id}`, tSup, { prix: 45000, prixDevise: 'CDF', evacuationsParSemaine: 3, joursPassage: [1, 3, 5] });
+  assert.equal(r.statut, 200, JSON.stringify(r.corps));
+  n = await prisma.menage.findUniqueOrThrow({ where: { id: n.id } });
+  assert.deepEqual([n.prix, n.prixDevise, n.evacuationsParSemaine, n.joursPassage, n.typeAbonne], [45000, 'CDF', 3, [1, 3, 5], 'Appartement']);
+  ok('prix négocié et rythme modifiés depuis la fiche');
+
+  for (const [nom, corps] of [
+    ['jours ≠ évacuations', { evacuationsParSemaine: 2, joursPassage: [1, 2, 3] }],
+    ['type de l’autre formule', { tarifId: passageRef.id }],
+    ['devise inconnue', { prix: 10, prixDevise: 'XYZ' }],
+  ] as const) {
+    r = await appel('PATCH', `/gestion/menages/${n.id}`, tSup, corps);
+    assert.equal(r.statut, 400, `${nom} : ${r.statut}`);
+  }
+  r = await appel('PATCH', `/gestion/menages/${n.id}`, tSup, { formule: 'PAR_PASSAGE', tarifId: passageRef.id, prix: null });
+  assert.equal(r.statut, 200, JSON.stringify(r.corps));
+  n = await prisma.menage.findUniqueOrThrow({ where: { id: n.id } });
+  assert.deepEqual([n.formule, n.evacuationsParSemaine, n.joursPassage, n.prix, n.typeAbonne], ['PAR_PASSAGE', null, [], passageRef.montant, passageRef.nomFr]);
+  ok('jours et évacuations incohérents, type de l’autre formule et devise inconnue refusés ; passage à la formule « par passage »');
   ok('un téléphone déjà abonné est refusé');
 
   r = await appel('POST', '/gestion/menages', tRec, { ...base, telephone: '0819000072', equipeId: equipe.id });

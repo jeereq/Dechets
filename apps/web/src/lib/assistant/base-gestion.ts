@@ -54,7 +54,8 @@ export const BASE_GESTION: Fiche[] = [
     titre: 'Comment ajouter un abonné ?',
     mots: ['ajouter abonne', 'nouvel abonne', 'inscrire', 'inscription', 'creer abonne', 'enregistrer menage', 'nouveau client', 'menage'],
     reponse: [
-      'Page Abonnés › « + Ajouter un abonné ». Renseignez le nom du ménage, le téléphone, la commune, l’avenue, la parcelle (et un repère), puis la formule.',
+      'Page Abonnés › « + Ajouter un abonné ». Renseignez le nom du ménage, le téléphone, la commune, le quartier, l’avenue, la parcelle (et un repère).',
+      'Choisissez ensuite la formule. En mensuel, indiquez le nombre d’évacuations par semaine et les jours de passage. Le type d’abonné (Ménage, Appartement, École…) préremplit le prix, qui reste modifiable en FC ou en USD. Les types se gèrent dans Réglages › Tarifs.',
       'Le compte est actif tout de suite : l’abonné reçoit un SMS de bienvenue avec son numéro (MN-…) et peut se connecter avec son téléphone. Seul un superviseur choisit l’équipe de passage.',
       'Une commune pas encore desservie est acceptée : l’abonné sera prévenu à l’ouverture du service.',
     ],

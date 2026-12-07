@@ -21,9 +21,11 @@ import {
   STATUT_PASSAGE,
   TYPE_DEMANDE,
 } from './libelles';
+import { useDevises } from './ChampMontant';
+import { ChampsAbonnement, corpsAbonnement, erreurAbonnement, rythme, useGrille, type SaisieAbonnement } from './ChampsAbonnement';
 import { FiltreZone } from './FiltreZone';
 import { FormulaireAbonne } from './FormulaireAbonne';
-import { BoutonAjout, Chargement, Chiffres, EnTete, Etat, Onglets, Pagination, Personne, Vide } from './Petits';
+import { BoutonAjout, Chargement, Chiffres, EnTete, Etat, ModaleFormulaire, Onglets, Pagination, Personne, Vide } from './Petits';
 
 export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
   const [q, setQ] = useState('');
@@ -145,9 +147,9 @@ export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
                   </td>
                   <td><Personne nom={m.nom} detail={m.telephone} /></td>
                   <td>
-                    {m.avenue}, {m.parcelle} · {m.commune.nom}
+                    {m.avenue}, {m.parcelle}{m.quartier ? ` · ${m.quartier}` : ''} · {m.commune.nom}
                   </td>
-                  <td>{FORMULE[m.formule]}</td>
+                  <td>{FORMULE[m.formule]}{m.typeAbonne ? <span className="gs-discret">{m.typeAbonne}</span> : null}</td>
                   <td className="gs-droite">{formaterPrix(m.credit)}</td>
                   <td>
                     <Etat statut={m.statut} libelle={STATUT_MENAGE[m.statut] ?? m.statut} />
@@ -181,6 +183,7 @@ function FicheAbonne({
   const { occupe, agir } = useAction(ctx);
   const [statut, setStatut] = useState<string | null>(null);
   const [equipeId, setEquipeId] = useState<string | null>(null);
+  const [abonnement, setAbonnement] = useState(false);
 
   const statutActuel = statut ?? m?.statut ?? 'ACTIF';
   const equipeActuelle = equipeId ?? m?.equipe?.id ?? '';
@@ -204,9 +207,11 @@ function FicheAbonne({
             <dl className="gs-fiche">
               <div><dt>N° d’abonné</dt><dd>{m.code}</dd></div>
               <div><dt>Téléphone</dt><dd><a href={`tel:${m.telephone}`}>{m.telephone}</a></dd></div>
-              <div><dt>Adresse</dt><dd>{m.avenue}, parcelle {m.parcelle} · {m.commune.nom}</dd></div>
+              <div><dt>Adresse</dt><dd>{m.avenue}, parcelle {m.parcelle}{m.quartier ? ` · ${m.quartier}` : ''} · {m.commune.nom}</dd></div>
               {m.repere ? <div><dt>Repère</dt><dd>{m.repere}</dd></div> : null}
-              <div><dt>Formule</dt><dd>{FORMULE[m.formule]}</dd></div>
+              <div><dt>Formule</dt><dd>{FORMULE[m.formule]}{m.typeAbonne ? ` · ${m.typeAbonne}` : ''}</dd></div>
+              <div><dt>Prix à payer</dt><dd>{m.prix !== null ? `${m.prix.toLocaleString('fr-FR').replace(/ | /g, ' ')} ${m.prixDevise === 'CDF' || !m.prixDevise ? 'FC' : m.prixDevise}${m.formule === 'MENSUELLE' ? ' par mois' : ' par passage'}` : <span className="gs-discret">Non renseigné</span>}</dd></div>
+              {m.formule === 'MENSUELLE' ? <div><dt>Évacuations</dt><dd>{rythme(m.evacuationsParSemaine, m.joursPassage) ?? <span className="gs-discret">Non renseignées</span>}</dd></div> : null}
               <div><dt>Crédit</dt><dd>{formaterPrix(m.credit)}</dd></div>
               <div><dt>Alertes</dt><dd>{[m.alerteSms ? 'SMS' : null, m.alerteWa ? 'WhatsApp' : null].filter(Boolean).join(' + ') || 'Aucune'} · {m.langue === 'EN' ? 'English' : 'Français'}</dd></div>
               <div><dt>Inscrit le</dt><dd>{dateFr(m.creeLe)}</dd></div>
@@ -277,6 +282,24 @@ function FicheAbonne({
                   Enregistrer
                 </button>
               </form>
+            ) : null}
+
+            {ctx.estChef && m.statut !== 'A_VALIDER' ? (
+              <button type="button" className="gs-bouton" onClick={() => setAbonnement(true)}>
+                Modifier l’abonnement
+              </button>
+            ) : null}
+            {abonnement ? (
+              <ModaleAbonnement
+                ctx={ctx}
+                m={m}
+                onFermer={() => setAbonnement(false)}
+                onFini={() => {
+                  setAbonnement(false);
+                  recharger();
+                  onMaj();
+                }}
+              />
             ) : null}
 
             <h3>Demandes</h3>
@@ -402,5 +425,42 @@ function ValidationCompte({
         <p className="gs-discret">La validation est faite par un superviseur ou la direction.</p>
       )}
     </section>
+  );
+}
+
+/** Formule, type d'abonné, prix et rythme de passage d'un abonné existant. */
+function ModaleAbonnement({ ctx, m, onFermer, onFini }: { ctx: ContexteGestion; m: DetailMenage; onFermer: () => void; onFini: () => void }) {
+  const { occupe, agir } = useAction(ctx);
+  const { devises } = useDevises(ctx);
+  const grille = useGrille();
+  const [quartier, setQuartier] = useState(m.quartier ?? '');
+  const [abo, setAbo] = useState<SaisieAbonnement>({
+    formule: m.formule,
+    tarifId: m.tarifId ?? '',
+    prix: m.prix !== null ? String(m.prix).replace('.', ',') : '',
+    prixDevise: m.prixDevise ?? 'CDF',
+    evacuations: String(m.evacuationsParSemaine ?? (m.joursPassage.length || 2)),
+    jours: m.joursPassage,
+  });
+  const incoherence = erreurAbonnement(abo);
+  return (
+    <ModaleFormulaire
+      titre={`Abonnement de ${m.nom}`}
+      aide="Le prix et les jours enregistrés ici sont ceux convenus avec l’abonné."
+      large
+      occupe={occupe}
+      desactive={Boolean(incoherence)}
+      onFermer={onFermer}
+      onEnvoyer={() =>
+        void agir(() => g(`/menages/${m.id}`, { methode: 'PATCH', corps: { ...corpsAbonnement(abo), quartier: quartier || null } }), 'Abonnement mis à jour.', onFini)
+      }
+    >
+      <label>
+        Quartier
+        <input className="gs-champ" value={quartier} onChange={(e) => setQuartier(e.target.value)} maxLength={80} placeholder="Bon Marché" />
+      </label>
+      <ChampsAbonnement s={abo} onChange={setAbo} devises={devises} grille={grille} />
+      {incoherence ? <p className="gs-modale__note">{incoherence}</p> : null}
+    </ModaleFormulaire>
   );
 }
