@@ -21,7 +21,8 @@ import {
   STATUT_PASSAGE,
   TYPE_DEMANDE,
 } from './libelles';
-import { Chargement, Chiffres, EnTete, Etat, Onglets, Pagination, Personne, Vide } from './Petits';
+import { FormulaireAbonne } from './FormulaireAbonne';
+import { BoutonAjout, Chargement, Chiffres, EnTete, Etat, Onglets, Pagination, Personne, Vide } from './Petits';
 
 export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
   const [q, setQ] = useState('');
@@ -29,6 +30,7 @@ export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
   const [statut, setStatut] = useState(ctx.filtre?.valeur ?? '');
   const [page, setPage] = useState(1);
   const [ouvert, setOuvert] = useState<string | null>(null);
+  const [ajout, setAjout] = useState(false);
   // Un raccourci du tableau de bord (« comptes à valider ») choisit l'onglet à l'arrivée.
   useEffect(() => {
     if (ctx.filtre) {
@@ -42,7 +44,26 @@ export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
 
   return (
     <>
-      <EnTete titre="Abonnés" aide="Cherchez par nom, numéro d’abonné, téléphone ou avenue." />
+      <EnTete
+        titre="Abonnés"
+        aide="Cherchez par nom, numéro d’abonné, téléphone ou avenue."
+        actions={<BoutonAjout onClick={() => setAjout(true)}>Ajouter un abonné</BoutonAjout>}
+      />
+
+      {ajout ? (
+        <FormulaireAbonne
+          ctx={ctx}
+          onFermer={() => setAjout(false)}
+          onCree={(code) => {
+            setAjout(false);
+            // On montre le nouvel abonné : recherche sur son numéro, tous états confondus.
+            setStatut('');
+            setPage(1);
+            setQ(code);
+            setRecherche(code);
+          }}
+        />
+      ) : null}
 
       <Onglets
         etiquette="État des abonnés"

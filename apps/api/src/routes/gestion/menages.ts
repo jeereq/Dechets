@@ -1,7 +1,9 @@
 import type { FastifyInstance } from 'fastify';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
-import { exigerPoste, pagination } from '../../lib/acces.js';
+import { agentDe, estChef, exigerPoste, pagination } from '../../lib/acces.js';
+import { prochaineReference } from '../../lib/references.js';
+import { telephoneSchema } from '../../lib/telephone.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
 import { prisma } from '../../prisma.js';
 import { alerterMenage } from '../../services/alertes.js';
@@ -23,7 +25,73 @@ const corpsMaj = z
   .partial()
   .refine((v) => Object.keys(v).length > 0, 'Rien a modifier');
 
+const corpsCreation = z.object({
+  nom: z.string().trim().min(2, 'Le nom du ménage').max(120),
+  telephone: telephoneSchema,
+  communeSlug: z.string().trim().min(1, 'Choisissez la commune'),
+  avenue: z.string().trim().min(2, 'Le nom de l’avenue').max(120),
+  parcelle: z.string().trim().min(1, 'Le numéro de parcelle').max(40),
+  repere: z.string().trim().max(200).nullable().optional(),
+  formule: z.enum(['PAR_PASSAGE', 'MENSUELLE']).default('MENSUELLE'),
+  equipeId: z.string().min(1).nullable().optional(),
+  langue: z.enum(['FR', 'EN']).default('FR'),
+  alerteSms: z.boolean().default(true),
+  alerteWa: z.boolean().default(true),
+});
+
 export async function menagesGestion(app: FastifyInstance) {
+  /**
+   * Inscription faite par l'equipe (au bureau ou chez l'abonne). L'adresse est connue de la personne qui
+   * enregistre : le compte est actif tout de suite, sans passer par la validation. L'abonne recoit un SMS
+   * de bienvenue avec son numero. Seuls les chefs choisissent l'equipe de passage.
+   */
+  app.post('/menages', async (request, reply) => {
+    const agent = agentDe(request);
+    const c = lire(corpsCreation, request.body);
+    if (c.equipeId && !estChef(agent.poste)) throw new ErreurMetier(403, 'Seul un superviseur choisit l’équipe de passage.');
+
+    const commune = await prisma.commune.findUnique({ where: { slug: c.communeSlug } });
+    if (!commune) throw new ErreurMetier(404, 'Commune inconnue.');
+    if (c.equipeId && !(await prisma.equipe.findUnique({ where: { id: c.equipeId } }))) throw new ErreurMetier(404, 'Équipe introuvable.');
+
+    let menage;
+    try {
+      menage = await prisma.$transaction(async (tx) =>
+        tx.menage.create({
+          data: {
+            code: await prochaineReference(tx, 'MN'),
+            nom: c.nom,
+            telephone: c.telephone,
+            communeId: commune.id,
+            avenue: c.avenue,
+            parcelle: c.parcelle,
+            repere: c.repere || null,
+            formule: c.formule,
+            langue: c.langue,
+            alerteSms: c.alerteSms,
+            alerteWa: c.alerteWa,
+            equipeId: c.equipeId ?? null,
+            statut: 'ACTIF',
+            valideLe: new Date(),
+            attendOuverture: commune.statut !== 'OUVERTE',
+          },
+        }),
+      );
+    } catch (erreur) {
+      if (erreur instanceof Prisma.PrismaClientKnownRequestError && erreur.code === 'P2002') {
+        throw new ErreurMetier(409, 'Ce numéro de téléphone a déjà un compte d’abonné.');
+      }
+      throw erreur;
+    }
+    if (commune.statut === 'FERMEE') {
+      await prisma.commune.update({ where: { id: commune.id }, data: { statut: 'DEMANDES_RECUES' } });
+    }
+    void alerterMenage(menage, 'bienvenue', { nom: menage.nom, code: menage.code });
+    return reply.status(201).send({
+      data: { id: menage.id, code: menage.code, communeDesservie: commune.statut === 'OUVERTE' },
+    });
+  });
+
   app.get('/menages', async (request, reply) => {
     const f = lire(filtres, request.query);
     const { take, skip, page, taille } = pagination(request.query);

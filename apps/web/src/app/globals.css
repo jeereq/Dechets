@@ -6951,7 +6951,7 @@ html.gs-sans-defilement {
 /* le message de succès ou d'erreur, au-dessus de tout (popover) */
 .gs-annonce[popover] {
   position: fixed;
-  inset: 16px auto auto 50%;
+  inset: auto auto 24px 50%;
   transform: translateX(-50%);
   width: min(560px, calc(100vw - 32px));
   margin: 0;
@@ -7108,4 +7108,61 @@ html.gs-sans-defilement {
   .entete__nom {
     font-size: 18px;
   }
+}
+
+/* Modale : intertitres, note et cases à cocher */
+.gs-modale__section {
+  margin: 4px 0 -4px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gris);
+}
+
+.gs-modale__section:not(:first-child) {
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ligne);
+}
+
+.gs-modale__note {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fff8e6;
+  color: var(--ambre);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.gs-cases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.gs-cases legend {
+  width: 100%;
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.gs-modale__corps .gs-cases label {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  font-weight: 600;
+}
+
+.gs-cases input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--vert);
 }
