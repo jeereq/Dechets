@@ -13,7 +13,7 @@ export async function mediasGestion(app: FastifyInstance) {
     if (!permis) throw new ErreurMetier(403, "Votre rôle n'a pas accès à cette action.");
     const envoi = preparerEnvoi(dossier);
     if (!envoi) {
-      throw new ErreurMetier(503, "L'envoi d'images n'est pas encore configure (Cloudinary).");
+      throw new ErreurMetier(503, "L'envoi d'images n'est pas encore configuré (Cloudinary).");
     }
     return reply.send({ data: envoi });
   });

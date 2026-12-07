@@ -14,7 +14,7 @@ const corpsInscription = z.object({
   nom: z.string().trim().min(2, 'Votre nom, svp').max(120),
   communeSlug: z.string().trim().min(1),
   avenue: z.string().trim().min(2, "Le nom de l'avenue").max(120),
-  parcelle: z.string().trim().min(1, 'Le numero de parcelle').max(40),
+  parcelle: z.string().trim().min(1, 'Le numéro de parcelle').max(40),
   repere: z.string().trim().max(200).optional(),
   formule: z.enum(['PAR_PASSAGE', 'MENSUELLE']),
   langue: z.enum(['FR', 'EN']).default('FR'),
@@ -30,7 +30,7 @@ const corpsProfil = z
     formule: z.enum(['PAR_PASSAGE', 'MENSUELLE']),
   })
   .partial()
-  .refine((v) => Object.keys(v).length > 0, 'Rien a modifier');
+  .refine((v) => Object.keys(v).length > 0, 'Rien à modifier');
 
 export async function menagesRoutes(app: FastifyInstance) {
   /**
@@ -68,7 +68,7 @@ export async function menagesRoutes(app: FastifyInstance) {
       });
     } catch (erreur) {
       if (erreur instanceof Prisma.PrismaClientKnownRequestError && erreur.code === 'P2002') {
-        throw new ErreurMetier(409, 'Ce numero a deja un compte. Connectez-vous.');
+        throw new ErreurMetier(409, 'Ce numéro a déjà un compte. Connectez-vous.');
       }
       throw erreur;
     }

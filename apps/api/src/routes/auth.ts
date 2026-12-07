@@ -43,10 +43,10 @@ async function emettreCode(telephone: string, objet: Objet, langue: 'FR' | 'EN' 
   });
 
   if (recents[0] && Date.now() - recents[0].creeLe.getTime() < ATTENTE_ENTRE_CODES_MS) {
-    throw new ErreurMetier(429, 'Un code vient de vous etre envoye. Patientez quelques secondes.');
+    throw new ErreurMetier(429, 'Un code vient de vous être envoyé. Patientez quelques secondes.');
   }
   if (recents.length >= CODES_PAR_HEURE) {
-    throw new ErreurMetier(429, 'Trop de demandes. Reessayez dans une heure.');
+    throw new ErreurMetier(429, 'Trop de demandes. Réessayez dans une heure.');
   }
 
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
@@ -56,7 +56,7 @@ async function emettreCode(telephone: string, objet: Objet, langue: 'FR' | 'EN' 
 
   const envoi = await envoyerCodeConnexion(telephone, code, langue, objet);
   if (!envoi.envoye) {
-    throw new ErreurMetier(502, "Le SMS n'a pas pu etre envoye. Reessayez dans un moment.");
+    throw new ErreurMetier(502, "Le SMS n'a pas pu être envoyé. Réessayez dans un moment.");
   }
   return code;
 }
@@ -69,7 +69,7 @@ async function consommerCode(telephone: string, code: string, objet: Objet) {
   });
 
   if (!ligne || ligne.tentatives >= ESSAIS_MAX) {
-    throw new ErreurMetier(401, 'Code expire ou invalide. Demandez un nouveau code.');
+    throw new ErreurMetier(401, 'Code expiré ou invalide. Demandez un nouveau code.');
   }
   if (!memeEmpreinte(ligne.empreinte, empreinte(telephone, code, objet))) {
     await prisma.codeConnexion.update({ where: { id: ligne.id }, data: { tentatives: { increment: 1 } } });
@@ -80,7 +80,7 @@ async function consommerCode(telephone: string, code: string, objet: Objet) {
     data: { utiliseLe: new Date() },
   });
   if (consomme.count === 0) {
-    throw new ErreurMetier(401, 'Code expire ou invalide. Demandez un nouveau code.');
+    throw new ErreurMetier(401, 'Code expiré ou invalide. Demandez un nouveau code.');
   }
 }
 
@@ -99,7 +99,7 @@ async function ouvrirSession(telephone: string, espace: 'MENAGE' | 'PERSONNEL' |
     menage ? 'MENAGE' : personnel ? 'PERSONNEL' : null;
 
   if (espace && !choisi) {
-    throw new ErreurMetier(403, "Ce numero n'a pas acces a cet espace.");
+    throw new ErreurMetier(403, "Ce numéro n'a pas accès à cet espace.");
   }
 
   const duree = env.SESSION_JOURS * 24 * 3600;

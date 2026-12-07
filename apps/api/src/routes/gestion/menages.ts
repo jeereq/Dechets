@@ -85,7 +85,7 @@ const corpsMaj = z
     ...champsAbonnement,
   })
   .partial()
-  .refine((v) => Object.keys(v).length > 0, 'Rien a modifier');
+  .refine((v) => Object.keys(v).length > 0, 'Rien à modifier');
 
 const corpsCreation = z.object({
   nom: z.string().trim().min(2, 'Le nom du ménage').max(120),
@@ -263,7 +263,7 @@ export async function menagesGestion(app: FastifyInstance) {
     const corps = lire(corpsMaj, request.body);
     if (corps.equipeId) {
       const equipe = await prisma.equipe.findUnique({ where: { id: corps.equipeId } });
-      if (!equipe) throw new ErreurMetier(404, 'Equipe introuvable');
+      if (!equipe) throw new ErreurMetier(404, 'Équipe introuvable');
     }
     const actuel = await prisma.menage.findUnique({ where: { id }, select: { formule: true, evacuationsParSemaine: true, joursPassage: true } });
     if (!actuel) throw new ErreurMetier(404, 'Abonné introuvable.');
@@ -317,7 +317,7 @@ export async function menagesGestion(app: FastifyInstance) {
     if (!m) throw new ErreurMetier(404, 'Abonné introuvable.');
     if (m.statut !== 'A_VALIDER') throw new ErreurMetier(409, "Ce compte n'attend pas de validation.");
     if (equipeId && !(await prisma.equipe.findUnique({ where: { id: equipeId } }))) {
-      throw new ErreurMetier(404, 'Equipe introuvable');
+      throw new ErreurMetier(404, 'Équipe introuvable');
     }
 
     const maj = await prisma.menage.update({

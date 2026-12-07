@@ -16,7 +16,7 @@ export class ErreurMetier extends Error {
 export function lire<S extends ZodTypeAny>(schema: S, valeur: unknown): z.infer<S> {
   const resultat = schema.safeParse(valeur);
   if (!resultat.success) {
-    throw new ErreurMetier(400, 'Donnees invalides', {
+    throw new ErreurMetier(400, 'Données invalides', {
       details: resultat.error.flatten().fieldErrors,
     });
   }
@@ -40,9 +40,9 @@ export function gestionnaireErreurs(
   if (statut >= 400 && statut < 500) {
     return reply
       .status(statut)
-      .send({ erreur: erreur instanceof Error ? erreur.message : 'Requete invalide' });
+      .send({ erreur: erreur instanceof Error ? erreur.message : 'Requête invalide' });
   }
 
   request.log.error(erreur);
-  return reply.status(500).send({ erreur: 'Une erreur est survenue. Reessayez dans un moment.' });
+  return reply.status(500).send({ erreur: 'Une erreur est survenue. Réessayez dans un moment.' });
 }

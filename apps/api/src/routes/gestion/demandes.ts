@@ -58,7 +58,7 @@ export async function demandesGestion(app: FastifyInstance) {
         ...(corps.equipeId !== undefined ? { equipeId: corps.equipeId } : {}),
       },
     });
-    if (change.count === 0) throw new ErreurMetier(409, 'Cette demande ne peut plus etre planifiee.');
+    if (change.count === 0) throw new ErreurMetier(409, 'Cette demande ne peut plus être planifiée.');
 
     const demande = await prisma.demandeCollecte.findUniqueOrThrow({
       where: { id: demandeId },
@@ -79,7 +79,7 @@ export async function demandesGestion(app: FastifyInstance) {
       where: { id: demandeId, statut: 'PLANIFIEE' },
       data: { statut: 'TERMINEE' },
     });
-    if (change.count === 0) throw new ErreurMetier(409, 'Seule une demande planifiee peut etre terminee.');
+    if (change.count === 0) throw new ErreurMetier(409, 'Seule une demande planifiée peut être terminée.');
     return reply.send({ data: { id: demandeId, statut: 'TERMINEE' } });
   });
 
@@ -96,7 +96,7 @@ export async function demandesGestion(app: FastifyInstance) {
       if (d.cout > 0) await tx.menage.update({ where: { id: d.menageId }, data: { credit: { increment: d.cout } } });
       return d;
     });
-    if (!demande) throw new ErreurMetier(409, 'Cette demande ne peut plus etre annulee.');
+    if (!demande) throw new ErreurMetier(409, 'Cette demande ne peut plus être annulée.');
 
     const menage = await prisma.menage.findUniqueOrThrow({ where: { id: demande.menageId } });
     void alerterMenage(menage, 'demande_annulee', { reference: demande.reference, montant: String(demande.cout) });

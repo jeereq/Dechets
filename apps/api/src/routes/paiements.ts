@@ -86,7 +86,7 @@ export async function paiementsRoutes(app: FastifyInstance) {
     const corps = lire(corpsPaiement, request.body);
     const menage = await prisma.menage.findUniqueOrThrow({ where: { id: session.id as string } });
     if (menage.statut === 'A_VALIDER') {
-      throw new ErreurMetier(403, "Votre compte est en cours de validation : vous pourrez recharger votre credit des qu'il sera valide.");
+      throw new ErreurMetier(403, "Votre compte est en cours de validation : vous pourrez recharger votre crédit dès qu'il sera validé.");
     }
 
     const paiement = await prisma.$transaction(async (tx) =>
@@ -110,7 +110,7 @@ export async function paiementsRoutes(app: FastifyInstance) {
       });
       if (!reponse.accepte) {
         await echouerPaiement(paiement.id);
-        throw new ErreurMetier(502, "Le paiement par carte n'a pas pu demarrer. Reessayez ou choisissez le mobile money.");
+        throw new ErreurMetier(502, "Le paiement par carte n'a pas pu démarrer. Réessayez ou choisissez le mobile money.");
       }
       await prisma.paiement.update({
         where: { id: paiement.id },
@@ -128,7 +128,7 @@ export async function paiementsRoutes(app: FastifyInstance) {
     });
     if (!reponse.accepte) {
       await echouerPaiement(paiement.id);
-      throw new ErreurMetier(502, "La demande n'a pas pu etre envoyee a votre operateur. Verifiez le numero et reessayez.");
+      throw new ErreurMetier(502, "La demande n'a pas pu être envoyée à votre opérateur. Vérifiez le numéro et réessayez.");
     }
     await prisma.paiement.update({
       where: { id: paiement.id },
@@ -139,7 +139,7 @@ export async function paiementsRoutes(app: FastifyInstance) {
       data: {
         ...present(paiement),
         etape: 'CONFIRMER_SUR_TELEPHONE',
-        message: 'Confirmez le paiement sur votre telephone avec votre code secret.',
+        message: 'Confirmez le paiement sur votre téléphone avec votre code secret.',
       },
     });
   });
@@ -190,7 +190,7 @@ export async function paiementsRoutes(app: FastifyInstance) {
       include: { menage: { select: { code: true, nom: true, telephone: true } } },
     });
     if (!paiement) throw new ErreurMetier(404, 'Paiement introuvable');
-    if (paiement.statut !== 'RECU') throw new ErreurMetier(409, "Ce paiement n'est pas encore confirme.");
+    if (paiement.statut !== 'RECU') throw new ErreurMetier(409, "Ce paiement n'est pas encore confirmé.");
 
     return reply.send({
       data: {
@@ -214,11 +214,11 @@ export async function paiementsRoutes(app: FastifyInstance) {
   app.post('/webhooks/flexpay', async (request, reply) => {
     const requete = request.query as { cle?: string };
     if (!secretValide(requete.cle)) {
-      return reply.status(401).send({ erreur: 'Non autorise' });
+      return reply.status(401).send({ erreur: 'Non autorisé' });
     }
 
     const notif = (request.body ?? {}) as Partial<NotificationFlexpay>;
-    if (!notif.reference) return reply.status(400).send({ erreur: 'Reference manquante' });
+    if (!notif.reference) return reply.status(400).send({ erreur: 'Référence manquante' });
 
     const paiement = await prisma.paiement.findUnique({ where: { reference: notif.reference } });
     // On repond 200 meme si inconnu : FlexPay ne doit pas reessayer indefiniment.
@@ -247,7 +247,7 @@ export async function paiementsRoutes(app: FastifyInstance) {
     }
 
     const menage = await prisma.menage.findUnique({ where: { code: corps.menageCode.toUpperCase() } });
-    if (!menage) throw new ErreurMetier(404, 'Abonne introuvable. Verifiez le numero.');
+    if (!menage) throw new ErreurMetier(404, 'Abonné introuvable. Vérifiez le numéro.');
     if (corps.objet === 'ABONNEMENT' && !corps.moisCouvert) {
       throw new ErreurMetier(400, 'Indiquez le mois d’abonnement que ce paiement couvre.');
     }

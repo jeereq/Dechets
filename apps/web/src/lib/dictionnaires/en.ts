@@ -54,8 +54,7 @@ export const en: DeepPartial<Dictionnaire> = {
     groupeTitre: 'BENIME CONGO, five main activities',
     groupeTexte: 'Sanitation is our service in operation in {communes}. Discover our other lines of work too.',
     groupeLien: 'See all our services',
-    equipeTitre: 'Our team',
-    equipeTexte: 'The people who keep BENIME CONGO and its activities running.',
+    equipeTitre: 'Our leadership team',
   },
   services: {
     surtitre: 'The BENIME CONGO group',

@@ -33,10 +33,10 @@ async function authentifier(request: FastifyRequest) {
   const session = entete.startsWith('Bearer ') ? verifierJeton(entete.slice(7)) : null;
   if (!session) throw new ErreurMetier(401, 'Connectez-vous pour continuer.');
   if (session.typ !== 'PERSONNEL' || !session.id) {
-    throw new ErreurMetier(403, "Cet espace est reserve a l'equipe BENIME.");
+    throw new ErreurMetier(403, "Cet espace est réservé à l'équipe BENIME.");
   }
   const agent = await prisma.personnel.findFirst({ where: { id: session.id, actif: true }, include: { role: true } });
-  if (!agent) throw new ErreurMetier(401, 'Compte introuvable ou desactive.');
+  if (!agent) throw new ErreurMetier(401, 'Compte introuvable ou désactivé.');
   request.agent = agent;
   request.droits = await droitsDe(agent);
   return agent;
@@ -49,7 +49,7 @@ export function exigerPoste(...postes: Poste[]) {
   return async (request: FastifyRequest) => {
     const agent = await authentifier(request);
     if (agent.poste !== 'ADMIN' && !postes.includes(agent.poste)) {
-      throw new ErreurMetier(403, "Votre poste n'a pas acces a cette page.");
+      throw new ErreurMetier(403, "Votre poste n'a pas accès à cette page.");
     }
   };
 }

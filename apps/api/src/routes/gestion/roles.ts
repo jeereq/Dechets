@@ -65,7 +65,7 @@ export async function rolesGestion(app: FastifyInstance) {
 
   app.patch('/roles/:id', gerer, async (request, reply) => {
     const { id } = lire(z.object({ id: z.string().min(1) }), request.params);
-    const c = lire(champs.partial().refine((v) => Object.keys(v).length > 0, 'Rien a modifier'), request.body);
+    const c = lire(champs.partial().refine((v) => Object.keys(v).length > 0, 'Rien à modifier'), request.body);
     const role = await prisma.role.findUnique({ where: { id } });
     if (!role) throw new ErreurMetier(404, 'Rôle introuvable.');
     if (role.base === 'ADMIN' && (c.base !== undefined || c.droits !== undefined)) {

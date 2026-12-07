@@ -48,7 +48,7 @@ export async function equipeSiteGestion(app: FastifyInstance) {
   app.patch('/equipe-site/:id', chef, async (request, reply) => {
     const { id } = lire(z.object({ id: z.string().min(1) }), request.params);
     const donnees = lire(
-      corps.partial().refine((v) => Object.keys(v).length > 0, 'Rien a modifier'),
+      corps.partial().refine((v) => Object.keys(v).length > 0, 'Rien à modifier'),
       request.body,
     );
     try {

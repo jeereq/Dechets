@@ -59,8 +59,7 @@ export const fr = {
     groupeTexte:
       "L'assainissement est notre activité en service à {communes}. Découvrez aussi nos autres métiers.",
     groupeLien: 'Voir tous nos services',
-    equipeTitre: 'Notre équipe',
-    equipeTexte: 'Les personnes qui font vivre BENIME CONGO et ses activités.',
+    equipeTitre: 'Notre équipe dirigeante',
   },
   services: {
     surtitre: 'Le groupe BENIME CONGO',

@@ -75,7 +75,7 @@ export async function paiementsGestion(app: FastifyInstance) {
     const p = await prisma.paiement.findUnique({ where: { id } });
     if (!p) throw new ErreurMetier(404, 'Paiement introuvable');
     if (!['VIREMENT', 'CASH'].includes(p.mode)) {
-      throw new ErreurMetier(409, 'Un paiement mobile ou par carte est confirme par FlexPay, pas a la main.');
+      throw new ErreurMetier(409, 'Un paiement mobile ou par carte est confirmé par FlexPay, pas à la main.');
     }
     const resultat = await confirmerPaiement(id);
     return reply.send({ data: { id, resultat } });
@@ -86,7 +86,7 @@ export async function paiementsGestion(app: FastifyInstance) {
     const p = await prisma.paiement.findUnique({ where: { id } });
     if (!p) throw new ErreurMetier(404, 'Paiement introuvable');
     if (!['VIREMENT', 'CASH'].includes(p.mode) || p.statut === 'RECU') {
-      throw new ErreurMetier(409, 'Ce paiement ne peut pas etre rejete.');
+      throw new ErreurMetier(409, 'Ce paiement ne peut pas être rejeté.');
     }
     await echouerPaiement(id);
     return reply.send({ data: { id, statut: 'ECHEC' } });

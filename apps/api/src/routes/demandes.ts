@@ -91,7 +91,7 @@ export async function demandesRoutes(app: FastifyInstance) {
     const demande = await prisma.$transaction(async (tx) => {
       const menage = await tx.menage.findUniqueOrThrow({ where: { id: menageId } });
       if (menage.statut === 'A_VALIDER') {
-        throw new ErreurMetier(403, "Votre compte est en cours de validation par notre equipe. Vous pourrez demander un passage des qu'il sera valide.");
+        throw new ErreurMetier(403, "Votre compte est en cours de validation par notre équipe. Vous pourrez demander un passage dès qu'il sera validé.");
       }
       if (menage.statut !== 'ACTIF') {
         throw new ErreurMetier(403, "Votre compte n'est pas actif. Contactez le service.");
@@ -101,7 +101,7 @@ export async function demandesRoutes(app: FastifyInstance) {
         where: { menageId, statut: { in: ['RECUE', 'PLANIFIEE'] } },
       });
       if (ouvertes >= DEMANDES_OUVERTES_MAX) {
-        throw new ErreurMetier(409, `Vous avez deja ${DEMANDES_OUVERTES_MAX} demandes en cours.`);
+        throw new ErreurMetier(409, `Vous avez déjà ${DEMANDES_OUVERTES_MAX} demandes en cours.`);
       }
 
       // Debit atomique : deux demandes simultanees ne peuvent pas depenser deux fois le meme credit.
@@ -110,7 +110,7 @@ export async function demandesRoutes(app: FastifyInstance) {
         data: { credit: { decrement: cout } },
       });
       if (debit.count === 0) {
-        throw new ErreurMetier(402, 'Votre credit est insuffisant. Rechargez-le pour demander un passage.', {
+        throw new ErreurMetier(402, 'Votre crédit est insuffisant. Rechargez-le pour demander un passage.', {
           cout,
           credit: menage.credit,
           manque: cout - menage.credit,
@@ -157,7 +157,7 @@ export async function demandesRoutes(app: FastifyInstance) {
     if (!demande) {
       const existe = await prisma.demandeCollecte.findFirst({ where: { id, menageId: session.id as string } });
       throw existe
-        ? new ErreurMetier(409, 'Cette demande ne peut plus etre annulee.')
+        ? new ErreurMetier(409, 'Cette demande ne peut plus être annulée.')
         : new ErreurMetier(404, 'Demande introuvable');
     }
 

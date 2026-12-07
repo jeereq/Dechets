@@ -237,7 +237,6 @@ export default async function Accueil({ params }: { params: Promise<{ locale: st
           <section className="section">
             <div className="conteneur pile" style={{ gap: 24 }}>
               <h2>{t.accueil.equipeTitre}</h2>
-              <p className="chapeau chapeau--encre">{t.accueil.equipeTexte}</p>
               <ul className="equipe">
                 {equipe.map((membre) => (
                   <li key={membre.id} className="equipe__membre">

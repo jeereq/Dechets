@@ -51,7 +51,7 @@ export async function zonesGestion(app: FastifyInstance) {
     const commune = await prisma.commune.findUnique({ where: { slug } });
     if (!commune) throw new ErreurMetier(404, 'Commune inconnue');
     if (commune.statut !== 'OUVERTE') {
-      throw new ErreurMetier(409, "Ouvrez d'abord la commune avant de prevenir les personnes en attente.");
+      throw new ErreurMetier(409, "Ouvrez d'abord la commune avant de prévenir les personnes en attente.");
     }
 
     const leads = await prisma.lead.findMany({ where: { communeId: commune.id, prevenuLe: null } });
@@ -96,7 +96,7 @@ export async function zonesGestion(app: FastifyInstance) {
   app.post('/contacts/:id/traiter', voir, async (request, reply) => {
     const { id } = lire(z.object({ id: z.string().min(1) }), request.params);
     const change = await prisma.messageContact.updateMany({ where: { id, traiteLe: null }, data: { traiteLe: new Date() } });
-    if (change.count === 0) throw new ErreurMetier(409, 'Ce message est deja traite.');
+    if (change.count === 0) throw new ErreurMetier(409, 'Ce message est déjà traité.');
     return reply.send({ data: { id } });
   });
 }

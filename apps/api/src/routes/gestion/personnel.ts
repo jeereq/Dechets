@@ -97,7 +97,7 @@ export async function personnelGestion(app: FastifyInstance) {
           photo: imageFacultative,
         })
         .partial()
-        .refine((v) => Object.keys(v).length > 0, 'Rien a modifier'),
+        .refine((v) => Object.keys(v).length > 0, 'Rien à modifier'),
       request.body,
     );
 
@@ -108,7 +108,7 @@ export async function personnelGestion(app: FastifyInstance) {
 
     // On ne peut pas se couper soi-meme l'acces ni changer son propre role.
     if (id === moi.id && (corps.actif === false || changeRole)) {
-      throw new ErreurMetier(409, 'Vous ne pouvez pas modifier votre propre acces.');
+      throw new ErreurMetier(409, 'Vous ne pouvez pas modifier votre propre accès.');
     }
     // Un compte de direction ne se modifie que par un administrateur.
     if (moi.poste !== 'ADMIN' && DIRECTION.has(cible.poste) && id !== moi.id) {

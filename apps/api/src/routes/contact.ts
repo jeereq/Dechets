@@ -15,7 +15,7 @@ export async function contactRoutes(app: FastifyInstance) {
 
     if (!parsed.success) {
       return reply.status(400).send({
-        erreur: 'Donnees invalides',
+        erreur: 'Données invalides',
         details: parsed.error.flatten().fieldErrors,
       });
     }

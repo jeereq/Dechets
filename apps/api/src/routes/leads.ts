@@ -19,7 +19,7 @@ export async function leadsRoutes(app: FastifyInstance) {
 
     if (!parsed.success) {
       return reply.status(400).send({
-        erreur: 'Donnees invalides',
+        erreur: 'Données invalides',
         details: parsed.error.flatten().fieldErrors,
       });
     }
@@ -37,7 +37,7 @@ export async function leadsRoutes(app: FastifyInstance) {
 
     if (commune.statut === 'OUVERTE') {
       return reply.status(409).send({
-        erreur: `${commune.nom} est deja desservie : vous pouvez vous inscrire directement.`,
+        erreur: `${commune.nom} est déjà desservie : vous pouvez vous inscrire directement.`,
       });
     }
 

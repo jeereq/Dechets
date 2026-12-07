@@ -115,7 +115,7 @@ export function VueEquipeSite({ ctx }: { ctx: ContexteGestion }) {
     <>
       <EnTete
         titre="Équipe du site"
-        aide="Les personnes présentées dans « Notre équipe » sur le site web (direction, responsables…). Cette liste est indépendante du personnel de terrain : ajouter quelqu’un ici ne lui donne aucun accès."
+        aide="Les personnes présentées dans « Notre équipe dirigeante » sur le site web (direction, responsables…). Cette liste est indépendante du personnel de terrain : ajouter quelqu’un ici ne lui donne aucun accès."
         actions={
           <BoutonAjout onClick={() => { setAjout(true); setEdition(null); }}>Ajouter une personne</BoutonAjout>
         }
@@ -166,7 +166,7 @@ export function VueEquipeSite({ ctx }: { ctx: ContexteGestion }) {
       {!donnees ? (
         <Chargement erreur={erreur} onReessayer={recharger} />
       ) : donnees.length === 0 ? (
-        <Vide icone="equipeSite">Personne pour l’instant. La section « Notre équipe » n’apparaît pas sur le site tant que cette liste est vide.</Vide>
+        <Vide icone="equipeSite">Personne pour l’instant. La section « Notre équipe dirigeante » n’apparaît pas sur le site tant que cette liste est vide.</Vide>
       ) : (
         <ul className="gs-cartes-liste gs-cartes-liste--grille gs-cartes-liste--larges">
           {donnees.map((m, index) => (

@@ -184,14 +184,14 @@ export async function tourneesGestion(app: FastifyInstance) {
       });
       return p;
     });
-    if (!passage) throw new ErreurMetier(409, 'Seul un passage fait peut etre valide.');
+    if (!passage) throw new ErreurMetier(409, 'Seul un passage fait peut être validé.');
     return reply.send({ data: { id, statut: 'VALIDE' } });
   });
 
   app.post('/passages/:id/refuser', chef, async (request, reply) => {
     const { id } = lire(z.object({ id: z.string().min(1) }), request.params);
     const change = await prisma.passage.updateMany({ where: { id, statut: 'FAIT' }, data: { statut: 'REFUSE' } });
-    if (change.count === 0) throw new ErreurMetier(409, 'Seul un passage fait peut etre refuse.');
+    if (change.count === 0) throw new ErreurMetier(409, 'Seul un passage fait peut être refusé.');
     return reply.send({ data: { id, statut: 'REFUSE' } });
   });
 }

@@ -32,11 +32,11 @@ export async function reglagesGestion(app: FastifyInstance) {
     const corps = lire(z.record(z.string(), z.string().trim().max(40)), request.body);
     for (const [cle, valeur] of Object.entries(corps)) {
       const regle = REGLES[cle];
-      if (!regle) throw new ErreurMetier(400, `Reglage inconnu : ${cle}`);
-      if (regle === 'nombre' && !/^\d{1,9}$/.test(valeur)) throw new ErreurMetier(400, `${cle} doit etre un nombre entier`);
-      if (regle === 'statistique' && valeur !== '' && !/^\d{1,7}([.,]\d{1,2})?$/.test(valeur)) throw new ErreurMetier(400, `${cle} doit etre un nombre (ex. 12 ou 12,5), ou vide`);
+      if (!regle) throw new ErreurMetier(400, `Réglage inconnu : ${cle}`);
+      if (regle === 'nombre' && !/^\d{1,9}$/.test(valeur)) throw new ErreurMetier(400, `${cle} doit être un nombre entier`);
+      if (regle === 'statistique' && valeur !== '' && !/^\d{1,7}([.,]\d{1,2})?$/.test(valeur)) throw new ErreurMetier(400, `${cle} doit être un nombre (ex. 12 ou 12,5), ou vide`);
       if (regle === 'booleen' && !['true', 'false'].includes(valeur)) throw new ErreurMetier(400, `${cle} : oui ou non`);
-      if (regle === 'texte' && valeur.length < 2) throw new ErreurMetier(400, `${cle} ne peut pas etre vide`);
+      if (regle === 'texte' && valeur.length < 2) throw new ErreurMetier(400, `${cle} ne peut pas être vide`);
     }
     await prisma.$transaction(
       Object.entries(corps).map(([cle, valeur]) =>

@@ -127,7 +127,7 @@ export async function alerterMenage(
         where: { id: trace.id },
         data: resultat.envoye
           ? { statut: 'ENVOYEE', envoyeLe: new Date() }
-          : { statut: 'ECHEC', erreur: resultat.erreur ?? 'Echec inconnu' },
+          : { statut: 'ECHEC', erreur: resultat.erreur ?? 'Échec inconnu' },
       });
     } catch (erreur) {
       console.error('[alertes] %s %s : %s', canal, modele, erreur instanceof Error ? erreur.message : erreur);

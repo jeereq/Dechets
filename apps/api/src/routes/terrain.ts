@@ -120,7 +120,7 @@ export async function terrainRoutes(app: FastifyInstance) {
   async function sortieDuJour(agentId: string) {
     const m = await affectationPubliee(agentId, aujourdhui());
     if (!m || !m.affectation.vehicule || (m.role !== 'CHAUFFEUR' && m.role !== 'SUPERVISEUR')) {
-      throw new ErreurMetier(403, "Vous n'avez pas de vehicule a pointer aujourd'hui.");
+      throw new ErreurMetier(403, "Vous n'avez pas de véhicule à pointer aujourd'hui.");
     }
     return m.affectation as typeof m.affectation & { vehicule: NonNullable<typeof m.affectation.vehicule> };
   }
@@ -352,19 +352,19 @@ export async function terrainRoutes(app: FastifyInstance) {
     const corps = lire(corpsMarquage, request.body);
 
     if (corps.resultat === 'COLLECTE' && !corps.nbSacs) {
-      throw new ErreurMetier(400, 'Indiquez le nombre de sacs collectes.');
+      throw new ErreurMetier(400, 'Indiquez le nombre de sacs collectés.');
     }
 
     const passage = await prisma.passage.findUnique({ where: { id }, select: { equipeId: true, date: true, statut: true } });
     if (!passage) throw new ErreurMetier(404, 'Passage introuvable.');
     if (!estChefPoste(agent.poste) && passage.equipeId !== (await equipeDuJour(agent, passage.date.toISOString().slice(0, 10)))) {
-      throw new ErreurMetier(403, "Ce passage n'est pas dans la tournee de votre equipe.");
+      throw new ErreurMetier(403, "Ce passage n'est pas dans la tournée de votre équipe.");
     }
     if (passage.date.toISOString().slice(0, 10) > aujourdhui()) {
-      throw new ErreurMetier(409, "Ce passage est prevu un autre jour : vous ne pouvez pas l'enregistrer maintenant.");
+      throw new ErreurMetier(409, "Ce passage est prévu un autre jour : vous ne pouvez pas l'enregistrer maintenant.");
     }
     if (passage.statut === 'VALIDE') {
-      throw new ErreurMetier(409, 'Ce passage est deja valide par le superviseur.');
+      throw new ErreurMetier(409, 'Ce passage est déjà validé par le superviseur.');
     }
 
     const change = await prisma.passage.updateMany({
@@ -376,7 +376,7 @@ export async function terrainRoutes(app: FastifyInstance) {
         agentId: agent.id,
       },
     });
-    if (change.count === 0) throw new ErreurMetier(409, 'Ce passage est deja valide par le superviseur.');
+    if (change.count === 0) throw new ErreurMetier(409, 'Ce passage est déjà validé par le superviseur.');
     return reply.send({ data: { id, statut: 'FAIT' } });
   });
 

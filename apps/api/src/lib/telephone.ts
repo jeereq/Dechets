@@ -8,10 +8,10 @@ import { z } from 'zod';
 export const telephoneSchema = z
   .string()
   .trim()
-  .min(9, 'Numero trop court')
-  .max(20, 'Numero trop long')
+  .min(9, 'Numéro trop court')
+  .max(20, 'Numéro trop long')
   .transform((v) => v.replace(/[\s.-]/g, ''))
-  .refine((v) => /^(\+?243|0)?\d{9}$/.test(v), 'Numero de telephone invalide')
+  .refine((v) => /^(\+?243|0)?\d{9}$/.test(v), 'Numéro de téléphone invalide')
   .transform((v) => {
     const chiffres = v.replace(/^\+?243/, '').replace(/^0/, '');
     return `+243${chiffres}`;
