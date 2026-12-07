@@ -162,6 +162,11 @@ export function VueProfil({ ctx, onSortie }: { ctx: Contexte; onSortie: () => vo
         </a>
       </section>
 
+      {ctx.lancerVisite ? (
+        <button className="bouton bouton--secondaire bouton--grand" onClick={ctx.lancerVisite}>
+          {ctx.locale === 'en' ? 'Replay the guided tour' : 'Revoir la visite guidée'}
+        </button>
+      ) : null}
       <button className="bouton bouton--danger-contour bouton--grand" onClick={sortir}>
         {t.profil.deconnexion}
       </button>

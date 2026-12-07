@@ -1,5 +1,6 @@
 import { Atkinson_Hyperlegible } from 'next/font/google';
 import { notFound } from 'next/navigation';
+import { AssistantSite } from '@/components/aide/AssistantSite';
 import { CarteDefs } from '@/components/CarteDefs';
 import { ChargementEntete } from '@/components/ChargementEntete';
 import { DonneesStructurees } from '@/components/DonneesStructurees';
@@ -94,6 +95,7 @@ export default async function LocaleLayout({
         <ChargementEntete libelle={t.commun.chargement} fixe />
         <CarteDefs />
         {children}
+        <AssistantSite locale={locale} />
       </body>
     </html>
   );

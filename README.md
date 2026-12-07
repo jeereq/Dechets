@@ -76,6 +76,15 @@ packages/
 - **Accès par poste** : le tableau de bord et les listes sont filtrés côté serveur ; l'agent de
   recouvrement ne reçoit que les abonnés et les paiements, le chauffeur et l'éboueur n'utilisent
   que l'application de terrain.
+- **Assistant et visite guidée** : une bulle « Une question ? » sur le site, l'espace abonné, le
+  back-office et l'application terrain répond aux questions sur les fonctionnalités (fiches dans
+  `apps/web/src/lib/assistant/`, en français et en anglais pour le site et l'espace abonné), filtrées
+  selon le poste, avec un bouton qui ouvre la bonne page ; sur le site, les prix et les communes
+  desservies sont lus en direct. Aucun service externe : gratuit et utilisable sans réseau. Une
+  visite guidée met en lumière, étape par étape, le menu et les actions principales ; elle se lance
+  à la première visite (mémorisé sur l'appareil) et se relance depuis le compte, le profil, l'onglet
+  « Moi » ou l'assistant. Pour enrichir l'assistant, ajouter une fiche (question, mots-clés, réponse)
+  et un cas dans `moteur.test.ts`.
 - **Couches d'intégration** FlexPay (mobile money et carte) et notifications
   (SMS, WhatsApp), en mode simulé tant que les identifiants ne sont pas
   fournis.

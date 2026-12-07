@@ -18,6 +18,8 @@ export interface ContexteTerrain {
   deconnecter: () => void;
   /** Augmente à chaque envoi réussi : les vues se rechargent. */
   versionDonnees: number;
+  /** Relance la visite guidée. */
+  lancerVisite?: () => void;
 }
 
 export const POSTES = {

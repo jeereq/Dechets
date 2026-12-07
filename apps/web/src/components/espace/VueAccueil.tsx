@@ -43,18 +43,18 @@ export function VueAccueil({ ctx }: { ctx: Contexte }) {
     <div className="app-page">
       <NoteValidation menage={menage} t={t} />
 
-      <section className="app-solde">
+      <section className="app-solde" data-visite="credit">
         <p className="app-solde__salut">{remplir(t.accueil.bonjour, { nom: menage.nom.split(' ')[0] ?? menage.nom })}</p>
         <p className="app-solde__code">{remplir(t.accueil.numero, { code: menage.code })}</p>
         <p className="app-solde__libelle">{t.accueil.credit}</p>
         <p className="app-solde__montant">{formaterPrix(menage.credit)}</p>
-        <button className="bouton bouton--soleil" onClick={() => ctx.aller('credit')} disabled={!actif}>
+        <button className="bouton bouton--soleil" onClick={() => ctx.aller('credit')} disabled={!actif} data-visite="recharger">
           <IconeApp nom="plus" taille={20} />
           {t.accueil.recharger}
         </button>
       </section>
 
-      <button className="app-action" onClick={() => ctx.aller('passages')} disabled={!actif}>
+      <button className="app-action" onClick={() => ctx.aller('passages')} disabled={!actif} data-visite="demander">
         <span className="app-action__icone">
           <IconeApp nom="passages" taille={30} />
         </span>

@@ -52,6 +52,9 @@ jobs:
       - name: Contrôle avant ouverture (logique)
         run: pnpm --filter @benime/api test:controle
 
+      - name: Assistant (réponses aux questions courantes)
+        run: pnpm --filter @benime/web test:assistant
+
       - name: Construction de l'API et du site
         run: pnpm build
         env:

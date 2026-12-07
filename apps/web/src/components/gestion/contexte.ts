@@ -28,6 +28,8 @@ export interface ContexteGestion {
   estChef: boolean;
   /** Direction : réglages, tarifs et comptes de direction. */
   estAdmin: boolean;
+  /** Relance la visite guidée du back-office. */
+  lancerVisite?: () => void;
 }
 
 /**

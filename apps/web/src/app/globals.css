@@ -7430,3 +7430,444 @@ html.gs-sans-defilement {
   align-items: flex-end;
   gap: 6px;
 }
+
+/* ===========================================================================
+   Assistant (bulle de questions) — commun au site, aux applications et au back-office
+=========================================================================== */
+.ast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  font-family: var(--police), system-ui, sans-serif;
+  font-size: 15px;
+  color: var(--encre);
+}
+
+/* Applications : au-dessus des onglets du bas sur téléphone. */
+@media (max-width: 959px) {
+  .ast--app {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    right: 14px;
+  }
+}
+
+.ast-bouton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 18px 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--vert);
+  color: var(--blanc);
+  font: inherit;
+  font-weight: 700;
+  box-shadow: 0 12px 30px -10px rgba(11, 60, 34, 0.6);
+  cursor: pointer;
+  transition: transform 0.15s, background-color 0.15s;
+}
+
+.ast-bouton:hover {
+  background: var(--vert-fonce);
+  transform: translateY(-1px);
+}
+
+.ast-bouton:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--vert) 45%, transparent);
+  outline-offset: 3px;
+}
+
+.ast-bouton--ouvert .ast-bouton__texte,
+.ast--app .ast-bouton__texte {
+  display: none;
+}
+
+.ast--app .ast-bouton,
+.ast-bouton--ouvert {
+  width: 52px;
+  padding: 0;
+  justify-content: center;
+}
+
+.ast-fenetre {
+  display: flex;
+  flex-direction: column;
+  width: min(390px, calc(100vw - 28px));
+  height: min(560px, calc(100dvh - 120px));
+  border-radius: 22px;
+  background: var(--blanc);
+  box-shadow: 0 30px 80px -20px rgba(11, 60, 34, 0.5), 0 0 0 1px var(--ligne);
+  overflow: hidden;
+  animation: ast-entree 0.18s ease-out;
+}
+
+@keyframes ast-entree {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ast-fenetre {
+    animation: none;
+  }
+}
+
+.ast-tete {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 14px 14px 16px;
+  background: var(--vert);
+  color: var(--blanc);
+}
+
+.ast-tete > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.ast-tete h2 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.2;
+  color: inherit;
+}
+
+.ast-tete__pastille {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.ast-effacer {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.82);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.ast-fermer {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: inherit;
+  cursor: pointer;
+}
+
+.ast-fil {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  overflow-y: auto;
+  background: #f5f9f6;
+  overscroll-behavior: contain;
+}
+
+.ast-message {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ast-message--moi {
+  align-items: flex-end;
+}
+
+.ast-bulle {
+  max-width: 88%;
+  padding: 10px 14px;
+  border-radius: 16px 16px 16px 4px;
+  background: var(--blanc);
+  border: 1px solid var(--ligne);
+  line-height: 1.5;
+}
+
+.ast-message--moi .ast-bulle {
+  border-radius: 16px 16px 4px 16px;
+  border-color: transparent;
+  background: var(--vert);
+  color: var(--blanc);
+}
+
+.ast-bulle p,
+.ast-bulle ul {
+  margin: 0;
+}
+
+.ast-bulle p + p,
+.ast-bulle p + ul,
+.ast-bulle ul + p {
+  margin-top: 8px;
+}
+
+.ast-bulle ul {
+  padding-left: 18px;
+}
+
+.ast-bulle li + li {
+  margin-top: 4px;
+}
+
+.ast-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1.5px solid var(--vert);
+  border-radius: 999px;
+  background: var(--vert-pale);
+  color: var(--vert-fonce);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ast-action:hover {
+  background: var(--vert);
+  color: var(--blanc);
+}
+
+.ast-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ast-suggestion {
+  padding: 7px 12px;
+  border: 1px solid var(--ligne);
+  border-radius: 999px;
+  background: var(--blanc);
+  color: var(--vert-fonce);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ast-suggestion:hover {
+  border-color: var(--vert);
+  background: var(--vert-pale);
+}
+
+.ast-saisie {
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+  border-top: 1px solid var(--ligne);
+  background: var(--blanc);
+}
+
+.ast-saisie input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--ligne);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 16px;
+}
+
+.ast-saisie input:focus {
+  outline: none;
+  border-color: var(--vert);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--vert) 18%, transparent);
+}
+
+.ast-saisie button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--vert);
+  color: var(--blanc);
+  cursor: pointer;
+}
+
+.ast-saisie button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (max-width: 480px) {
+  .ast {
+    right: 12px;
+    left: 12px;
+    align-items: stretch;
+  }
+
+  .ast .ast-bouton {
+    align-self: flex-end;
+  }
+
+  .ast-fenetre {
+    width: 100%;
+    height: min(560px, calc(100dvh - 150px));
+  }
+}
+
+/* ===========================================================================
+   Visite guidée : projecteur et bulle
+=========================================================================== */
+.vg {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  font-family: var(--police), system-ui, sans-serif;
+  color: var(--encre);
+}
+
+.vg-voile {
+  position: absolute;
+  inset: 0;
+}
+
+.vg-projecteur {
+  position: fixed;
+  border-radius: 14px;
+  box-shadow: 0 0 0 9999px rgba(8, 30, 18, 0.62);
+  outline: 3px solid var(--soleil, #f5a800);
+  outline-offset: 2px;
+  pointer-events: none;
+  transition: top 0.25s ease, left 0.25s ease, width 0.25s ease, height 0.25s ease;
+}
+
+.vg-projecteur--aucun {
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vg-projecteur {
+    transition: none;
+  }
+}
+
+.vg-bulle {
+  position: fixed;
+  width: min(360px, calc(100vw - 28px));
+  padding: 18px 20px 16px;
+  border-radius: 18px;
+  background: var(--blanc);
+  box-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.45);
+  outline: none;
+}
+
+.vg-etape {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--vert);
+}
+
+.vg-bulle h2 {
+  margin: 0 0 6px;
+  font-size: 19px;
+  line-height: 1.25;
+}
+
+.vg-bulle p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.vg-points {
+  display: flex;
+  gap: 5px;
+  margin: 14px 0 12px;
+}
+
+.vg-point {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ligne);
+}
+
+.vg-point--actif {
+  width: 20px;
+  border-radius: 4px;
+  background: var(--vert);
+}
+
+.vg-bulle footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.vg-nav {
+  display: flex;
+  gap: 8px;
+}
+
+.vg-passer {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--gris);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.vg-bouton {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1.5px solid var(--vert);
+  border-radius: 999px;
+  background: var(--blanc);
+  color: var(--vert);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.vg-bouton--plein {
+  background: var(--vert);
+  color: var(--blanc);
+}
+
+.vg-bouton:focus-visible,
+.vg-passer:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--vert) 45%, transparent);
+  outline-offset: 2px;
+}

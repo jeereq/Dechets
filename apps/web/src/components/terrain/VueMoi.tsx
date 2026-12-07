@@ -71,6 +71,12 @@ export function VueMoi({ ctx, locale }: { ctx: ContexteTerrain; locale: Locale }
         </Link>
       ) : null}
 
+      {ctx.lancerVisite ? (
+        <button className="bouton bouton--secondaire bouton--grand" onClick={ctx.lancerVisite}>
+          Revoir la visite guidée
+        </button>
+      ) : null}
+
       {!confirme ? (
         <button className="app-lien app-lien--centre" onClick={() => (enAttente > 0 ? setConfirme(true) : ctx.deconnecter())}>
           Se déconnecter

@@ -29,6 +29,11 @@ import { VueReglages } from './VueReglages';
 import { VueTableau } from './VueTableau';
 import { VueTournees } from './VueTournees';
 import { VueZones } from './VueZones';
+import { Assistant } from '../aide/Assistant';
+import { useVisite, VisiteGuidee } from '../aide/VisiteGuidee';
+import { BASE_GESTION } from '@/lib/assistant/base-gestion';
+import { pourPoste } from '@/lib/assistant/moteur';
+import { CLE_VISITE, VISITE_GESTION } from '@/lib/assistant/visites';
 
 interface Entree {
   page: PageGestion;
@@ -82,6 +87,7 @@ type Etat = { nom: 'chargement' } | { nom: 'connexion'; message?: string } | { n
 
 export function GestionApp({ locale }: { locale: Locale }) {
   const [etat, setEtat] = useState<Etat>({ nom: 'chargement' });
+  const visite = useVisite(CLE_VISITE.gestion, etat.nom === 'connecte');
   const [page, setPage] = useState<PageGestion>('tableau');
   const [annonce, setAnnonce] = useState<{ texte: string; ok: boolean } | null>(null);
   // Menu réduit à ses icônes : choix mémorisé sur cet appareil.
@@ -169,6 +175,13 @@ export function GestionApp({ locale }: { locale: Locale }) {
     annoncer,
     estChef,
     estAdmin,
+    lancerVisite: visite.lancer,
+  };
+
+  const agirAssistant = (cible: string) => {
+    if (cible === 'visite') return visite.lancer();
+    const [genre, pageCible, filtreCible] = cible.split(':');
+    if (genre === 'page' && pageCible) aller(pageCible as PageGestion, filtreCible);
   };
 
   return (
@@ -200,6 +213,14 @@ export function GestionApp({ locale }: { locale: Locale }) {
         {courante === 'reglages' ? <VueReglages ctx={ctx} /> : null}
         {courante === 'compte' ? <VueCompte ctx={ctx} /> : null}
       </main>
+      <Assistant
+        fiches={pourPoste(BASE_GESTION, agent.poste)}
+        titre="Assistant BENIME"
+        accueil={`Bonjour ${agent.nom.split(' ')[0]} ! Je réponds à vos questions sur le back-office. Tapez votre question ou choisissez un sujet.`}
+        suggestions={estChef ? ['presentation', 'planning', 'ajouter-abonne', 'encaisser', 'entretien'] : ['presentation', 'ajouter-abonne', 'encaisser', 'chercher-abonne']}
+        onAction={agirAssistant}
+      />
+      <VisiteGuidee etapes={VISITE_GESTION} ouverte={visite.ouverte} onFermer={visite.fermer} />
     </div>
   );
 }

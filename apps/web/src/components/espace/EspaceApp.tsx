@@ -3,6 +3,10 @@
 import Image from 'next/image';
 import { Chargeur, Squelette, SqueletteListe } from '@/components/Squelette';
 import { useCallback, useEffect, useState } from 'react';
+import { BASE_ABONNE } from '@/lib/assistant/base-abonne';
+import { CLE_VISITE, VISITE_ABONNE } from '@/lib/assistant/visites';
+import { Assistant } from '../aide/Assistant';
+import { useVisite, VisiteGuidee } from '../aide/VisiteGuidee';
 import { appeler, ErreurApi, garderJeton, lireJeton, type Menage } from '@/lib/espace-api';
 import type { Locale } from '@/lib/i18n';
 import { Connexion } from './Connexion';
@@ -44,6 +48,7 @@ export function EspaceApp({
   donnees: DonneesPubliques;
 }) {
   const [etat, setEtat] = useState<Etat>({ nom: 'chargement' });
+  const visite = useVisite(CLE_VISITE.abonne, etat.nom === 'connecte');
   const [vue, setVue] = useState<Vue>('accueil');
   const [horsLigne, setHorsLigne] = useState(false);
 
@@ -152,7 +157,9 @@ export function EspaceApp({
     expirer: () => deconnecter(t.sessionExpiree),
     prix: donnees.prix,
     telService: donnees.telService,
+    lancerVisite: visite.lancer,
   };
+  const langue = locale === 'en' ? 'en' : 'fr';
 
   const initiale = etat.menage.nom.trim().charAt(0).toUpperCase() || '·';
 
@@ -163,6 +170,7 @@ export function EspaceApp({
         <span className="app-barre__titre">My BENIME</span>
         <button
           className="app-avatar"
+          data-visite="profil"
           onClick={() => aller('profil')}
           aria-label={t.profil.titre}
           aria-current={vue === 'profil' ? 'page' : undefined}
@@ -189,6 +197,7 @@ export function EspaceApp({
         {ONGLETS.map(({ vue: v, icone }) => (
           <button
             key={v}
+            data-visite={`onglet-${v}`}
             className={`app-onglet${vue === v ? ' app-onglet--actif' : ''}`}
             onClick={() => aller(v)}
             aria-current={vue === v ? 'page' : undefined}
@@ -198,6 +207,19 @@ export function EspaceApp({
           </button>
         ))}
       </nav>
+      <Assistant
+        variante="app"
+        langue={langue}
+        fiches={BASE_ABONNE[langue]}
+        titre={langue === 'en' ? 'BENIME assistant' : 'Assistant BENIME'}
+        accueil={langue === 'en' ? 'Hello! I can help you use your account. Ask a question or pick a topic.' : 'Bonjour ! Je vous aide à utiliser votre espace. Posez une question ou choisissez un sujet.'}
+        suggestions={['recharger', 'demander', 'suivre', 'recus', 'aide']}
+        onAction={(cible) => {
+          if (cible === 'visite') return visite.lancer();
+          if (cible.startsWith('vue:')) aller(cible.slice(4) as Vue);
+        }}
+      />
+      <VisiteGuidee etapes={VISITE_ABONNE[langue]} ouverte={visite.ouverte} onFermer={visite.fermer} langue={langue} />
     </div>
   );
 }

@@ -16,6 +16,8 @@ export interface Contexte {
   expirer: () => void;
   prix: { passage: number; mensuel: number; deviseMensuel: string };
   telService: string;
+  /** Relance la visite guidée. */
+  lancerVisite?: () => void;
 }
 
 export interface DonneesPubliques {

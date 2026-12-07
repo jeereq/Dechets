@@ -1,5 +1,10 @@
 'use client';
 
+import { BASE_TERRAIN } from '@/lib/assistant/base-terrain';
+import { pourPoste } from '@/lib/assistant/moteur';
+import { CLE_VISITE, VISITE_TERRAIN } from '@/lib/assistant/visites';
+import { Assistant } from '../aide/Assistant';
+import { useVisite, VisiteGuidee } from '../aide/VisiteGuidee';
 import { Chargeur, Squelette, SqueletteListe } from '@/components/Squelette';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ErreurApi, HORS_RESEAU } from '@/lib/espace-api';
@@ -34,6 +39,7 @@ const pageDepuisHash = (): PageTerrain | null => {
 
 export function TerrainApp({ locale }: { locale: Locale }) {
   const [etat, setEtat] = useState<Etat>({ nom: 'chargement' });
+  const visite = useVisite(CLE_VISITE.terrain, etat.nom === 'connecte');
   const [page, setPage] = useState<PageTerrain | null>(null);
   const [annonce, setAnnonce] = useState<{ texte: string; ok: boolean } | null>(null);
   const [enAttente, setEnAttente] = useState(0);
@@ -217,13 +223,14 @@ export function TerrainApp({ locale }: { locale: Locale }) {
     enLigne,
     deconnecter,
     versionDonnees: version,
+    lancerVisite: visite.lancer,
   };
 
   return (
     <div className="app tr">
       <header className="app-barre">
         <h1 className="app-barre__titre">BENIME Terrain</h1>
-        <button className="app-avatar" onClick={() => aller('moi')} aria-label="Mon profil">
+        <button className="app-avatar" onClick={() => aller('moi')} aria-label="Mon profil" data-visite="moi">
           {agent.nom.trim().charAt(0).toUpperCase()}
         </button>
       </header>
@@ -257,6 +264,7 @@ export function TerrainApp({ locale }: { locale: Locale }) {
         {onglets.map((o) => (
           <button
             key={o.page}
+            data-visite={`onglet-${o.page}`}
             className={`app-onglet${courante === o.page ? ' app-onglet--actif' : ''}`}
             aria-current={courante === o.page ? 'page' : undefined}
             onClick={() => aller(o.page)}
@@ -266,6 +274,18 @@ export function TerrainApp({ locale }: { locale: Locale }) {
           </button>
         ))}
       </nav>
+      <Assistant
+        variante="app"
+        fiches={pourPoste(BASE_TERRAIN, agent.poste)}
+        titre="Assistant BENIME"
+        accueil={`Bonjour ${agent.nom.split(' ')[0]} ! Une question sur l’application ? Tapez-la ou choisissez un sujet.`}
+        suggestions={agent.peutCollecter ? ['passage', 'depart', 'probleme', 'hors-ligne'] : ['encaisser', 'double', 'connexion']}
+        onAction={(cible) => {
+          if (cible === 'visite') return visite.lancer();
+          if (cible.startsWith('page:')) aller(cible.slice(5) as PageTerrain);
+        }}
+      />
+      <VisiteGuidee etapes={VISITE_TERRAIN} ouverte={visite.ouverte} onFermer={visite.fermer} />
     </div>
   );
 }

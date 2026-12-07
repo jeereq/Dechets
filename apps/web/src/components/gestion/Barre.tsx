@@ -63,6 +63,7 @@ export function Barre({
     <button
       key={page + libelle}
       className={`gs-menu__lien${actif ? ' gs-menu__lien--actif' : ''}${variante ? ` ${variante}` : ''}`}
+      data-visite={variante ? undefined : `menu-${page}`}
       aria-current={actif ? 'page' : undefined}
       aria-label={libelle}
       onClick={() => {
@@ -122,6 +123,7 @@ export function Barre({
         <button
           type="button"
           className={`gs-menu__moi${courante === 'compte' ? ' gs-menu__moi--actif' : ''}`}
+          data-visite="moi"
           aria-label="Mon compte"
           aria-current={courante === 'compte' ? 'page' : undefined}
           onClick={() => {

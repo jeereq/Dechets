@@ -12,7 +12,17 @@ export function VueCompte({ ctx }: { ctx: ContexteGestion }) {
   const { agent } = ctx;
   return (
     <>
-      <EnTete titre="Mon compte" aide="Vos informations de connexion à l’espace équipe BENIME." />
+      <EnTete
+        titre="Mon compte"
+        aide="Vos informations de connexion à l’espace équipe BENIME."
+        actions={
+          ctx.lancerVisite ? (
+            <button type="button" className="gs-bouton" onClick={ctx.lancerVisite}>
+              Revoir la visite guidée
+            </button>
+          ) : null
+        }
+      />
       <section className="gs-panneau">
         <dl className="gs-fiche">
           <div>
