@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { IconeGestion } from './IconesGestion';
 import {
   g,
   type CommuneGestion,
@@ -13,8 +14,22 @@ import { BoutonAjout, Personne, Chargement, Chiffres, EnTete, Etat, ModaleFormul
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 
+/** Filtre envoyé par le planning du jour : « passages:AAAA-MM-JJ:idEquipe ». */
+const lireFiltre = (valeur?: string) => {
+  const m = valeur?.match(/^passages:(\d{4}-\d{2}-\d{2}):(.*)$/);
+  return m ? { date: m[1]!, equipeId: m[2]! } : null;
+};
+
 export function VueTournees({ ctx }: { ctx: ContexteGestion }) {
   const [onglet, setOnglet] = useState<'passages' | 'equipes'>('passages');
+  const [depart, setDepart] = useState(() => lireFiltre(ctx.filtre?.valeur));
+  useEffect(() => {
+    const f = lireFiltre(ctx.filtre?.valeur);
+    if (f) {
+      setDepart(f);
+      setOnglet('passages');
+    }
+  }, [ctx.filtre]);
   return (
     <>
       <EnTete titre="Tournées" aide="Préparez la journée, suivez les passages et validez ce que les équipes ont fait." />
@@ -27,14 +42,18 @@ export function VueTournees({ ctx }: { ctx: ContexteGestion }) {
           { id: 'equipes', libelle: 'Équipes' },
         ]}
       />
-      {onglet === 'passages' ? <Passages ctx={ctx} /> : <Equipes ctx={ctx} />}
+      {onglet === 'passages' ? (
+        <Passages key={`${depart?.date}-${depart?.equipeId}-${ctx.filtre?.cle ?? 0}`} ctx={ctx} dateInitiale={depart?.date} equipeInitiale={depart?.equipeId} />
+      ) : (
+        <Equipes ctx={ctx} />
+      )}
     </>
   );
 }
 
-function Passages({ ctx }: { ctx: ContexteGestion }) {
-  const [date, setDate] = useState(aujourdhui());
-  const [equipeId, setEquipeId] = useState('');
+function Passages({ ctx, dateInitiale, equipeInitiale }: { ctx: ContexteGestion; dateInitiale?: string; equipeInitiale?: string }) {
+  const [date, setDate] = useState(dateInitiale ?? aujourdhui());
+  const [equipeId, setEquipeId] = useState(equipeInitiale ?? '');
   const { donnees: equipes } = useCharge<EquipeGestion[]>('/equipes', ctx);
   const { donnees, erreur, recharger } = useCharge<PassageGestion[]>(`/passages?date=${date}${equipeId ? `&equipeId=${equipeId}` : ''}`, ctx);
   const { occupe, agir } = useAction(ctx);
@@ -72,6 +91,10 @@ function Passages({ ctx }: { ctx: ContexteGestion }) {
           }
         >
           Préparer la tournée de ce jour
+        </button>
+        <button type="button" className="gs-lien-fleche" onClick={() => ctx.aller('planning', date)}>
+          Planning de ce jour
+          <IconeGestion nom="droite" taille={16} />
         </button>
       </div>
 

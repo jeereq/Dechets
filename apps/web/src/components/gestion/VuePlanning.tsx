@@ -84,6 +84,7 @@ function CarteEquipe({
             {equipe.travaille ? 'Travaille ce jour-là' : 'Ne travaille pas ce jour-là d’habitude'} · habituellement {TYPE_VEHICULE[equipe.vehiculeHabituel]!.toLowerCase()}
           </p>
         </div>
+        <div className="gp-equipe__etat">
         {a ? (
           a.publieLe && a.aPrevenir === 0 ? (
             <span className="gs-etat gs-etat--ok">Publié</span>
@@ -95,6 +96,13 @@ function CarteEquipe({
         ) : (
           <span className="gs-etat gs-etat--neutre">Non planifiée</span>
         )}
+          {equipe.travaille || a ? (
+            <button type="button" className="gs-lien-fleche" onClick={() => ctx.aller('tournees', `passages:${planning.date}:${equipe.id}`)}>
+              Voir ses passages
+              <IconeGestion nom="droite" taille={16} />
+            </button>
+          ) : null}
+        </div>
       </header>
 
       {a && a.alertes.length > 0 ? (
@@ -194,7 +202,11 @@ function CarteEquipe({
 }
 
 export function VuePlanning({ ctx }: { ctx: ContexteGestion }) {
-  const [date, setDate] = useState(aujourdhui);
+  const [date, setDate] = useState(() => (/^\d{4}-\d{2}-\d{2}$/.test(ctx.filtre?.valeur ?? '') ? ctx.filtre!.valeur : aujourdhui()));
+  // Arrivée depuis les passages d'une tournée : on ouvre le même jour.
+  useEffect(() => {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(ctx.filtre?.valeur ?? '')) setDate(ctx.filtre!.valeur);
+  }, [ctx.filtre]);
   const { donnees, erreur, recharger } = useCharge<Planning>(`/planning?date=${date}`, ctx);
   const { occupe, agir } = useAction(ctx);
   const [source, setSource] = useState(() => decaler(aujourdhui(), -1));
