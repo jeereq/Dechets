@@ -138,6 +138,22 @@ try {
   assert.equal(r.corps.data.equipes.find((e: any) => e.id === eqA.id).affectation.aPrevenir, 0);
   ok('changement après publication : l’équipe B est à reprévenir, pas l’équipe A');
 
+  // --- tournées du jour et détail -------------------------------------------
+  r = await appel('GET', `/gestion/tournees?date=${J1}`, undefined, tSup);
+  assert.equal(r.statut, 200, JSON.stringify(r.corps));
+  const tA = r.corps.data.find((x: any) => x.equipe.id === eqA.id);
+  assert.ok(tA && tA.planifiee && tA.publiee);
+  assert.equal(tA.chauffeur, 'Test Chauffeur');
+  assert.equal(tA.sortie, 'PAS_PARTIE');
+  r = await appel('GET', `/gestion/tournees/${J1}/${eqA.id}`, undefined, tSup);
+  assert.equal(r.statut, 200, JSON.stringify(r.corps));
+  assert.equal(r.corps.data.affectation.vehicule.id, t1);
+  assert.deepEqual(r.corps.data.affectation.membres.map((m: any) => m.role), ['SUPERVISEUR', 'CHAUFFEUR']);
+  assert.equal(typeof r.corps.data.bilan.total, 'number');
+  assert.equal((await appel('GET', `/gestion/tournees/${J1}/inconnue`, undefined, tSup)).statut, 404);
+  assert.equal((await appel('GET', `/gestion/tournees?date=${J1}`, undefined, tChauf)).statut, 403);
+  ok('tournées du jour et détail d’une tournée : équipe, véhicule, équipe du jour dans l’ordre des rôles');
+
   // --- tableau du jour : toutes les équipes d'un coup -------------------------
   const ligne = (equipeId: string, x: object) => ({ equipeId, ...corps(x) });
   r = await appel('PUT', `/gestion/planning/${J3}`, { equipes: [ligne(eqA.id, { vehiculeId: t1, chauffeurId: chauf.id, eboueurIds: [ebou.id] }), ligne(eqB.id, { vehiculeId: t2, chauffeurId: chauf2.id, eboueurIds: [ebou2.id] })] }, tSup);

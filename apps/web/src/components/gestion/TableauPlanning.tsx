@@ -29,7 +29,19 @@ export const memes = (a: Saisie, b: Saisie) =>
  * Le planning du jour en tableau : une ligne par équipe, tout se modifie sur place et s'enregistre
  * d'un seul coup. Une personne ou un véhicule choisi sur une ligne est grisé sur les autres.
  */
-export function TableauPlanning({ planning, ctx, onEnregistre }: { planning: Planning; ctx: ContexteGestion; onEnregistre: () => void }) {
+export function TableauPlanning({
+  planning,
+  lignes,
+  ctx,
+  onEnregistre,
+}: {
+  /** Le planning tel que chargé : sert de référence aux saisies (une modification survit aux filtres). */
+  planning: Planning;
+  /** Les équipes à afficher, dans l'ordre (après filtres). */
+  lignes: PlanningEquipe[];
+  ctx: ContexteGestion;
+  onEnregistre: () => void;
+}) {
   const { occupe, agir } = useAction(ctx);
   const initial = useMemo(() => Object.fromEntries(planning.equipes.map((e) => [e.id, depuisEquipe(e)])) as Record<string, Saisie>, [planning]);
   const [saisies, setSaisies] = useState(initial);
@@ -75,7 +87,12 @@ export function TableauPlanning({ planning, ctx, onEnregistre }: { planning: Pla
             </tr>
           </thead>
           <tbody>
-            {planning.equipes.map((e) => {
+            {lignes.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="gs-discret">Aucune équipe ne correspond à ces filtres.</td>
+              </tr>
+            ) : null}
+            {lignes.map((e) => {
               const s = saisies[e.id]!;
               const a = e.affectation;
               const change = !memes(s, initial[e.id]!);
@@ -84,6 +101,11 @@ export function TableauPlanning({ planning, ctx, onEnregistre }: { planning: Pla
                   <th scope="row">
                     <strong>{e.nom}</strong>
                     <span className="gs-discret">{e.travaille ? 'Jour de travail' : 'Repos habituel'}</span>
+                    {a || e.travaille ? (
+                      <button type="button" className="gs-lien gp-lien-tournee" onClick={() => ctx.aller('tournees', `tournee:${planning.date}:${e.id}`)}>
+                        Voir la tournée
+                      </button>
+                    ) : null}
                   </th>
                   <td>
                     <select className="gs-champ" aria-label={`Véhicule de ${e.nom}`} disabled={ferme} value={s.vehiculeId} onChange={(x) => maj(e.id, { vehiculeId: x.target.value })}>
@@ -149,6 +171,10 @@ export function TableauPlanning({ planning, ctx, onEnregistre }: { planning: Pla
         <footer className="gp-tableau__pied">
           <span className="gs-discret">
             {modifiees.length === 0 ? 'Aucune modification.' : `${modifiees.length} équipe${modifiees.length > 1 ? 's' : ''} modifiée${modifiees.length > 1 ? 's' : ''}.`}
+            {(() => {
+              const cachees = modifiees.filter((e) => !lignes.some((l) => l.id === e.id)).length;
+              return cachees ? ` Dont ${cachees} masquée${cachees > 1 ? 's' : ''} par les filtres.` : '';
+            })()}
           </span>
           {modifiees.length > 0 ? (
             <button type="button" className="gs-bouton" disabled={occupe} onClick={() => setSaisies(initial)}>

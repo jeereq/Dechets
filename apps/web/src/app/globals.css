@@ -8417,3 +8417,253 @@ html.gs-sans-defilement {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* Tournées du jour : cartes, filtres, détail */
+.gt-tournees {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+.gt-tournee {
+  display: grid;
+  gap: 10px;
+  padding: 16px 18px;
+}
+.gt-tournee__tete {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.gt-tournee__tete strong,
+.gt-tournee__tete .gs-discret {
+  display: block;
+}
+.gt-tournee p {
+  margin: 0;
+}
+.gt-barre {
+  display: block;
+  height: 8px;
+  border-radius: 8px;
+  background: var(--vert-pale);
+  overflow: hidden;
+}
+.gt-barre span {
+  display: block;
+  height: 100%;
+  border-radius: 8px;
+  background: var(--vert);
+}
+.gt-filtres-passages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+  margin: 0 0 14px;
+}
+.gt-filtres-passages .gs-etiquette {
+  min-width: 150px;
+}
+.gt-filtres-passages__recherche {
+  flex: 1 1 240px;
+}
+.gs-lien-fleche--retour {
+  margin-bottom: 12px;
+}
+.gt-detail {
+  display: grid;
+  gap: 16px;
+}
+.gt-detail__tete {
+  display: grid;
+  grid-template-columns: 1fr minmax(200px, 280px);
+  gap: 14px 24px;
+  align-items: center;
+  padding: 20px 22px;
+}
+.gt-detail__tete h2 {
+  margin: 2px 0 4px;
+}
+.gt-detail__tete p {
+  margin: 0;
+}
+.gt-detail__tete .gs-actions-ligne {
+  grid-column: 1 / -1;
+}
+.gt-detail__avancement {
+  display: grid;
+  gap: 4px;
+  text-align: right;
+}
+.gt-detail__avancement strong {
+  font-size: 28px;
+  color: var(--vert-fonce);
+}
+.gt-detail__grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+.gt-bloc {
+  padding: 18px 20px;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.gt-bloc h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.gt-bloc p {
+  margin: 0;
+}
+.gt-bloc__tete {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.gt-filtres {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0;
+}
+.gt-membres,
+.gt-incidents {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.gt-membres li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.gt-incidents li {
+  display: grid;
+  gap: 3px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ligne);
+}
+.gt-incidents li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.gt-frise {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 16px;
+  border-left: 2px solid var(--vert-pale);
+  display: grid;
+  gap: 12px;
+}
+.gt-frise li {
+  position: relative;
+  display: grid;
+  gap: 2px;
+}
+.gt-frise li::before {
+  content: '';
+  position: absolute;
+  left: -22px;
+  top: 4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--vert);
+}
+.gt-frise--attente::before {
+  background: var(--blanc) !important;
+  border: 2px solid var(--vert);
+}
+.gt-alerte {
+  color: #9a5b00;
+  font-size: 13px;
+}
+.gt-remarque {
+  font-style: italic;
+}
+.gt-bilan {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 10px;
+}
+.gt-bilan div {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--vert-pale);
+}
+.gt-bilan dt {
+  font-size: 12px;
+  color: var(--gris);
+}
+.gt-bilan dd {
+  margin: 2px 0 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--vert-fonce);
+}
+.gt-photos {
+  display: flex;
+  gap: 6px;
+}
+.gt-photos img {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 8px;
+  display: block;
+}
+.gp-lien-tournee {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 12px;
+}
+@media (max-width: 720px) {
+  .gt-detail__tete {
+    grid-template-columns: 1fr;
+  }
+  .gt-detail__avancement {
+    text-align: left;
+  }
+}
+.gt-plaque {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--ligne);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.gt-incident__tete {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.gt-filtres {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.gt-filtres .gs-champ {
+  width: auto;
+  min-width: 180px;
+}
+@media (max-width: 640px) {
+  .gt-filtres,
+  .gt-filtres .gs-champ {
+    width: 100%;
+  }
+}

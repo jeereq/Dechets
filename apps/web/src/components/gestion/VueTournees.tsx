@@ -7,17 +7,20 @@ import {
   type CommuneGestion,
   type EquipeGestion,
   type PassageGestion,
+  type TourneeDuJour,
 } from '@/lib/gestion-api';
+import { ActionsPassage } from './ActionsPassage';
+import { DetailTournee } from './DetailTournee';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { JOURS, RESULTAT_PASSAGE, STATUT_PASSAGE } from './libelles';
 import { BoutonAjout, Chargement, Chiffres, EnTete, Etat, ModaleFormulaire, Onglets, Personne, Vide, usePageLocale } from './Petits';
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 
-/** Filtre envoyé par le planning du jour : « passages:AAAA-MM-JJ:idEquipe ». */
+/** Filtre envoyé par le planning : « passages:AAAA-MM-JJ:idEquipe » (ses passages) ou « tournee:… » (le détail). */
 const lireFiltre = (valeur?: string) => {
-  const m = valeur?.match(/^passages:(\d{4}-\d{2}-\d{2}):(.*)$/);
-  return m ? { date: m[1]!, equipeId: m[2]! } : null;
+  const m = valeur?.match(/^(passages|tournee):(\d{4}-\d{2}-\d{2}):(.*)$/);
+  return m ? { date: m[2]!, equipeId: m[3]!, detail: m[1] === 'tournee' } : null;
 };
 
 export function VueTournees({ ctx }: { ctx: ContexteGestion }) {
@@ -38,12 +41,18 @@ export function VueTournees({ ctx }: { ctx: ContexteGestion }) {
         actif={onglet}
         onChange={setOnglet}
         onglets={[
-          { id: 'passages', libelle: 'Passages du jour' },
+          { id: 'passages', libelle: 'Tournées du jour' },
           { id: 'equipes', libelle: 'Équipes' },
         ]}
       />
       {onglet === 'passages' ? (
-        <Passages key={`${depart?.date}-${depart?.equipeId}-${ctx.filtre?.cle ?? 0}`} ctx={ctx} dateInitiale={depart?.date} equipeInitiale={depart?.equipeId} />
+        <Passages
+          key={`${depart?.date}-${depart?.equipeId}-${ctx.filtre?.cle ?? 0}`}
+          ctx={ctx}
+          dateInitiale={depart?.date}
+          equipeInitiale={depart?.detail ? undefined : depart?.equipeId}
+          detailInitial={depart?.detail ? depart.equipeId : undefined}
+        />
       ) : (
         <Equipes ctx={ctx} />
       )}
@@ -51,45 +60,65 @@ export function VueTournees({ ctx }: { ctx: ContexteGestion }) {
   );
 }
 
-function Passages({ ctx, dateInitiale, equipeInitiale }: { ctx: ContexteGestion; dateInitiale?: string; equipeInitiale?: string }) {
-  const [date, setDate] = useState(dateInitiale ?? aujourdhui());
-  const [equipeId, setEquipeId] = useState(equipeInitiale ?? '');
-  const { donnees: equipes } = useCharge<EquipeGestion[]>('/equipes', ctx);
-  const { donnees, erreur, recharger } = useCharge<PassageGestion[]>(`/passages?date=${date}${equipeId ? `&equipeId=${equipeId}` : ''}`, ctx);
-  const { visibles, barre } = usePageLocale(donnees, `${date}${equipeId}`);
-  const { occupe, agir } = useAction(ctx);
-  const [marquer, setMarquer] = useState<string | null>(null);
-  const [resultat, setResultat] = useState('COLLECTE');
-  const [sacs, setSacs] = useState('');
+const RESULTATS = Object.entries(RESULTAT_PASSAGE);
+const SORTIE: Record<TourneeDuJour['sortie'], string> = { PAS_PARTIE: 'Pas partie', EN_ROUTE: 'En route', RENTREE: 'Rentrée' };
 
-  const comptes = (donnees ?? []).reduce<Record<string, number>>((acc, p) => ({ ...acc, [p.statut]: (acc[p.statut] ?? 0) + 1 }), {});
+function Passages({ ctx, dateInitiale, equipeInitiale, detailInitial }: { ctx: ContexteGestion; dateInitiale?: string; equipeInitiale?: string; detailInitial?: string }) {
+  const [date, setDate] = useState(dateInitiale ?? aujourdhui());
+  const [detail, setDetail] = useState<string | null>(detailInitial ?? null);
+  const [equipeId, setEquipeId] = useState(equipeInitiale ?? '');
+  const [etat, setEtat] = useState('');
+  const [resultat, setResultat] = useState('');
+  const [commune, setCommune] = useState('');
+  const [recherche, setRecherche] = useState('');
+  const { donnees: equipes } = useCharge<EquipeGestion[]>('/equipes', ctx);
+  const { donnees: tournees, recharger: rechargerTournees } = useCharge<TourneeDuJour[]>(`/tournees?date=${date}`, ctx);
+  const { donnees, erreur, recharger: rechargerPassages } = useCharge<PassageGestion[]>(`/passages?date=${date}`, ctx);
+  const recharger = () => {
+    rechargerPassages();
+    rechargerTournees();
+  };
+  const { occupe, agir } = useAction(ctx);
+
+  const q = recherche.trim().toLowerCase();
+  const filtres = (donnees ?? []).filter(
+    (p) =>
+      (!equipeId || p.equipe.id === equipeId) &&
+      (!etat || p.statut === etat) &&
+      (!resultat || p.resultat === resultat) &&
+      (!commune || p.menage.commune.slug === commune) &&
+      (!q || [p.menage.nom, p.menage.code, p.menage.avenue, p.menage.quartier ?? '', p.menage.telephone].some((x) => x.toLowerCase().includes(q))),
+  );
+  const { visibles, barre } = usePageLocale(filtres, `${date}${equipeId}${etat}${resultat}${commune}${q}`);
+  const communes = [...new Map((donnees ?? []).map((p) => [p.menage.commune.slug, p.menage.commune.nom])).entries()].sort((x, y) => x[1].localeCompare(y[1]));
+  const actifs = [equipeId, etat, resultat, commune, q].filter(Boolean).length;
+  const comptes = filtres.reduce<Record<string, number>>((acc, p) => ({ ...acc, [p.statut]: (acc[p.statut] ?? 0) + 1 }), {});
+
+  if (detail) {
+    return (
+      <DetailTournee
+        ctx={ctx}
+        date={date}
+        equipeId={detail}
+        onRetour={() => {
+          setDetail(null);
+          recharger();
+        }}
+      />
+    );
+  }
 
   return (
     <>
       <div className="gs-filtres gs-filtres--panneau">
         <label className="gs-etiquette">
           Jour
-          <input className="gs-champ" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-        </label>
-        <label className="gs-etiquette">
-          Équipe
-          <select className="gs-champ" value={equipeId} onChange={(e) => setEquipeId(e.target.value)}>
-            <option value="">Toutes</option>
-            {(equipes ?? []).map((e) => (
-              <option key={e.id} value={e.id}>{e.nom}</option>
-            ))}
-          </select>
+          <input className="gs-champ" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
         </label>
         <button
           className="gs-bouton gs-bouton--plein gs-filtres__fin"
           disabled={occupe}
-          onClick={() =>
-            void agir(
-              () => g<{ crees: number }>('/passages/generer', { corps: { date } }),
-              'Tournée préparée.',
-              recharger,
-            )
-          }
+          onClick={() => void agir(() => g<{ crees: number }>('/passages/generer', { corps: { date } }), 'Tournée préparée.', recharger)}
         >
           Préparer la tournée de ce jour
         </button>
@@ -99,10 +128,92 @@ function Passages({ ctx, dateInitiale, equipeInitiale }: { ctx: ContexteGestion;
         </button>
       </div>
 
+      {tournees && tournees.length > 0 ? (
+        <ul className="gt-tournees">
+          {tournees.map((t) => {
+            const faits = t.passages.faits + t.passages.valides + t.passages.refuses;
+            const pc = t.passages.total ? Math.round((faits / t.passages.total) * 100) : 0;
+            return (
+              <li key={t.equipe.id} className="gs-panneau gt-tournee">
+                <div className="gt-tournee__tete">
+                  <div>
+                    <strong>{t.equipe.nom}</strong>
+                    <span className="gs-discret">{[t.equipe.commune?.nom, t.vehicule, t.chauffeur].filter(Boolean).join(' · ') || 'Pas de planning ce jour'}</span>
+                  </div>
+                  <span className={`gs-etat ${t.sortie === 'EN_ROUTE' ? 'gs-etat--attente' : t.sortie === 'RENTREE' ? 'gs-etat--ok' : 'gs-etat--neutre'}`}>{SORTIE[t.sortie]}</span>
+                </div>
+                <span className="gt-barre" aria-hidden="true"><span style={{ width: `${pc}%` }} /></span>
+                <p className="gs-discret">
+                  {t.passages.total
+                    ? `${faits}/${t.passages.total} passages · ${t.passages.faits} à valider · ${t.sacs} sac${t.sacs > 1 ? 's' : ''}`
+                    : 'Aucun passage préparé'}
+                </p>
+                <div className="gs-actions-ligne">
+                  <button type="button" className="gs-bouton gs-bouton--plein" onClick={() => setDetail(t.equipe.id)}>Voir le détail</button>
+                  {t.passages.total ? (
+                    <button type="button" className="gs-bouton" onClick={() => setEquipeId(t.equipe.id)}>Ses passages</button>
+                  ) : null}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+
+      <div className="gs-filtres gt-filtres-passages" aria-label="Filtrer les passages">
+        <label className="gs-etiquette">
+          Équipe
+          <select className="gs-champ" value={equipeId} onChange={(e) => setEquipeId(e.target.value)}>
+            <option value="">Toutes</option>
+            {(equipes ?? []).map((e) => <option key={e.id} value={e.id}>{e.nom}</option>)}
+          </select>
+        </label>
+        <label className="gs-etiquette">
+          État
+          <select className="gs-champ" value={etat} onChange={(e) => setEtat(e.target.value)}>
+            <option value="">Tous</option>
+            {Object.entries(STATUT_PASSAGE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </label>
+        <label className="gs-etiquette">
+          Résultat
+          <select className="gs-champ" value={resultat} onChange={(e) => setResultat(e.target.value)}>
+            <option value="">Tous</option>
+            {RESULTATS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </label>
+        <label className="gs-etiquette">
+          Commune
+          <select className="gs-champ" value={commune} onChange={(e) => setCommune(e.target.value)}>
+            <option value="">Toutes</option>
+            {communes.map(([slug, nom]) => <option key={slug} value={slug}>{nom}</option>)}
+          </select>
+        </label>
+        <label className="gs-etiquette gt-filtres-passages__recherche">
+          Recherche
+          <input className="gs-champ" type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Abonné, n°, avenue, téléphone" />
+        </label>
+        {actifs ? (
+          <button
+            type="button"
+            className="gs-bouton"
+            onClick={() => {
+              setEquipeId('');
+              setEtat('');
+              setResultat('');
+              setCommune('');
+              setRecherche('');
+            }}
+          >
+            Effacer les filtres ({actifs})
+          </button>
+        ) : null}
+      </div>
+
       {donnees ? (
         <Chiffres
           elements={[
-            { libelle: 'Passages', valeur: donnees.length },
+            { libelle: actifs ? 'Passages filtrés' : 'Passages', valeur: filtres.length },
             { libelle: 'À faire', valeur: comptes.A_FAIRE ?? 0 },
             { libelle: 'À valider', valeur: comptes.FAIT ?? 0, ton: comptes.FAIT ? 'attention' : undefined },
             { libelle: 'Validés', valeur: comptes.VALIDE ?? 0, ton: comptes.VALIDE ? 'ok' : undefined },
@@ -115,6 +226,8 @@ function Passages({ ctx, dateInitiale, equipeInitiale }: { ctx: ContexteGestion;
         <Chargement erreur={erreur} onReessayer={recharger} forme="tableau" />
       ) : donnees.length === 0 ? (
         <Vide icone="tournees">Aucun passage ce jour-là. Appuyez sur « Préparer la tournée » pour créer la liste des équipes qui travaillent ce jour.</Vide>
+      ) : filtres.length === 0 ? (
+        <Vide icone="tournees">Aucun passage ne correspond à ces filtres.</Vide>
       ) : (
         <div className="gs-tableau-boite">
           <table className="gs-tableau">
@@ -136,53 +249,18 @@ function Passages({ ctx, dateInitiale, equipeInitiale }: { ctx: ContexteGestion;
                   </td>
                   <td>
                     {p.menage.avenue}, {p.menage.parcelle}
-                    {p.menage.repere ? <span className="gs-discret">{p.menage.repere}</span> : null}
+                    <span className="gs-discret">{[p.menage.quartier, p.menage.commune.nom].filter(Boolean).join(' · ')}</span>
                   </td>
-                  <td>{p.equipe.nom}</td>
+                  <td>
+                    <button type="button" className="gs-lien" onClick={() => setDetail(p.equipe.id)}>{p.equipe.nom}</button>
+                  </td>
                   <td><Etat statut={p.statut} libelle={STATUT_PASSAGE[p.statut]} /></td>
                   <td>
                     {p.resultat ? RESULTAT_PASSAGE[p.resultat] : '—'}
                     {p.nbSacs != null ? <span className="gs-discret">{p.nbSacs} sac{p.nbSacs > 1 ? 's' : ''}</span> : null}
                   </td>
                   <td className="gs-droite">
-                    {p.statut === 'A_FAIRE' ? (
-                      marquer === p.id ? (
-                        <form
-                          className="gs-formulaire gs-formulaire--ligne"
-                          onSubmit={(e) => {
-                            e.preventDefault();
-                            void agir(
-                              () => g(`/passages/${p.id}/marquer`, { corps: { resultat, nbSacs: sacs ? Number(sacs) : undefined } }),
-                              'Passage enregistré.',
-                              () => {
-                                setMarquer(null);
-                                setSacs('');
-                                recharger();
-                              },
-                            );
-                          }}
-                        >
-                          <select className="gs-champ" value={resultat} onChange={(e) => setResultat(e.target.value)}>
-                            {Object.entries(RESULTAT_PASSAGE).map(([k, v]) => (
-                              <option key={k} value={k}>{v}</option>
-                            ))}
-                          </select>
-                          <input className="gs-champ gs-champ--court" inputMode="numeric" placeholder="Sacs" value={sacs} onChange={(e) => setSacs(e.target.value.replace(/\D/g, ''))} />
-                          <button className="gs-bouton gs-bouton--plein" disabled={occupe}>OK</button>
-                        </form>
-                      ) : (
-                        <button className="gs-bouton" onClick={() => setMarquer(p.id)}>Marquer fait</button>
-                      )
-                    ) : p.statut === 'FAIT' ? (
-                      <span className="gs-actions-ligne">
-                        <button className="gs-bouton gs-bouton--plein" disabled={occupe} onClick={() => void agir(() => g(`/passages/${p.id}/valider`, { corps: {} }), 'Passage validé.', recharger)}>
-                          Valider
-                        </button>
-                        <button className="gs-bouton gs-bouton--danger" disabled={occupe} onClick={() => void agir(() => g(`/passages/${p.id}/refuser`, { corps: {} }), 'Passage refusé.', recharger)}>
-                          Refuser
-                        </button>
-                      </span>
-                    ) : null}
+                    <ActionsPassage ctx={ctx} id={p.id} statut={p.statut} onFini={recharger} />
                   </td>
                 </tr>
               ))}
@@ -197,7 +275,21 @@ function Passages({ ctx, dateInitiale, equipeInitiale }: { ctx: ContexteGestion;
 
 function Equipes({ ctx }: { ctx: ContexteGestion }) {
   const { donnees, erreur, recharger } = useCharge<EquipeGestion[]>('/equipes', ctx);
-  const { visibles: equipesVisibles, barre: equipesBarre } = usePageLocale(donnees);
+  const [recherche, setRecherche] = useState('');
+  const [filtreCommune, setFiltreCommune] = useState('');
+  const [filtreJour, setFiltreJour] = useState('');
+  const [filtreVehicule, setFiltreVehicule] = useState('');
+  const q = recherche.trim().toLowerCase();
+  const filtrees = (donnees ?? []).filter(
+    (e) =>
+      (!q || e.nom.toLowerCase().includes(q) || e.membres.some((m) => m.nom.toLowerCase().includes(q))) &&
+      (!filtreCommune || (filtreCommune === '-' ? !e.commune : e.commune?.slug === filtreCommune)) &&
+      (!filtreJour || e.jours.includes(Number(filtreJour))) &&
+      (!filtreVehicule || e.vehicule === filtreVehicule),
+  );
+  const actifs = [q, filtreCommune, filtreJour, filtreVehicule].filter(Boolean).length;
+  const communesEquipes = [...new Map((donnees ?? []).filter((e) => e.commune).map((e) => [e.commune!.slug, e.commune!.nom])).entries()].sort((x, y) => x[1].localeCompare(y[1]));
+  const { visibles: equipesVisibles, barre: equipesBarre } = usePageLocale(filtrees, `${q}${filtreCommune}${filtreJour}${filtreVehicule}`);
   const { donnees: communes } = useCharge<CommuneGestion[]>('/communes', ctx);
   const { occupe, agir } = useAction(ctx);
   const [edition, setEdition] = useState<EquipeGestion | 'nouvelle' | null>(null);
@@ -225,9 +317,56 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
   return (
     <>
       <div className="gs-barre-outils">
-        <span className="gs-discret">{donnees ? `${donnees.length} équipe${donnees.length > 1 ? 's' : ''}` : ''}</span>
+        <span className="gs-discret">
+          {donnees ? (actifs ? `${filtrees.length} équipe${filtrees.length > 1 ? 's' : ''} sur ${donnees.length}` : `${donnees.length} équipe${donnees.length > 1 ? 's' : ''}`) : ''}
+        </span>
         <BoutonAjout onClick={() => ouvrir('nouvelle')}>Nouvelle équipe</BoutonAjout>
       </div>
+      {donnees && donnees.length > 0 ? (
+        <div className="gs-filtres gt-filtres-passages" aria-label="Filtrer les équipes">
+          <label className="gs-etiquette gt-filtres-passages__recherche">
+            Recherche
+            <input className="gs-champ" type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Nom de l’équipe ou d’un membre" />
+          </label>
+          <label className="gs-etiquette">
+            Commune
+            <select className="gs-champ" value={filtreCommune} onChange={(e) => setFiltreCommune(e.target.value)}>
+              <option value="">Toutes</option>
+              {communesEquipes.map(([slug, nom]) => <option key={slug} value={slug}>{nom}</option>)}
+              <option value="-">Sans commune</option>
+            </select>
+          </label>
+          <label className="gs-etiquette">
+            Jour de passage
+            <select className="gs-champ" value={filtreJour} onChange={(e) => setFiltreJour(e.target.value)}>
+              <option value="">Tous</option>
+              {JOURS.map((j, i) => <option key={j} value={i + 1}>{j}</option>)}
+            </select>
+          </label>
+          <label className="gs-etiquette">
+            Véhicule
+            <select className="gs-champ" value={filtreVehicule} onChange={(e) => setFiltreVehicule(e.target.value)}>
+              <option value="">Tous</option>
+              <option value="TRICYCLE">Tricycle</option>
+              <option value="CAMION">Camion</option>
+            </select>
+          </label>
+          {actifs ? (
+            <button
+              type="button"
+              className="gs-bouton"
+              onClick={() => {
+                setRecherche('');
+                setFiltreCommune('');
+                setFiltreJour('');
+                setFiltreVehicule('');
+              }}
+            >
+              Effacer les filtres ({actifs})
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       {edition ? (
         <ModaleFormulaire
@@ -290,6 +429,8 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
         <Chargement erreur={erreur} onReessayer={recharger} />
       ) : donnees.length === 0 ? (
         <Vide icone="tournees" action={<BoutonAjout onClick={() => ouvrir('nouvelle')}>Nouvelle équipe</BoutonAjout>}>Aucune équipe. Créez la première pour pouvoir préparer des tournées.</Vide>
+      ) : filtrees.length === 0 ? (
+        <Vide icone="tournees">Aucune équipe ne correspond à ces filtres.</Vide>
       ) : (
         <ul className="gs-cartes-liste gs-cartes-liste--grille">
           {equipesVisibles.map((e) => (

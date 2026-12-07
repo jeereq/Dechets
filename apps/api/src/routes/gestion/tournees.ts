@@ -95,12 +95,147 @@ export async function tourneesGestion(app: FastifyInstance) {
       where: { date: { gte: debut, lt: fin }, ...(equipeId ? { equipeId } : {}) },
       orderBy: [{ equipeId: 'asc' }, { creeLe: 'asc' }],
       include: {
-        menage: { select: { id: true, code: true, nom: true, telephone: true, avenue: true, parcelle: true, repere: true } },
+        menage: {
+          select: { id: true, code: true, nom: true, telephone: true, quartier: true, avenue: true, parcelle: true, repere: true, commune: { select: { slug: true, nom: true } } },
+        },
         equipe: { select: { id: true, nom: true } },
         agent: { select: { nom: true } },
       },
     });
     return reply.send({ data: passages });
+  });
+
+  // --- tournées : une équipe un jour ----------------------------------------------
+
+  /**
+   * Les tournées d'un jour : chaque équipe qui a des passages ou une affectation ce jour-là,
+   * avec son avancement, son véhicule, son chauffeur et où en est sa sortie.
+   */
+  app.get('/tournees', chef, async (request, reply) => {
+    const { date } = lire(z.object({ date: dateSchema }), request.query);
+    const { debut, fin } = journee(date);
+    const [passages, affectations] = await Promise.all([
+      prisma.passage.groupBy({ by: ['equipeId', 'statut'], where: { date: { gte: debut, lt: fin } }, _count: true, _sum: { nbSacs: true } }),
+      prisma.affectation.findMany({
+        where: { date: debut },
+        include: {
+          vehicule: { select: { nom: true } },
+          sortie: { select: { departLe: true, retourLe: true } },
+          membres: { where: { role: 'CHAUFFEUR' }, include: { personnel: { select: { nom: true } } } },
+        },
+      }),
+    ]);
+    const ids = [...new Set([...passages.map((p) => p.equipeId), ...affectations.map((a) => a.equipeId)])];
+    const equipes = await prisma.equipe.findMany({ where: { id: { in: ids } }, orderBy: { nom: 'asc' }, include: { commune: { select: { slug: true, nom: true } } } });
+    const affectation = new Map(affectations.map((a) => [a.equipeId, a]));
+    return reply.send({
+      data: equipes.map((e) => {
+        const lignes = passages.filter((p) => p.equipeId === e.id);
+        const n = (statut: string) => lignes.find((l) => l.statut === statut)?._count ?? 0;
+        const a = affectation.get(e.id);
+        return {
+          equipe: { id: e.id, nom: e.nom, commune: e.commune },
+          passages: { total: lignes.reduce((t, l) => t + l._count, 0), aFaire: n('A_FAIRE'), faits: n('FAIT'), valides: n('VALIDE'), refuses: n('REFUSE') },
+          sacs: lignes.reduce((t, l) => t + (l._sum.nbSacs ?? 0), 0),
+          vehicule: a?.vehicule?.nom ?? null,
+          chauffeur: a?.membres[0]?.personnel.nom ?? null,
+          planifiee: Boolean(a),
+          publiee: Boolean(a?.publieLe),
+          sortie: !a?.sortie?.departLe ? 'PAS_PARTIE' : a.sortie.retourLe ? 'RENTREE' : 'EN_ROUTE',
+        };
+      }),
+    });
+  });
+
+  /** Le détail d'une tournée : l'équipe ce jour-là, sa sortie, ses passages, ses signalements. */
+  app.get('/tournees/:date/:equipeId', chef, async (request, reply) => {
+    const { date, equipeId } = lire(z.object({ date: dateSchema, equipeId: z.string().min(1) }), request.params);
+    const { debut, fin } = journee(date);
+    const equipe = await prisma.equipe.findUnique({ where: { id: equipeId }, include: { commune: { select: { slug: true, nom: true } } } });
+    if (!equipe) throw new ErreurMetier(404, 'Équipe introuvable.');
+    const [affectation, passages, incidents, demandes] = await Promise.all([
+      prisma.affectation.findUnique({
+        where: { date_equipeId: { date: debut, equipeId } },
+        include: {
+          vehicule: { select: { id: true, nom: true, type: true, plaque: true } },
+          membres: { include: { personnel: { select: { id: true, nom: true, telephone: true, photo: true } } } },
+          sortie: { include: { departPar: { select: { nom: true } }, retourPar: { select: { nom: true } } } },
+        },
+      }),
+      prisma.passage.findMany({
+        where: { date: { gte: debut, lt: fin }, equipeId },
+        orderBy: [{ creeLe: 'asc' }, { id: 'asc' }],
+        include: {
+          menage: { select: { id: true, code: true, nom: true, telephone: true, quartier: true, avenue: true, parcelle: true, repere: true, commune: { select: { nom: true } } } },
+          agent: { select: { nom: true } },
+          validePar: { select: { nom: true } },
+        },
+      }),
+      prisma.incident.findMany({
+        where: { creeLe: { gte: debut, lt: fin }, equipeId },
+        orderBy: { creeLe: 'asc' },
+        include: { vehicule: { select: { nom: true } }, signalePar: { select: { nom: true } } },
+      }),
+      prisma.demandeCollecte.findMany({ where: { equipeId, datePlanifiee: { gte: debut, lt: fin } }, select: { menageId: true } }),
+    ]);
+    const surDemande = new Set(demandes.map((d) => d.menageId));
+    const resultats: Record<string, number> = {};
+    for (const p of passages) if (p.resultat) resultats[p.resultat] = (resultats[p.resultat] ?? 0) + 1;
+    const ordreRole = { SUPERVISEUR: 0, CHAUFFEUR: 1, EBOUEUR: 2 } as const;
+    const s = affectation?.sortie;
+    return reply.send({
+      data: {
+        date,
+        equipe: { id: equipe.id, nom: equipe.nom, vehiculeHabituel: equipe.vehicule, jours: equipe.jours, commune: equipe.commune },
+        affectation: affectation
+          ? {
+              vehicule: affectation.vehicule,
+              publieLe: affectation.publieLe,
+              membres: [...affectation.membres]
+                .sort((x, y) => ordreRole[x.role] - ordreRole[y.role] || x.personnel.nom.localeCompare(y.personnel.nom))
+                .map((m) => ({ ...m.personnel, role: m.role, prevenu: m.prevenuLe !== null })),
+            }
+          : null,
+        sortie: s
+          ? {
+              departLe: s.departLe,
+              departPar: s.departPar?.nom ?? null,
+              kmDepart: s.kmDepart,
+              carburantDepart: s.carburantDepart,
+              controlesRates: Object.entries((s.checklist ?? {}) as Record<string, boolean>).filter(([, ok]) => !ok).map(([k]) => k),
+              retourLe: s.retourLe,
+              retourPar: s.retourPar?.nom ?? null,
+              kmRetour: s.kmRetour,
+              carburantRetour: s.carburantRetour,
+              litresAjoutes: s.litresAjoutes,
+              remarque: s.remarque,
+            }
+          : null,
+        bilan: {
+          total: passages.length,
+          aFaire: passages.filter((p) => p.statut === 'A_FAIRE').length,
+          faits: passages.filter((p) => p.statut === 'FAIT').length,
+          valides: passages.filter((p) => p.statut === 'VALIDE').length,
+          refuses: passages.filter((p) => p.statut === 'REFUSE').length,
+          sacs: passages.reduce((t, p) => t + (p.nbSacs ?? 0), 0),
+          resultats,
+        },
+        passages: passages.map((p) => ({
+          id: p.id,
+          statut: p.statut,
+          resultat: p.resultat,
+          nbSacs: p.nbSacs,
+          photoAvant: p.photoAvant,
+          photoApres: p.photoApres,
+          noteLe: p.statut === 'A_FAIRE' ? null : p.modifieLe,
+          agent: p.agent?.nom ?? null,
+          validePar: p.validePar?.nom ?? null,
+          surDemande: surDemande.has(p.menageId),
+          menage: p.menage,
+        })),
+        incidents: incidents.map((i) => ({ id: i.id, type: i.type, description: i.description, statut: i.statut, creeLe: i.creeLe, vehicule: i.vehicule?.nom ?? null, signalePar: i.signalePar.nom })),
+      },
+    });
   });
 
   /**

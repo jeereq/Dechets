@@ -264,9 +264,69 @@ export interface PassageGestion {
   statut: 'A_FAIRE' | 'FAIT' | 'VALIDE' | 'REFUSE';
   resultat: string | null;
   nbSacs: number | null;
-  menage: { id: string; code: string; nom: string; telephone: string; avenue: string; parcelle: string; repere: string | null };
+  menage: {
+    id: string;
+    code: string;
+    nom: string;
+    telephone: string;
+    quartier: string | null;
+    avenue: string;
+    parcelle: string;
+    repere: string | null;
+    commune: { slug: string; nom: string };
+  };
   equipe: { id: string; nom: string };
   agent: { nom: string } | null;
+}
+
+/** Une tournée d'un jour : une équipe, son avancement et sa sortie. */
+export interface TourneeDuJour {
+  equipe: { id: string; nom: string; commune: { slug: string; nom: string } | null };
+  passages: { total: number; aFaire: number; faits: number; valides: number; refuses: number };
+  sacs: number;
+  vehicule: string | null;
+  chauffeur: string | null;
+  planifiee: boolean;
+  publiee: boolean;
+  sortie: 'PAS_PARTIE' | 'EN_ROUTE' | 'RENTREE';
+}
+
+export interface DetailTournee {
+  date: string;
+  equipe: { id: string; nom: string; vehiculeHabituel: 'CAMION' | 'TRICYCLE'; jours: number[]; commune: { slug: string; nom: string } | null };
+  affectation: null | {
+    vehicule: { id: string; nom: string; type: string; plaque: string | null } | null;
+    publieLe: string | null;
+    membres: Array<{ id: string; nom: string; telephone: string; photo: string | null; role: RoleAffectation; prevenu: boolean }>;
+  };
+  sortie: null | {
+    departLe: string | null;
+    departPar: string | null;
+    kmDepart: number | null;
+    carburantDepart: string | null;
+    controlesRates: string[];
+    retourLe: string | null;
+    retourPar: string | null;
+    kmRetour: number | null;
+    carburantRetour: string | null;
+    litresAjoutes: number | null;
+    remarque: string | null;
+  };
+  bilan: { total: number; aFaire: number; faits: number; valides: number; refuses: number; sacs: number; resultats: Record<string, number> };
+  passages: Array<{
+    id: string;
+    statut: PassageGestion['statut'];
+    resultat: string | null;
+    nbSacs: number | null;
+    photoAvant: string | null;
+    photoApres: string | null;
+    noteLe: string | null;
+    agent: string | null;
+    validePar: string | null;
+    surDemande: boolean;
+    menage: { id: string; code: string; nom: string; telephone: string; quartier: string | null; avenue: string; parcelle: string; repere: string | null; commune: { nom: string } };
+  }>;
+  incidents: Array<{ id: string; type: string; description: string; statut: 'OUVERT' | 'RESOLU'; creeLe: string; vehicule: string | null; signalePar: string }>;
 }
 
 export interface PaiementGestion {

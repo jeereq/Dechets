@@ -94,11 +94,10 @@ export const BASE_GESTION: Fiche[] = [
   {
     id: 'tournees',
     titre: 'Comment fonctionnent les tournées ?',
-    mots: ['tournee', 'tournees', 'passages du jour', 'preparer tournee', 'valider passage', 'collecte', 'equipe de tournee', 'jours de passage'],
+    mots: ['detail tournee', 'filtrer passages', 'avancement', 'sortie vehicule', 'tournee', 'tournees', 'passages du jour', 'preparer tournee', 'valider passage', 'collecte', 'equipe de tournee', 'jours de passage'],
     reponse: [
-      'Tournées › « Équipes » définit une fois pour toutes les jours de passage et la commune de chaque équipe.',
-      'Tournées › « Passages du jour » : choisissez la date, puis « Préparer la tournée de ce jour » crée les passages chez les abonnés des équipes qui travaillent ce jour-là. Les équipes notent le résultat sur leur téléphone ; vous validez ou refusez ensuite.',
-      'Le lien « Planning de ce jour » ouvre le planning à la même date.',
+      'Tournées › « Tournées du jour » : choisissez le jour puis « Préparer la tournée de ce jour ». Chaque équipe a sa carte avec son avancement ; « Voir le détail » ouvre sa tournée : équipe du jour, véhicule et sortie, bilan, signalements et passages.',
+      'Les passages se filtrent par équipe, état, résultat, commune ou abonné. Un superviseur valide ou refuse les passages faits, un par un ou tous d’un coup dans le détail.',
     ],
     action: { libelle: 'Ouvrir les tournées', cible: 'page:tournees' },
     pour: ['tournees.gerer'],

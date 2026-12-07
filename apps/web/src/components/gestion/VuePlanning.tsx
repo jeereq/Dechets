@@ -79,8 +79,8 @@ function CarteEquipe({
           <span className="gs-etat gs-etat--neutre">Non planifiée</span>
         )}
           {equipe.travaille || a ? (
-            <button type="button" className="gs-lien-fleche" onClick={() => ctx.aller('tournees', `passages:${planning.date}:${equipe.id}`)}>
-              Voir ses passages
+            <button type="button" className="gs-lien-fleche" onClick={() => ctx.aller('tournees', `tournee:${planning.date}:${equipe.id}`)}>
+              Voir la tournée
               <IconeGestion nom="droite" taille={16} />
             </button>
           ) : null}
@@ -199,7 +199,26 @@ export function VuePlanning({ ctx }: { ctx: ContexteGestion }) {
   const aPrevenir = planifiees.reduce((n, e) => n + (e.affectation?.aPrevenir ?? 0), 0);
   const nonPubliees = planifiees.filter((e) => !e.affectation?.publieLe).length;
   const peutPublier = !donnees?.passe && planifiees.length > 0 && (aPrevenir > 0 || nonPubliees > 0);
-  const ordonnees = [...equipes].sort((a, b) => Number(b.travaille) - Number(a.travaille));
+  const ordonnees = useMemo(() => [...equipes].sort((a, b) => Number(b.travaille) - Number(a.travaille)), [equipes]);
+  const [recherche, setRecherche] = useState('');
+  const [filtreEtat, setFiltreEtat] = useState('');
+  const [filtreJour, setFiltreJour] = useState('');
+  const [filtreVehicule, setFiltreVehicule] = useState('');
+  const q = recherche.trim().toLowerCase();
+  const etatDe = (e: PlanningEquipe) =>
+    !e.affectation ? 'NON_PLANIFIEE' : !e.affectation.publieLe ? 'BROUILLON' : e.affectation.aPrevenir > 0 ? 'A_PREVENIR' : 'PUBLIEE';
+  const affichees = ordonnees.filter(
+    (e) =>
+      (!q ||
+        e.nom.toLowerCase().includes(q) ||
+        (e.affectation?.membres ?? []).some((m) => m.nom.toLowerCase().includes(q)) ||
+        (e.affectation?.vehicule?.nom ?? '').toLowerCase().includes(q)) &&
+      (!filtreEtat || (filtreEtat === 'ALERTES' ? (e.affectation?.alertes.length ?? 0) > 0 : etatDe(e) === filtreEtat)) &&
+      (!filtreJour || (filtreJour === 'TRAVAILLE' ? e.travaille : !e.travaille)) &&
+      (!filtreVehicule || e.vehiculeHabituel === filtreVehicule),
+  );
+  const filtresActifs = [q, filtreEtat, filtreJour, filtreVehicule].filter(Boolean).length;
+  const nEtat = (id: string) => ordonnees.filter((e) => (id === 'ALERTES' ? (e.affectation?.alertes.length ?? 0) > 0 : etatDe(e) === id)).length;
   const [vue, setVue] = useState<'tableau' | 'cartes'>(() => {
     try {
       return localStorage.getItem('benime_planning_vue') === 'cartes' ? 'cartes' : 'tableau';
@@ -308,11 +327,60 @@ export function VuePlanning({ ctx }: { ctx: ContexteGestion }) {
               { id: 'cartes', libelle: 'Cartes' },
             ]}
           />
+          <div className="gs-filtres gt-filtres-passages" aria-label="Filtrer les équipes du planning">
+            <label className="gs-etiquette gt-filtres-passages__recherche">
+              Recherche
+              <input className="gs-champ" type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Équipe, personne ou véhicule" />
+            </label>
+            <label className="gs-etiquette">
+              État
+              <select className="gs-champ" value={filtreEtat} onChange={(e) => setFiltreEtat(e.target.value)}>
+                <option value="">Toutes ({ordonnees.length})</option>
+                <option value="NON_PLANIFIEE">Non planifiées ({nEtat('NON_PLANIFIEE')})</option>
+                <option value="BROUILLON">Brouillons ({nEtat('BROUILLON')})</option>
+                <option value="A_PREVENIR">À reprévenir ({nEtat('A_PREVENIR')})</option>
+                <option value="PUBLIEE">Publiées ({nEtat('PUBLIEE')})</option>
+                <option value="ALERTES">Avec une alerte ({nEtat('ALERTES')})</option>
+              </select>
+            </label>
+            <label className="gs-etiquette">
+              Ce jour-là
+              <select className="gs-champ" value={filtreJour} onChange={(e) => setFiltreJour(e.target.value)}>
+                <option value="">Toutes les équipes</option>
+                <option value="TRAVAILLE">Jour de travail</option>
+                <option value="REPOS">Repos habituel</option>
+              </select>
+            </label>
+            <label className="gs-etiquette">
+              Véhicule habituel
+              <select className="gs-champ" value={filtreVehicule} onChange={(e) => setFiltreVehicule(e.target.value)}>
+                <option value="">Tous</option>
+                <option value="TRICYCLE">Tricycle</option>
+                <option value="CAMION">Camion</option>
+              </select>
+            </label>
+            {filtresActifs ? (
+              <button
+                type="button"
+                className="gs-bouton"
+                onClick={() => {
+                  setRecherche('');
+                  setFiltreEtat('');
+                  setFiltreJour('');
+                  setFiltreVehicule('');
+                }}
+              >
+                Effacer les filtres ({filtresActifs})
+              </button>
+            ) : null}
+          </div>
           {vue === 'tableau' ? (
-            <TableauPlanning planning={{ ...donnees, equipes: ordonnees }} ctx={ctx} onEnregistre={recharger} />
+            <TableauPlanning planning={donnees} lignes={affichees} ctx={ctx} onEnregistre={recharger} />
+          ) : affichees.length === 0 ? (
+            <p className="gs-vide">Aucune équipe ne correspond à ces filtres.</p>
           ) : (
             <div className="gp-grille">
-              {ordonnees.map((e) => (
+              {affichees.map((e) => (
                 <CarteEquipe key={e.id} equipe={e} planning={donnees} ctx={ctx} onChange={recharger} />
               ))}
             </div>
