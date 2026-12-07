@@ -10,7 +10,7 @@ import {
 } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { JOURS, RESULTAT_PASSAGE, STATUT_PASSAGE } from './libelles';
-import { BoutonAjout, Personne, Chargement, Chiffres, EnTete, Etat, ModaleFormulaire, Onglets, Vide } from './Petits';
+import { BoutonAjout, Chargement, Chiffres, EnTete, Etat, ModaleFormulaire, Onglets, Personne, Vide, usePageLocale } from './Petits';
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 
@@ -56,6 +56,7 @@ function Passages({ ctx, dateInitiale, equipeInitiale }: { ctx: ContexteGestion;
   const [equipeId, setEquipeId] = useState(equipeInitiale ?? '');
   const { donnees: equipes } = useCharge<EquipeGestion[]>('/equipes', ctx);
   const { donnees, erreur, recharger } = useCharge<PassageGestion[]>(`/passages?date=${date}${equipeId ? `&equipeId=${equipeId}` : ''}`, ctx);
+  const { visibles, barre } = usePageLocale(donnees, `${date}${equipeId}`);
   const { occupe, agir } = useAction(ctx);
   const [marquer, setMarquer] = useState<string | null>(null);
   const [resultat, setResultat] = useState('COLLECTE');
@@ -128,7 +129,7 @@ function Passages({ ctx, dateInitiale, equipeInitiale }: { ctx: ContexteGestion;
               </tr>
             </thead>
             <tbody>
-              {donnees.map((p) => (
+              {visibles.map((p) => (
                 <tr key={p.id}>
                   <td>
                     <Personne nom={p.menage.nom} detail={p.menage.code} />
@@ -189,12 +190,14 @@ function Passages({ ctx, dateInitiale, equipeInitiale }: { ctx: ContexteGestion;
           </table>
         </div>
       )}
+      {barre}
     </>
   );
 }
 
 function Equipes({ ctx }: { ctx: ContexteGestion }) {
   const { donnees, erreur, recharger } = useCharge<EquipeGestion[]>('/equipes', ctx);
+  const { visibles: equipesVisibles, barre: equipesBarre } = usePageLocale(donnees);
   const { donnees: communes } = useCharge<CommuneGestion[]>('/communes', ctx);
   const { occupe, agir } = useAction(ctx);
   const [edition, setEdition] = useState<EquipeGestion | 'nouvelle' | null>(null);
@@ -289,7 +292,7 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
         <Vide icone="tournees" action={<BoutonAjout onClick={() => ouvrir('nouvelle')}>Nouvelle équipe</BoutonAjout>}>Aucune équipe. Créez la première pour pouvoir préparer des tournées.</Vide>
       ) : (
         <ul className="gs-cartes-liste gs-cartes-liste--grille">
-          {donnees.map((e) => (
+          {equipesVisibles.map((e) => (
             <li key={e.id} className="gs-demande">
               <div className="gs-demande__tete">
                 <strong>{e.nom}</strong>
@@ -309,6 +312,7 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
           ))}
         </ul>
       )}
+      {equipesBarre}
     </>
   );
 }

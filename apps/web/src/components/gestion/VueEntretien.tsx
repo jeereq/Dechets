@@ -7,7 +7,7 @@ import { ChampMontant, useDevises, versFrancs } from './ChampMontant';
 import { Apercu, ChampUnite, ChoixCartes, dansMois, Raccourcis, Section } from './ChampsFormulaire';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { dateFr, TYPE_ENTRETIEN } from './libelles';
-import { BoutonAjout, Chargement, Confirmer, ModaleFormulaire, Vide } from './Petits';
+import { BoutonAjout, Chargement, Confirmer, ModaleFormulaire, Pagination, TAILLE_PAGE, Vide } from './Petits';
 
 const aujourdhui = () => new Date(Date.now() + 3600 * 1000).toISOString().slice(0, 10);
 
@@ -219,7 +219,8 @@ function Formulaire({
 
 /** Entretien préventif : ce qui est à prévoir, puis l'historique des entretiens et réparations. */
 export function OngletEntretien({ ctx }: { ctx: ContexteGestion }) {
-  const { donnees, erreur, recharger } = useCharge<EntretiensGestion>('/entretiens', ctx);
+  const [page, setPage] = useState(1);
+  const { donnees, erreur, recharger } = useCharge<EntretiensGestion>(`/entretiens?page=${page}&taille=${TAILLE_PAGE}`, ctx);
   const { donnees: vehicules } = useCharge<VehiculeGestion[]>('/vehicules', ctx);
   const { occupe, agir } = useAction(ctx);
   const [edition, setEdition] = useState<Entretien | 'nouveau' | null>(null);
@@ -289,6 +290,7 @@ export function OngletEntretien({ ctx }: { ctx: ContexteGestion }) {
             </table>
           </div>
         )}
+        {donnees.total > TAILLE_PAGE ? <Pagination page={page} taille={TAILLE_PAGE} total={donnees.total} onChange={setPage} /> : null}
       </section>
     </>
   );

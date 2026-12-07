@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { agentDe, exigerDroit } from '../../lib/acces.js';
+import { agentDe, exigerDroit, pagination } from '../../lib/acces.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
 import { prisma } from '../../prisma.js';
 
@@ -9,19 +9,22 @@ export async function incidentsGestion(app: FastifyInstance) {
   const chef = { preHandler: exigerDroit('parc.gerer') };
 
   app.get('/incidents', chef, async (request, reply) => {
-    const { statut } = lire(z.object({ statut: z.enum(['OUVERT', 'RESOLU']).optional() }), request.query);
-    const incidents = await prisma.incident.findMany({
-      where: statut ? { statut } : {},
-      orderBy: [{ statut: 'asc' }, { creeLe: 'desc' }],
-      take: 200,
+    const { statut } = lire(z.object({ statut: z.enum(['OUVERT', 'RESOLU']).optional() }).passthrough(), request.query);
+    const { take, skip, page, taille } = pagination(request.query);
+    const where = statut ? { statut } : {};
+    const [total, incidents] = await Promise.all([prisma.incident.count({ where }), prisma.incident.findMany({
+      where,
+      orderBy: [{ statut: 'asc' }, { creeLe: 'desc' }, { id: 'asc' }],
+      take,
+      skip,
       include: {
         vehicule: { select: { id: true, nom: true, statut: true } },
         equipe: { select: { nom: true } },
         signalePar: { select: { nom: true, poste: true } },
         resoluPar: { select: { nom: true } },
       },
-    });
-    return reply.send({ data: incidents });
+    })]);
+    return reply.send({ data: { elements: incidents, total, page, taille } });
   });
 
   /** Clot un incident ; si le signalement avait mis le vehicule en panne, on peut le remettre en service. */

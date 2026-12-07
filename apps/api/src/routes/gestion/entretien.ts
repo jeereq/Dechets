@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { exigerDroit } from '../../lib/acces.js';
+import { exigerDroit, pagination } from '../../lib/acces.js';
 import { echeancesParc } from '../../lib/entretien.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
 import { aujourdhuiKinshasa, minuitUtc } from '../../lib/journee.js';
@@ -133,12 +133,15 @@ export async function entretienGestion(app: FastifyInstance) {
   };
 
   // --- Entretiens -----------------------------------------------------------------------------
-  app.get('/entretiens', chef, async (_request, reply) => {
-    const [devise, entretiens, echeances] = await Promise.all([
+  app.get('/entretiens', chef, async (request, reply) => {
+    const { take, skip, page, taille } = pagination(request.query);
+    const [devise, total, entretiens, echeances] = await Promise.all([
       enDevise(),
+      prisma.entretien.count(),
       prisma.entretien.findMany({
-        orderBy: [{ faitLe: 'desc' }, { creeLe: 'desc' }],
-        take: 200,
+        orderBy: [{ faitLe: 'desc' }, { creeLe: 'desc' }, { id: 'asc' }],
+        take,
+        skip,
         include: { vehicule: { select: { nom: true } } },
       }),
       echeancesParc(),
@@ -147,6 +150,9 @@ export async function entretienGestion(app: FastifyInstance) {
       data: {
         devise,
         echeances,
+        total,
+        page,
+        taille,
         entretiens: entretiens.map(({ vehicule, faitLe, prochaineDate, ...e }) => ({
           ...e,
           vehicule: vehicule.nom,
@@ -222,16 +228,19 @@ export async function entretienGestion(app: FastifyInstance) {
   });
 
   // --- Carburant ------------------------------------------------------------------------------
-  app.get('/carburant', chef, async (_request, reply) => {
-    const [devise, achats] = await Promise.all([
+  app.get('/carburant', chef, async (request, reply) => {
+    const { take, skip, page, taille } = pagination(request.query);
+    const [devise, total, achats] = await Promise.all([
       enDevise(),
+      prisma.achatCarburant.count(),
       prisma.achatCarburant.findMany({
-        orderBy: [{ faitLe: 'desc' }, { creeLe: 'desc' }],
-        take: 200,
+        orderBy: [{ faitLe: 'desc' }, { creeLe: 'desc' }, { id: 'asc' }],
+        take,
+        skip,
         include: { vehicule: { select: { nom: true } } },
       }),
     ]);
-    return reply.send({ data: { devise, achats: achats.map(({ vehicule, faitLe, ...a }) => ({ ...a, vehicule: vehicule.nom, faitLe: iso(faitLe) })) } });
+    return reply.send({ data: { devise, total, page, taille, achats: achats.map(({ vehicule, faitLe, ...a }) => ({ ...a, vehicule: vehicule.nom, faitLe: iso(faitLe) })) } });
   });
 
   app.post('/carburant', chef, async (request, reply) => {

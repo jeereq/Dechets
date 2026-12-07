@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { DROITS, FONCTIONS, type Droit, type Fonction } from '@benime/shared';
 import { g, type RoleGestion } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
-import { BoutonAjout, Chargement, Confirmer, ModaleFormulaire } from './Petits';
+import { BoutonAjout, Chargement, Confirmer, ModaleFormulaire, usePageLocale } from './Petits';
 
 /** Les droits groupés par thème, dans l'ordre du catalogue. */
 const GROUPES = [...new Set(DROITS.map((d) => d.groupe))].map((groupe) => ({ groupe, droits: DROITS.filter((d) => d.groupe === groupe) }));
@@ -28,6 +28,7 @@ function resume(r: RoleGestion) {
 /** Réglages › Rôles : créer et modifier les rôles, avec leurs droits sur le back-office. */
 export function CarteRoles({ ctx }: { ctx: ContexteGestion }) {
   const { donnees, erreur, recharger } = useCharge<RoleGestion[]>('/roles', ctx);
+  const { visibles, barre } = usePageLocale(donnees);
   const { occupe, agir } = useAction(ctx);
   const [edition, setEdition] = useState<RoleGestion | 'nouveau' | null>(null);
 
@@ -49,7 +50,7 @@ export function CarteRoles({ ctx }: { ctx: ContexteGestion }) {
         <Chargement erreur={erreur} onReessayer={recharger} forme="tableau" />
       ) : (
         <ul className="gs-roles">
-          {donnees.map((r) => (
+          {visibles.map((r) => (
             <li key={r.id} className="gs-role">
               <div className="gs-role__texte">
                 <strong>{r.nom}</strong>
@@ -74,6 +75,7 @@ export function CarteRoles({ ctx }: { ctx: ContexteGestion }) {
           ))}
         </ul>
       )}
+      {barre}
     </section>
   );
 }

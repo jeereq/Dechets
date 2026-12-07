@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { exigerDroit } from '../../lib/acces.js';
+import { exigerDroit, pagination } from '../../lib/acces.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
 import { compterParCommune } from '../../lib/zones.js';
 import { prisma } from '../../prisma.js';
@@ -17,19 +17,22 @@ export async function demandesGestion(app: FastifyInstance) {
   const statutDemandes = (statut?: (typeof STATUTS)[number]) => (statut ? { statut } : { statut: { in: ['RECUE' as const, 'PLANIFIEE' as const] } });
 
   app.get('/demandes', voir, async (request, reply) => {
-    const { statut, communeSlug } = lire(filtreDemandes, request.query);
-    const demandes = await prisma.demandeCollecte.findMany({
-      where: { ...statutDemandes(statut), ...(communeSlug ? { menage: { commune: { slug: communeSlug } } } : {}) },
-      orderBy: [{ statut: 'asc' }, { creeLe: 'asc' }],
-      take: 100,
+    const { statut, communeSlug } = lire(filtreDemandes.passthrough(), request.query);
+    const { take, skip, page, taille } = pagination(request.query);
+    const where = { ...statutDemandes(statut), ...(communeSlug ? { menage: { commune: { slug: communeSlug } } } : {}) };
+    const [total, demandes] = await Promise.all([prisma.demandeCollecte.count({ where }), prisma.demandeCollecte.findMany({
+      where,
+      orderBy: [{ statut: 'asc' }, { creeLe: 'asc' }, { id: 'asc' }],
+      take,
+      skip,
       include: {
         menage: {
           select: { id: true, nom: true, code: true, telephone: true, avenue: true, parcelle: true, repere: true, commune: { select: { nom: true, slug: true } } },
         },
         equipe: { select: { id: true, nom: true } },
       },
-    });
-    return reply.send({ data: demandes });
+    })]);
+    return reply.send({ data: { elements: demandes, total, page, taille } });
   });
 
   /** Combien de demandes par commune (même filtre d'état) : pour choisir une zone. */

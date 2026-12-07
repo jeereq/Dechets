@@ -106,11 +106,11 @@ export const BASE_GESTION: Fiche[] = [
   {
     id: 'planning',
     titre: 'Comment préparer le planning du jour ?',
-    mots: ['planning', 'planning du jour', 'affectation', 'affecter', 'publier', 'prevenir', 'chauffeur', 'eboueurs', 'vehicule du jour', 'copier planning'],
+    mots: ['tableau planning', 'plusieurs equipes', 'imprimer planning', 'excel planning', 'semaine', 'plusieurs jours', 'appliquer', 'planning', 'planning du jour', 'affectation', 'affecter', 'publier', 'prevenir', 'chauffeur', 'eboueurs', 'vehicule du jour', 'copier planning'],
     reponse: [
-      'Planning du jour : pour chaque équipe, choisissez le véhicule, le chauffeur, le superviseur et les éboueurs, puis « Enregistrer ». « Reprendre le planning du… » copie un autre jour.',
-      '« Publier et prévenir » envoie un SMS à chacun ; ils retrouvent leur journée dans l’application terrain. Après un changement, « Prévenir les changements » ne prévient que les personnes concernées.',
-      'Chaque équipe a un lien « Voir ses passages » vers sa tournée du même jour. Le départ et le retour du véhicule s’affichent ici dès que le chauffeur les note.',
+      'Planning du jour : toutes les équipes d’une date. En « Tableau », une ligne par équipe : véhicule, chauffeur, superviseur, éboueurs, puis « Tout enregistrer ».',
+      '« Appliquer à d’autres jours » recopie le planning sur une période (cochez les jours de la semaine). « Imprimer » et « Excel » donnent la feuille du jour.',
+      '« Publier et prévenir » envoie un SMS à chaque personne, qui retrouve sa journée dans l’application terrain.',
     ],
     action: { libelle: 'Ouvrir le planning', cible: 'page:planning' },
     pour: ['planning.gerer'],

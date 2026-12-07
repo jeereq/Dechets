@@ -19,7 +19,7 @@ export async function realisationsGestion(app: FastifyInstance) {
   const chef = { preHandler: exigerDroit('site.gerer') };
 
   app.get('/realisations', chef, async (_request, reply) => {
-    return reply.send({ data: await prisma.realisation.findMany({ orderBy: { date: 'desc' }, take: 100 }) });
+    return reply.send({ data: await prisma.realisation.findMany({ orderBy: [{ date: 'desc' }, { id: 'asc' }] }) });
   });
 
   app.post('/realisations', chef, async (request, reply) => {

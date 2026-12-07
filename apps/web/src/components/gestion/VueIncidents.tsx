@@ -1,10 +1,10 @@
 'use client';
 
-import { useState } from 'react';
-import { g, type IncidentGestion } from '@/lib/gestion-api';
+import { useEffect, useState } from 'react';
+import { g, type IncidentGestion, type Page } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { dateHeureFr, POSTES, TYPE_INCIDENT } from './libelles';
-import { Chargement, Etat, Vide } from './Petits';
+import { Chargement, Etat, Pagination, TAILLE_PAGE, Vide } from './Petits';
 
 function Carte({ i, ctx, onFini }: { i: IncidentGestion; ctx: ContexteGestion; onFini: () => void }) {
   const { occupe, agir } = useAction(ctx);
@@ -56,7 +56,10 @@ function Carte({ i, ctx, onFini }: { i: IncidentGestion; ctx: ContexteGestion; o
 
 export function OngletIncidents({ ctx }: { ctx: ContexteGestion }) {
   const [voir, setVoir] = useState<'OUVERT' | 'RESOLU'>('OUVERT');
-  const { donnees, erreur, recharger } = useCharge<IncidentGestion[]>(`/incidents?statut=${voir}`, ctx);
+  const [page, setPage] = useState(1);
+  useEffect(() => setPage(1), [voir]);
+  const { donnees: pageIncidents, erreur, recharger } = useCharge<Page<IncidentGestion>>(`/incidents?statut=${voir}&page=${page}&taille=${TAILLE_PAGE}`, ctx);
+  const donnees = pageIncidents?.elements;
 
   return (
     <>
@@ -73,6 +76,7 @@ export function OngletIncidents({ ctx }: { ctx: ContexteGestion }) {
           {donnees.map((i) => <Carte key={i.id} i={i} ctx={ctx} onFini={recharger} />)}
         </div>
       )}
+      {pageIncidents && pageIncidents.total > TAILLE_PAGE ? <Pagination page={page} taille={TAILLE_PAGE} total={pageIncidents.total} onChange={setPage} /> : null}
     </>
   );
 }

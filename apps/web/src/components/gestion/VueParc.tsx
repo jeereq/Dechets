@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { g, type EntretiensGestion, type IncidentGestion, type VehiculeGestion } from '@/lib/gestion-api';
+import { type EntretiensGestion, type IncidentGestion, type Page, type VehiculeGestion, g } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { dateFr, STATUT_VEHICULE, TYPE_VEHICULE } from './libelles';
 import { ChampUnite, ChoixCartes, dansMois, Raccourcis, Section } from './ChampsFormulaire';
-import { BoutonAjout, Chargement, Chiffres, Confirmer, EnTete, Etat, ModaleFormulaire, Onglets, Vide } from './Petits';
+import { BoutonAjout, Chargement, Chiffres, Confirmer, EnTete, Etat, ModaleFormulaire, Onglets, Vide, usePageLocale } from './Petits';
 import { OngletCouts } from './VueCouts';
 import { OngletEntretien } from './VueEntretien';
 import { OngletEquipements } from './VueEquipements';
@@ -156,6 +156,7 @@ function Formulaire({ v, ctx, onFini }: { v: VehiculeGestion | null; ctx: Contex
 
 function OngletVehicules({ ctx }: { ctx: ContexteGestion }) {
   const { donnees, erreur, recharger } = useCharge<VehiculeGestion[]>('/vehicules', ctx);
+  const { visibles, barre } = usePageLocale(donnees);
   const { occupe, agir } = useAction(ctx);
   const [edition, setEdition] = useState<VehiculeGestion | 'nouveau' | null>(null);
   const fermer = () => {
@@ -202,7 +203,7 @@ function OngletVehicules({ ctx }: { ctx: ContexteGestion }) {
               </tr>
             </thead>
             <tbody>
-              {donnees.map((v) => (
+              {visibles.map((v) => (
                 <tr key={v.id} className={v.statut === 'HORS_SERVICE' ? 'gs-inactif' : ''}>
                   <td>
                     <strong style={{ whiteSpace: 'nowrap' }}>{v.nom}</strong>
@@ -247,6 +248,7 @@ function OngletVehicules({ ctx }: { ctx: ContexteGestion }) {
           </table>
         </div>
       )}
+      {barre}
     </>
   );
 }
@@ -256,8 +258,8 @@ const ONGLETS_PARC: OngletParc[] = ['vehicules', 'incidents', 'entretien', 'cout
 
 export function VueParc({ ctx }: { ctx: ContexteGestion }) {
   const [onglet, setOnglet] = useState<OngletParc>((ctx.filtre?.valeur as OngletParc) ?? 'vehicules');
-  const { donnees: ouverts } = useCharge<IncidentGestion[]>('/incidents?statut=OUVERT', ctx);
-  const { donnees: entretiens } = useCharge<EntretiensGestion>('/entretiens', ctx);
+  const { donnees: ouverts } = useCharge<Page<IncidentGestion>>('/incidents?statut=OUVERT&taille=1', ctx);
+  const { donnees: entretiens } = useCharge<EntretiensGestion>('/entretiens?taille=1', ctx);
   useEffect(() => {
     if (ctx.filtre && (ONGLETS_PARC as string[]).includes(ctx.filtre.valeur)) setOnglet(ctx.filtre.valeur as OngletParc);
   }, [ctx.filtre]);
@@ -274,7 +276,7 @@ export function VueParc({ ctx }: { ctx: ContexteGestion }) {
         onChange={setOnglet}
         onglets={[
           { id: 'vehicules', libelle: 'Véhicules' },
-          { id: 'incidents', libelle: 'Problèmes signalés', compte: ouverts?.length ?? 0 },
+          { id: 'incidents', libelle: 'Problèmes signalés', compte: ouverts?.total ?? 0 },
           { id: 'entretien', libelle: 'Entretien', compte: entretiens?.echeances.length ?? 0 },
           { id: 'couts', libelle: 'Carburant et coûts' },
           { id: 'equipements', libelle: 'Équipements' },

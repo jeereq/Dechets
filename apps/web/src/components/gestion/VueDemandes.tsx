@@ -1,12 +1,12 @@
 'use client';
 
-import { useState } from 'react';
-import { g, type DemandeGestion, type EquipeGestion } from '@/lib/gestion-api';
+import { useEffect, useState } from 'react';
+import { g, type DemandeGestion, type EquipeGestion, type Page } from '@/lib/gestion-api';
 import { formaterPrix } from '@/lib/format';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { dateFr, STATUT_DEMANDE, TYPE_DEMANDE } from './libelles';
 import { FiltreZone } from './FiltreZone';
-import { Avatar, Chargement, Confirmer, EnTete, Etat, ModaleFormulaire, Onglets, Vide } from './Petits';
+import { Avatar, Chargement, Confirmer, EnTete, Etat, ModaleFormulaire, Onglets, Pagination, TAILLE_PAGE, Vide } from './Petits';
 
 const ONGLETS = [
   { id: 'A_TRAITER', libelle: 'À traiter' },
@@ -25,8 +25,11 @@ const demain = () => {
 export function VueDemandes({ ctx }: { ctx: ContexteGestion }) {
   const [statut, setStatut] = useState('');
   const [zone, setZone] = useState('');
-  const parametres = new URLSearchParams({ ...(statut ? { statut } : {}), ...(zone ? { communeSlug: zone } : {}) }).toString();
-  const { donnees, erreur, recharger } = useCharge<DemandeGestion[]>(`/demandes${parametres ? `?${parametres}` : ''}`, ctx);
+  const [page, setPage] = useState(1);
+  useEffect(() => setPage(1), [statut, zone]);
+  const parametres = new URLSearchParams({ ...(statut ? { statut } : {}), ...(zone ? { communeSlug: zone } : {}), page: String(page), taille: String(TAILLE_PAGE) }).toString();
+  const { donnees: pageDemandes, erreur, recharger } = useCharge<Page<DemandeGestion>>(`/demandes?${parametres}`, ctx);
+  const donnees = pageDemandes?.elements;
   const { donnees: equipes } = useCharge<EquipeGestion[]>(ctx.peut('demandes.traiter') ? '/equipes' : null, ctx);
   const { occupe, agir } = useAction(ctx);
   const [planif, setPlanif] = useState<string | null>(null);
@@ -52,7 +55,7 @@ export function VueDemandes({ ctx }: { ctx: ContexteGestion }) {
 
       <div className="gs-barre-outils">
         <FiltreZone ctx={ctx} source={`/demandes/zones${statut ? `?statut=${statut}` : ''}`} valeur={zone} onChange={setZone} quoi="demandes" />
-        {donnees ? <span className="gs-discret">{donnees.length} demande{donnees.length > 1 ? 's' : ''}{zone ? ' dans cette zone' : ''}</span> : null}
+        {pageDemandes ? <span className="gs-discret">{pageDemandes.total} demande{pageDemandes.total > 1 ? 's' : ''}{zone ? ' dans cette zone' : ''}</span> : null}
       </div>
 
       {!donnees ? (
@@ -113,6 +116,7 @@ export function VueDemandes({ ctx }: { ctx: ContexteGestion }) {
           ))}
         </ul>
       )}
+      {pageDemandes && pageDemandes.total > TAILLE_PAGE ? <Pagination page={page} taille={TAILLE_PAGE} total={pageDemandes.total} onChange={setPage} /> : null}
       {planif && donnees?.find((d) => d.id === planif) ? (() => {
         const d = donnees.find((x) => x.id === planif)!;
         return (

@@ -1,11 +1,12 @@
 'use client';
 
+import { telechargerTableur } from '@/lib/tableur';
 import { useState } from 'react';
 import { formaterMontant } from '@/lib/format';
 import { g, type CarburantGestion, type RapportParc, type TotalRapport, type VehiculeGestion } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { dateFr, moisFr, TYPE_VEHICULE } from './libelles';
-import { BoutonAjout, Chargement, Confirmer, ModaleFormulaire, Vide } from './Petits';
+import { BoutonAjout, Chargement, Confirmer, ModaleFormulaire, Pagination, TAILLE_PAGE, Vide } from './Petits';
 import { ChampMontant, lireNombre, useDevises, versFrancs } from './ChampMontant';
 import { Apercu, ChampUnite } from './ChampsFormulaire';
 
@@ -23,18 +24,11 @@ function variation(total: TotalRapport, avant: TotalRapport, mois: string): stri
 /** Le rapport en CSV (séparateur « ; » et virgule décimale, pour s'ouvrir directement dans Excel en français). */
 function telecharger(r: RapportParc) {
   const m = (f: number) => (f / (r.devise.taux || 1)).toFixed(r.devise.decimales).replace('.', ',');
-  const cellule = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
-  const lignes = [
+  telechargerTableur(`parc-${r.mois}`, [
     ['Véhicule', 'Plaque', 'Jours sortis', 'Km parcourus', 'Litres', `Carburant (${r.devise.code})`, `Entretien (${r.devise.code})`, `Total (${r.devise.code})`, `Coût au km (${r.devise.code})`, 'Problèmes signalés'],
     ...r.vehicules.map((v) => [v.nom, v.plaque ?? '', v.jours, v.km, String(v.litres).replace('.', ','), m(v.coutCarburant), m(v.coutEntretien), m(v.total), v.coutParKm !== null ? m(v.coutParKm) : '', v.incidents]),
     ['Total', '', r.total.jours, r.total.km, String(r.total.litres).replace('.', ','), m(r.total.coutCarburant), m(r.total.coutEntretien), m(r.total.total), r.total.coutParKm !== null ? m(r.total.coutParKm) : '', r.total.incidents],
-  ];
-  const texte = '﻿' + lignes.map((l) => l.map(cellule).join(';')).join('\r\n');
-  const lien = document.createElement('a');
-  lien.href = URL.createObjectURL(new Blob([texte], { type: 'text/csv;charset=utf-8' }));
-  lien.download = `parc-${r.mois}.csv`;
-  lien.click();
-  URL.revokeObjectURL(lien.href);
+  ]);
 }
 
 function Rapport({ ctx }: { ctx: ContexteGestion }) {
@@ -190,7 +184,8 @@ function FormulairePlein({ ctx, achat, vehicules, onFermer, onFini }: { ctx: Con
 }
 
 function Achats({ ctx }: { ctx: ContexteGestion }) {
-  const { donnees, erreur, recharger } = useCharge<CarburantGestion>('/carburant', ctx);
+  const [page, setPage] = useState(1);
+  const { donnees, erreur, recharger } = useCharge<CarburantGestion>(`/carburant?page=${page}&taille=${TAILLE_PAGE}`, ctx);
   const { donnees: vehicules } = useCharge<VehiculeGestion[]>('/vehicules', ctx);
   const { occupe, agir } = useAction(ctx);
   const [edition, setEdition] = useState<Achat | 'nouveau' | null>(null);
@@ -228,7 +223,7 @@ function Achats({ ctx }: { ctx: ContexteGestion }) {
               <tr><th>Date</th><th>Véhicule</th><th className="gs-droite">Litres</th><th className="gs-droite">Montant</th><th className="gs-droite">Prix du litre</th><th /></tr>
             </thead>
             <tbody>
-              {achats.slice(0, 30).map((a) => (
+              {achats.map((a) => (
                 <tr key={a.id}>
                   <td>{dateFr(a.faitLe)}</td>
                   <td><strong>{a.vehicule}</strong>{a.kilometrage !== null ? <span className="gs-discret">{nombre(a.kilometrage)} km</span> : null}</td>
@@ -252,6 +247,7 @@ function Achats({ ctx }: { ctx: ContexteGestion }) {
           </table>
         </div>
       )}
+      {donnees.total > TAILLE_PAGE ? <Pagination page={page} taille={TAILLE_PAGE} total={donnees.total} onChange={setPage} /> : null}
     </section>
   );
 }

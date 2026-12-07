@@ -5,7 +5,7 @@ import { g, type EquipementsGestion, type MembrePersonnel } from '@/lib/gestion-
 import { Apercu, ChampUnite, ChoixCartes } from './ChampsFormulaire';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { CATEGORIE_EQUIPEMENT, dateFr, POSTES } from './libelles';
-import { BoutonAjout, Chargement, Confirmer, ModaleFormulaire, Personne, Vide } from './Petits';
+import { BoutonAjout, Chargement, Confirmer, ModaleFormulaire, Personne, Vide, usePageLocale } from './Petits';
 
 type Type = EquipementsGestion['types'][number];
 type Categorie = 'EPI' | 'OUTIL';
@@ -172,6 +172,9 @@ export function OngletEquipements({ ctx }: { ctx: ContexteGestion }) {
   const { occupe, agir } = useAction(ctx);
   const [modale, setModale] = useState<{ quoi: 'type'; type: Type | null } | { quoi: 'remise' } | null>(null);
   const etat = liste ?? donnees;
+  const { visibles: typesVisibles, barre: typesBarre } = usePageLocale(etat?.types);
+  const { visibles: remisesVisibles, barre: remisesBarre } = usePageLocale(etat?.dotations);
+
 
   if (!etat) return <Chargement erreur={erreur} onReessayer={recharger} forme="tableau" />;
   const maj = (e: EquipementsGestion) => {
@@ -198,7 +201,7 @@ export function OngletEquipements({ ctx }: { ctx: ContexteGestion }) {
                 <tr><th>Équipement</th><th>Catégorie</th><th className="gs-droite">Total</th><th className="gs-droite">Remis</th><th className="gs-droite">Disponible</th><th /></tr>
               </thead>
               <tbody>
-                {etat.types.map((t) => (
+                {typesVisibles.map((t) => (
                   <tr key={t.id}>
                     <td><strong>{t.nom}</strong></td>
                     <td>{CATEGORIE_EQUIPEMENT[t.categorie]}</td>
@@ -224,6 +227,7 @@ export function OngletEquipements({ ctx }: { ctx: ContexteGestion }) {
             </table>
           </div>
         )}
+        {typesBarre}
       </section>
 
       <section className="gs-panneau gs-theme">
@@ -244,7 +248,7 @@ export function OngletEquipements({ ctx }: { ctx: ContexteGestion }) {
                 <tr><th>Personne</th><th>Équipement</th><th className="gs-droite">Qté</th><th>Remis</th><th>Reçu</th><th>Clôturer</th></tr>
               </thead>
               <tbody>
-                {etat.dotations.map((d) => (
+                {remisesVisibles.map((d) => (
                   <tr key={d.id}>
                     <td><Personne nom={d.personne.nom} detail={POSTES[d.personne.poste as keyof typeof POSTES]} /></td>
                     <td>{d.type}</td>
@@ -271,6 +275,7 @@ export function OngletEquipements({ ctx }: { ctx: ContexteGestion }) {
             </table>
           </div>
         )}
+        {remisesBarre}
       </section>
 
       {modale?.quoi === 'type' ? <FormulaireType ctx={ctx} type={modale.type} onFermer={() => setModale(null)} onFini={maj} /> : null}

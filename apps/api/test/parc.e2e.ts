@@ -13,6 +13,7 @@ const ok = (m: string) => console.log('  ok  ' + m);
 
 const ajouter = (jours: number) => new Date(Date.now() + 3600 * 1000 + jours * 86400000).toISOString().slice(0, 10);
 const AUJ = ajouter(0), J1 = ajouter(1), J2 = ajouter(2), HIER = ajouter(-1);
+const J3 = ajouter(3), J4 = ajouter(4), J5 = ajouter(5);
 
 const TEL = { sup: '+243819000021', chauf: '+243819000022', chauf2: '+243819000023', ebou: '+243819000024', ebou2: '+243819000025' };
 const tels = Object.values(TEL);
@@ -136,6 +137,42 @@ try {
   assert.equal(r.corps.data.equipes.find((e: any) => e.id === eqB.id).affectation.aPrevenir, 3);
   assert.equal(r.corps.data.equipes.find((e: any) => e.id === eqA.id).affectation.aPrevenir, 0);
   ok('changement après publication : l’équipe B est à reprévenir, pas l’équipe A');
+
+  // --- tableau du jour : toutes les équipes d'un coup -------------------------
+  const ligne = (equipeId: string, x: object) => ({ equipeId, ...corps(x) });
+  r = await appel('PUT', `/gestion/planning/${J3}`, { equipes: [ligne(eqA.id, { vehiculeId: t1, chauffeurId: chauf.id, eboueurIds: [ebou.id] }), ligne(eqB.id, { vehiculeId: t2, chauffeurId: chauf2.id, eboueurIds: [ebou2.id] })] }, tSup);
+  assert.equal(r.statut, 200, JSON.stringify(r.corps));
+  assert.equal(r.corps.data.enregistrees, 2);
+  r = await appel('PUT', `/gestion/planning/${J3}`, { equipes: [ligne(eqA.id, { vehiculeId: t2, chauffeurId: chauf2.id, eboueurIds: [ebou.id] }), ligne(eqB.id, { vehiculeId: t1, chauffeurId: chauf.id, eboueurIds: [ebou2.id] })] }, tSup);
+  assert.equal(r.statut, 200, JSON.stringify(r.corps));
+  r = await appel('GET', `/gestion/planning?date=${J3}`, undefined, tSup);
+  assert.equal(r.corps.data.equipes.find((e: any) => e.id === eqA.id).affectation.vehicule.id, t2);
+  ok('tableau du jour : deux équipes enregistrées d’un coup, et un échange de chauffeurs et de véhicules accepté');
+  r = await appel('PUT', `/gestion/planning/${J3}`, { equipes: [ligne(eqA.id, { chauffeurId: chauf.id }), ligne(eqB.id, { chauffeurId: chauf.id })] }, tSup);
+  assert.equal(r.statut, 409);
+  r = await appel('PUT', `/gestion/planning/${J3}`, { equipes: [ligne(eqA.id, { vehiculeId: t1 }), ligne(eqB.id, { vehiculeId: t1 })] }, tSup);
+  assert.equal(r.statut, 409);
+  r = await appel('PUT', `/gestion/planning/${HIER}`, { equipes: [ligne(eqA.id, { vehiculeId: t1 })] }, tSup);
+  assert.equal(r.statut, 409);
+  ok('même personne ou même véhicule dans deux équipes refusé ; jour passé refusé');
+
+  // --- appliquer à plusieurs jours ----------------------------------------
+  r = await appel('POST', `/gestion/planning/${J3}/dupliquer`, { vers: [J4, J5] }, tSup);
+  assert.equal(r.statut, 200, JSON.stringify(r.corps));
+  assert.deepEqual(r.corps.data.jours.map((j: any) => [j.date, j.copiees]), [[J4, 2], [J5, 2]]);
+  r = await appel('POST', `/gestion/planning/${J3}/dupliquer`, { vers: [J4] }, tSup);
+  assert.equal(r.corps.data.jours[0].copiees, 0);
+  assert.equal(r.corps.data.jours[0].ignores.length, 2);
+  await appel('PUT', `/gestion/planning/${J3}`, { equipes: [ligne(eqA.id, { vehiculeId: t1, chauffeurId: chauf.id, eboueurIds: [] }), ligne(eqB.id, { vehiculeId: null, chauffeurId: null, eboueurIds: [] })] }, tSup);
+  r = await appel('POST', `/gestion/planning/${J3}/dupliquer`, { vers: [J4], remplacer: true }, tSup);
+  assert.equal(r.corps.data.jours[0].copiees, 1);
+  r = await appel('GET', `/gestion/planning?date=${J4}`, undefined, tSup);
+  assert.equal(r.corps.data.equipes.find((e: any) => e.id === eqA.id).affectation.vehicule.id, t1);
+  assert.equal(r.corps.data.equipes.find((e: any) => e.id === eqB.id).affectation, null);
+  ok('planning appliqué à deux autres jours ; sans « remplacer » les équipes déjà planifiées sont gardées, avec, le jour devient une copie exacte');
+  r = await appel('POST', `/gestion/planning/${J3}/dupliquer`, { vers: [HIER] }, tSup);
+  assert.equal(r.statut, 409);
+  ok('on n’applique pas un planning à un jour passé');
 
   // --- suppression ---------------------------------------------------------
   r = await appel('DELETE', `/gestion/vehicules/${t1}`, undefined, tSup);

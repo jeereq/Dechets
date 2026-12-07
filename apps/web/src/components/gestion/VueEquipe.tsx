@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { g, type EquipeGestion, type MembrePersonnel, type Poste, type RoleGestion } from '@/lib/gestion-api';
 import { ChampImage } from './ChampImage';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
-import { BoutonAjout, Chargement, Chiffres, EnTete, Etat, ModaleFormulaire, Personne, Vide } from './Petits';
+import { BoutonAjout, Chargement, Chiffres, EnTete, Etat, ModaleFormulaire, Personne, Vide, usePageLocale } from './Petits';
 
 const DIRECTION: Poste[] = ['ADMIN', 'SUPERVISEUR'];
 
@@ -12,6 +12,7 @@ export function VueEquipe({ ctx }: { ctx: ContexteGestion }) {
   const { donnees, erreur, recharger } = useCharge<MembrePersonnel[]>('/personnel', ctx);
   const { donnees: equipes } = useCharge<EquipeGestion[]>('/equipes', ctx);
   const { donnees: roles } = useCharge<RoleGestion[]>('/roles', ctx);
+  const { visibles, barre } = usePageLocale(donnees);
   const { occupe, agir } = useAction(ctx);
   const [fiche, setFiche] = useState<MembrePersonnel | 'nouveau' | null>(null);
 
@@ -81,7 +82,7 @@ export function VueEquipe({ ctx }: { ctx: ContexteGestion }) {
               </tr>
             </thead>
             <tbody>
-              {donnees.map((p) => (
+              {visibles.map((p) => (
                 <tr key={p.id} className={p.actif ? '' : 'gs-inactif'}>
                   <td><Personne nom={p.nom} detail={p.telephone} photo={p.photo} /></td>
                   <td>{p.role?.nom ?? <span className="gs-discret">—</span>}</td>
@@ -114,6 +115,7 @@ export function VueEquipe({ ctx }: { ctx: ContexteGestion }) {
           </table>
         </div>
       )}
+      {barre}
     </>
   );
 }

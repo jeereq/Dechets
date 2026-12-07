@@ -119,6 +119,14 @@ try {
   const lingwala = await appel('GET', '/gestion/menages?communeSlug=lingwala&q=Kasongo', tRec);
   assert.ok(!lingwala.corps.data.elements.some((m: any) => m.telephone === '+243819000072'));
   assert.equal((await appel('GET', '/gestion/demandes?communeSlug=lingwala', tSup)).statut, 200);
+  {
+    const p1 = (await appel('GET', '/gestion/demandes?statut=TERMINEE&taille=1&page=1', tSup)).corps.data;
+    assert.deepEqual(Object.keys(p1).sort(), ['elements', 'page', 'taille', 'total']);
+    assert.ok(p1.elements.length <= 1);
+    const c = (await appel('GET', '/gestion/contacts?taille=2', tSup)).corps.data;
+    assert.ok(c.elements.length <= 2 && typeof c.total === 'number' && typeof c.aTraiter === 'number');
+    ok('demandes et messages du site : servis par pages');
+  }
   assert.equal((await appel('GET', '/gestion/demandes/zones?statut=RECUE', tSup)).statut, 200);
   assert.equal((await appel('GET', '/gestion/demandes/zones', tRec)).statut, 403);
   ok('abonnés et demandes se filtrent par zone, avec le nombre par commune');

@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { env } from '../../env.js';
-import { exigerDroit } from '../../lib/acces.js';
+import { exigerDroit, pagination } from '../../lib/acces.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
 import { prisma } from '../../prisma.js';
 import { alerterMenage } from '../../services/alertes.js';
@@ -88,9 +88,14 @@ export async function zonesGestion(app: FastifyInstance) {
     return reply.send({ data: leads });
   });
 
-  app.get('/contacts', voir, async (_request, reply) => {
-    const messages = await prisma.messageContact.findMany({ orderBy: [{ traiteLe: 'asc' }, { creeLe: 'desc' }], take: 100 });
-    return reply.send({ data: messages });
+  app.get('/contacts', voir, async (request, reply) => {
+    const { take, skip, page, taille } = pagination(request.query);
+    const [total, aTraiter, messages] = await Promise.all([
+      prisma.messageContact.count(),
+      prisma.messageContact.count({ where: { traiteLe: null } }),
+      prisma.messageContact.findMany({ orderBy: [{ traiteLe: { sort: 'asc', nulls: 'first' } }, { creeLe: 'desc' }, { id: 'asc' }], take, skip }),
+    ]);
+    return reply.send({ data: { elements: messages, total, aTraiter, page, taille } });
   });
 
   app.post('/contacts/:id/traiter', voir, async (request, reply) => {

@@ -1,21 +1,24 @@
 'use client';
 
 import { useState } from 'react';
-import { g, type CommuneGestion, type ContactGestion } from '@/lib/gestion-api';
+import { g, type CommuneGestion, type ContactGestion, type Page } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { dateFr, dateHeureFr, STATUT_COMMUNE } from './libelles';
-import { Chargement, Confirmer, EnTete, Etat, Onglets, Vide } from './Petits';
+import { Chargement, Confirmer, EnTete, Etat, Onglets, Pagination, TAILLE_PAGE, Vide, usePageLocale } from './Petits';
 
 export function VueZones({ ctx }: { ctx: ContexteGestion }) {
   const { donnees, erreur, recharger } = useCharge<CommuneGestion[]>('/communes', ctx);
-  const { donnees: contacts, recharger: rechargerContacts } = useCharge<ContactGestion[]>('/contacts', ctx);
+  const [pageMessages, setPageMessages] = useState(1);
+  const { donnees: pageContacts, recharger: rechargerContacts } = useCharge<Page<ContactGestion> & { aTraiter: number }>(`/contacts?page=${pageMessages}&taille=${TAILLE_PAGE}`, ctx);
+  const contacts = pageContacts?.elements;
   const { occupe, agir } = useAction(ctx);
   const [onglet, setOnglet] = useState<'communes' | 'messages'>('communes');
-  const aTraiter = (contacts ?? []).filter((m) => !m.traiteLe).length;
+  const aTraiter = pageContacts?.aTraiter ?? 0;
   const enAttente = (donnees ?? []).reduce((n, c) => n + (c.statut === 'OUVERTE' ? c.leadsEnAttente : 0), 0);
 
   const ouvertes = (donnees ?? []).filter((c) => c.statut === 'OUVERTE');
   const autres = (donnees ?? []).filter((c) => c.statut !== 'OUVERTE');
+  const { visibles: communesVisibles, barre: communesBarre } = usePageLocale([...ouvertes, ...autres]);
 
   return (
     <>
@@ -49,7 +52,7 @@ export function VueZones({ ctx }: { ctx: ContexteGestion }) {
               </tr>
             </thead>
             <tbody>
-              {[...ouvertes, ...autres].map((c) => (
+              {communesVisibles.map((c) => (
                 <tr key={c.slug}>
                   <td>
                     <strong>{c.nom}</strong>
@@ -94,6 +97,7 @@ export function VueZones({ ctx }: { ctx: ContexteGestion }) {
           </table>
         </div>
       )}
+      {communesBarre}
 
       {onglet !== 'messages' ? null : !contacts ? (
         <Chargement />
@@ -125,6 +129,9 @@ export function VueZones({ ctx }: { ctx: ContexteGestion }) {
           ))}
         </ul>
       )}
+      {onglet === 'messages' && pageContacts && pageContacts.total > TAILLE_PAGE ? (
+        <Pagination page={pageMessages} taille={TAILLE_PAGE} total={pageContacts.total} onChange={setPageMessages} />
+      ) : null}
     </>
   );
 }

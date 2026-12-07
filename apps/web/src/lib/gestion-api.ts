@@ -370,6 +370,10 @@ export interface EcheanceParc {
 export interface EntretiensGestion {
   devise: DeviseAffichee;
   echeances: EcheanceParc[];
+  /** L'historique est servi par pages. */
+  total: number;
+  page: number;
+  taille: number;
   entretiens: Array<{
     id: string;
     vehiculeId: string;
@@ -386,6 +390,9 @@ export interface EntretiensGestion {
 
 export interface CarburantGestion {
   devise: DeviseAffichee;
+  total: number;
+  page: number;
+  taille: number;
   achats: Array<{ id: string; vehiculeId: string; vehicule: string; faitLe: string; litres: number; cout: number; kilometrage: number | null }>;
 }
 

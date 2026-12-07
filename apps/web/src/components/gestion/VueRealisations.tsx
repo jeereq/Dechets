@@ -5,7 +5,7 @@ import { g, type RealisationGestion } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { ChampImage } from './ChampImage';
 import { dateFr } from './libelles';
-import { BoutonAjout, Chargement, Chiffres, Confirmer, EnTete, Etat, ModaleFormulaire, Onglets, Vide } from './Petits';
+import { BoutonAjout, Chargement, Chiffres, Confirmer, EnTete, Etat, ModaleFormulaire, Onglets, Vide, usePageLocale } from './Petits';
 
 export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
   const { donnees, erreur, recharger } = useCharge<RealisationGestion[]>('/realisations', ctx);
@@ -19,6 +19,7 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
   const [photoApres, setPhotoApres] = useState('');
 
   const liste = (donnees ?? []).filter((r) => filtre === 'toutes' || (filtre === 'publiees' ? r.publiee : !r.publiee));
+  const { visibles, barre } = usePageLocale(liste, filtre);
 
   return (
     <>
@@ -98,7 +99,7 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
         <Vide icone="realisations" action={donnees.length === 0 ? <BoutonAjout onClick={() => setAjout(true)}>Ajouter une réalisation</BoutonAjout> : undefined}>{donnees.length === 0 ? 'Aucune réalisation enregistrée.' : 'Aucune réalisation dans cet onglet.'}</Vide>
       ) : (
         <ul className="gs-cartes-liste gs-cartes-liste--grille gs-cartes-liste--larges">
-          {liste.map((r) => (
+          {visibles.map((r) => (
             <li key={r.id} className="gs-demande">
               <div className="gs-demande__tete">
                 <div>
@@ -139,6 +140,7 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
           ))}
         </ul>
       )}
+      {barre}
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { useContext, useEffect, useId, useRef, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { useContext, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { GuideDeLaPage } from './contexte';
 import { IconeGestion, type NomIconeGestion } from './IconesGestion';
 import { formaterPrix } from '@/lib/format';
@@ -213,6 +213,29 @@ export function EnTete({ titre, aide, actions }: { titre: string; aide?: string;
       {actions ? <div className="gs-entete__actions">{actions}</div> : null}
     </div>
   );
+}
+
+/** Taille des pages des listes du back-office. */
+export const TAILLE_PAGE = 20;
+
+/**
+ * Pagination d'une liste déjà chargée (listes courtes : équipes, véhicules, personnel…).
+ * Revient à la première page quand `cle` change (filtre, onglet). La barre n'apparaît
+ * que s'il y a plus d'une page.
+ */
+export function usePageLocale<T>(elements: readonly T[] | null | undefined, cle?: unknown, taille = TAILLE_PAGE) {
+  const [page, setPage] = useState(1);
+  const total = elements?.length ?? 0;
+  const pages = Math.max(1, Math.ceil(total / taille));
+  useEffect(() => setPage(1), [cle]);
+  useEffect(() => {
+    if (page > pages) setPage(pages);
+  }, [page, pages]);
+  const p = Math.min(page, pages);
+  return {
+    visibles: (elements ?? []).slice((p - 1) * taille, p * taille),
+    barre: total > taille ? <Pagination page={p} taille={taille} total={total} onChange={setPage} /> : null,
+  };
 }
 
 export function Pagination({

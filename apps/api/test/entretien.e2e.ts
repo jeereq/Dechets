@@ -148,7 +148,7 @@ try {
 
   // --- modification --------------------------------------------------------
   {
-    const l = await appel('GET', '/gestion/entretiens', undefined, tSup);
+    const l = await appel('GET', '/gestion/entretiens?taille=100', undefined, tSup);
     const e = l.corps.data.entretiens.find((x: any) => x.vehicule === 'TEST E-02' && x.type === 'FREINS');
     r = await appel('PATCH', `/gestion/entretiens/${e.id}`, { cout: 12_500, note: 'Plaquettes avant' }, tSup);
     assert.equal(r.statut, 200, JSON.stringify(r.corps));
@@ -156,7 +156,7 @@ try {
     assert.deepEqual([apres.cout, apres.note], [12_500, 'Plaquettes avant']);
     r = await appel('PATCH', `/gestion/entretiens/${e.id}`, { prochaineDate: decale(-40) }, tSup);
     assert.equal(r.statut, 400);
-    const achats = await appel('GET', '/gestion/carburant', undefined, tSup);
+    const achats = await appel('GET', '/gestion/carburant?taille=100', undefined, tSup);
     const a = achats.corps.data.achats.find((x: any) => x.vehicule === 'TEST E-01');
     r = await appel('PATCH', `/gestion/carburant/${a.id}`, { litres: 22.5, cout: 63_000 }, tSup);
     assert.equal(r.statut, 200);
@@ -170,13 +170,13 @@ try {
   }
 
   // --- suppression -----------------------------------------------------------
-  const liste = await appel('GET', '/gestion/entretiens', undefined, tSup);
+  const liste = await appel('GET', '/gestion/entretiens?taille=100', undefined, tSup);
   const premier = liste.corps.data.entretiens.find((x: any) => x.vehicule === 'TEST E-01');
   r = await appel('DELETE', `/gestion/entretiens/${premier.id}`, undefined, tSup);
   assert.equal(r.statut, 200);
   r = await appel('DELETE', `/gestion/entretiens/${premier.id}`, undefined, tSup);
   assert.equal(r.statut, 404);
-  const achats = await appel('GET', '/gestion/carburant', undefined, tSup);
+  const achats = await appel('GET', '/gestion/carburant?taille=100', undefined, tSup);
   assert.equal(achats.corps.data.achats.filter((a: any) => a.vehicule === 'TEST E-01').length, 1);
   r = await appel('DELETE', `/gestion/carburant/${achats.corps.data.achats.find((a: any) => a.vehicule === 'TEST E-01').id}`, undefined, tSup);
   assert.equal(r.statut, 200);

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { g, type MembreSiteGestion } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { ChampImage } from './ChampImage';
-import { BoutonAjout, Chargement, Confirmer, EnTete, Etat, ModaleFormulaire, Personne, Vide } from './Petits';
+import { BoutonAjout, Chargement, Confirmer, EnTete, Etat, ModaleFormulaire, Personne, Vide, usePageLocale } from './Petits';
 
 type Valeurs = {
   nom: string;
@@ -90,6 +90,8 @@ export function VueEquipeSite({ ctx }: { ctx: ContexteGestion }) {
   const { occupe, agir } = useAction(ctx);
   const [ajout, setAjout] = useState(false);
   const [edition, setEdition] = useState<string | null>(null);
+  const { visibles, barre } = usePageLocale(donnees);
+  const debut = donnees ? donnees.indexOf(visibles[0]!) : 0;
 
   /** Échange la place de deux membres : on renumérote toute la liste pour éviter les égalités. */
   function deplacer(index: number, sens: -1 | 1) {
@@ -169,7 +171,9 @@ export function VueEquipeSite({ ctx }: { ctx: ContexteGestion }) {
         <Vide icone="equipeSite">Personne pour l’instant. La section « Notre équipe dirigeante » n’apparaît pas sur le site tant que cette liste est vide.</Vide>
       ) : (
         <ul className="gs-cartes-liste gs-cartes-liste--grille gs-cartes-liste--larges">
-          {donnees.map((m, index) => (
+          {visibles.map((m, i) => {
+            const index = debut + i;
+            return (
             <li key={m.id} className="gs-demande">
                 <>
                   <div className="gs-demande__tete">
@@ -205,9 +209,11 @@ export function VueEquipeSite({ ctx }: { ctx: ContexteGestion }) {
                   </div>
                 </>
             </li>
-          ))}
+          );
+          })}
         </ul>
       )}
+      {barre}
     </>
   );
 }

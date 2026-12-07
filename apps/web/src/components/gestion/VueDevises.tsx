@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { g, type DeviseGestion } from '@/lib/gestion-api';
 import { formaterMontant } from '@/lib/format';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
-import { BoutonAjout, Chargement, Confirmer, Etat, ModaleFormulaire } from './Petits';
+import { BoutonAjout, Chargement, Confirmer, Etat, ModaleFormulaire, usePageLocale } from './Petits';
 
 const nombre = (t: string) => Number(t.replace(/\s/g, '').replace(',', '.'));
 const texteTaux = (n: number) => String(n).replace('.', ',');
@@ -111,6 +111,7 @@ function LigneDevise({
 export function CarteDevises({ ctx }: { ctx: ContexteGestion }) {
   const { donnees, erreur, recharger } = useCharge<DeviseGestion[]>('/devises', ctx);
   const [liste, setListe] = useState<DeviseGestion[] | null>(null);
+  const { visibles: devisesVisibles, barre: devisesBarre } = usePageLocale(liste);
   const { occupe, agir } = useAction(ctx);
   const [nouvelle, setNouvelle] = useState({ code: '', nom: '', symbole: '', taux: '', decimales: '2' });
   const [ajout, setAjout] = useState(false);
@@ -163,12 +164,13 @@ export function CarteDevises({ ctx }: { ctx: ContexteGestion }) {
             </tr>
           </thead>
           <tbody>
-            {liste.map((d) => (
+            {devisesVisibles.map((d) => (
               <LigneDevise key={d.code} d={d} ctx={ctx} occupe={occupe} agir={agir} maj={setListe} />
             ))}
           </tbody>
         </table>
       </div>
+      {devisesBarre}
 
       <div className="gs-theme__pied">
         <BoutonAjout onClick={() => setAjout(true)}>Ajouter une devise</BoutonAjout>
