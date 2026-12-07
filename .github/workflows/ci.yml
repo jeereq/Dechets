@@ -36,9 +36,9 @@ jobs:
       BASE: postgresql://benime:benime@localhost:5432
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: pnpm
@@ -55,6 +55,8 @@ jobs:
       - name: Construction de l'API et du site
         run: pnpm build
         env:
+          # Next.js ne construit le site qu'en mode production (en « development », /404 échoue).
+          NODE_ENV: production
           NEXT_PUBLIC_API_URL: http://localhost:4000
 
       # Les migrations doivent s'appliquer sur une base vide, comme au premier déploiement.
