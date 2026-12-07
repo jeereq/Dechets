@@ -56,6 +56,7 @@ export async function paiementsGestion(app: FastifyInstance) {
           devise: p.deviseCode ?? 'CDF',
           mode: p.mode,
           objet: p.objet,
+          moisCouvert: p.moisCouvert,
           statut: p.statut,
           creeLe: p.creeLe,
           menage: p.menage,

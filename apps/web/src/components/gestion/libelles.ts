@@ -24,6 +24,23 @@ export const OBJETS: Record<string, string> = {
   RECHARGE_CREDIT: 'Recharge de crédit',
 };
 
+/** Le mois en cours, « 2026-12 », à l'heure de Kinshasa. */
+export const moisCourant = () => new Date(Date.now() + 3600_000).toISOString().slice(0, 7);
+
+/** De `avant` mois en arrière à `apres` mois en avant, du plus ancien au plus récent. */
+export function listeMois(avant = 6, apres = 3): string[] {
+  const [a, n] = moisCourant().split('-').map(Number) as [number, number];
+  const res: string[] = [];
+  for (let d = -avant; d <= apres; d++) {
+    const t = a * 12 + (n - 1) + d;
+    res.push(`${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`);
+  }
+  return res;
+}
+
+/** « Abonnement · novembre 2026 », « Recharge de crédit ». */
+export const objetPaiement = (objet: string, mois?: string | null) => `${OBJETS[objet] ?? objet}${mois ? ` · ${moisFr(mois)}` : ''}`;
+
 export const STATUT_PAIEMENT: Record<string, string> = {
   EN_ATTENTE: 'En attente',
   RECU: 'Reçu',

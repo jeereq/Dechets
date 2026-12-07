@@ -193,6 +193,8 @@ export interface LigneMenage {
   parcelle: string;
   formule: 'PAR_PASSAGE' | 'MENSUELLE';
   typeAbonne: string | null;
+  prix: number | null;
+  prixDevise: string | null;
   credit: number;
   statut: 'A_VALIDER' | 'ACTIF' | 'SUSPENDU' | 'RESILIE';
   equipe: { id: string; nom: string } | null;
@@ -270,6 +272,7 @@ export interface PaiementGestion {
   devise: string;
   mode: string;
   objet: string;
+  moisCouvert: string | null;
   statut: 'EN_ATTENTE' | 'RECU' | 'A_RAPPROCHER' | 'ECHEC';
   creeLe: string;
   menage: { id: string; code: string; nom: string };

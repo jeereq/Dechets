@@ -131,9 +131,10 @@ export const BASE_GESTION: Fiche[] = [
   {
     id: 'encaisser',
     titre: 'Comment encaisser un paiement ?',
-    mots: ['encaisser', 'encaissement', 'especes', 'cash', 'virement', 'recharger credit', 'paiement', 'payer', 'dollars', 'usd'],
+    mots: ['encaisser', 'encaissement', 'especes', 'cash', 'virement', 'recharger credit', 'paiement', 'payer', 'dollars', 'usd', 'mois abonnement'],
     reponse: [
-      'Paiements › « + Encaisser » : numéro d’abonné, mode (espèces ou virement), montant et devise, objet.',
+      'Paiements › « + Encaisser » : tapez le nom ou le téléphone de l’abonné et choisissez-le dans la liste. Indiquez ce que couvre le paiement ; pour un abonnement, le mois (« Abonnement · novembre 2026 »). Puis le montant, la devise et le mode (espèces ou virement).',
+      'Pour un abonné mensuel, l’abonnement du mois en cours et son prix convenu sont proposés d’office.',
       'Les espèces créditent l’abonné tout de suite. Un virement reste « à rapprocher » jusqu’à ce que vous le retrouviez sur le relevé.',
       'La devise se choisit dans la liste des devises : le montant est converti en francs au taux du jour (le crédit est tenu en francs) et le montant reçu est gardé. Sur le terrain, l’onglet « Encaisser » fait la même chose.',
     ],

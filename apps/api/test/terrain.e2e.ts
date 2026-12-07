@@ -164,7 +164,11 @@ r = await appel('POST', '/encaissements', { menageCode: 'MN-0002', montant: 1200
 assert.equal(r.statut, 201); assert.equal(r.corps.data.statut, 'RECU');
 assert.equal((await prisma.menage.findUniqueOrThrow({ where: { code: 'MN-0002' } })).credit, 14000); ok('especes : credit 2000 -> 14000');
 r = await appel('POST', '/encaissements', { menageCode: 'MN-0004', montant: 30000, mode: 'VIREMENT', objet: 'ABONNEMENT' }, tRec);
-assert.equal(r.statut, 201); assert.equal(r.corps.data.statut, 'A_RAPPROCHER'); const virement = r.corps.data.id as string;
+assert.equal(r.statut, 400); ok('abonnement sans mois couvert refuse');
+r = await appel('POST', '/encaissements', { menageCode: 'MN-0004', montant: 30000, mode: 'VIREMENT', objet: 'ABONNEMENT', moisCouvert: '2026-13' }, tRec);
+assert.equal(r.statut, 400); ok('mois invalide refuse');
+r = await appel('POST', '/encaissements', { menageCode: 'MN-0004', montant: 30000, mode: 'VIREMENT', objet: 'ABONNEMENT', moisCouvert: '2026-11' }, tRec);
+assert.equal(r.statut, 201); assert.equal(r.corps.data.statut, 'A_RAPPROCHER'); assert.equal(r.corps.data.moisCouvert, '2026-11'); const virement = r.corps.data.id as string;
 assert.equal((await prisma.menage.findUniqueOrThrow({ where: { code: 'MN-0004' } })).credit, 4000); ok('virement : a rapprocher, credit inchange');
 r = await appel('GET', '/terrain/encaissements', undefined, tRec);
 assert.equal(r.corps.data.especes, 12000); assert.equal(r.corps.data.virements, 30000); assert.equal(r.corps.data.elements.length, 2); ok('caisse du jour : 12 000 especes, 30 000 virement');

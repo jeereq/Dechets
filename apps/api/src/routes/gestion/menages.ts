@@ -103,6 +103,8 @@ const corpsCreation = z.object({
   alerteWa: z.boolean().default(true),
 });
 
+const chiffresTel = (q: string) => q.replace(/\D/g, '').replace(/^(243|0)/, '');
+
 export async function menagesGestion(app: FastifyInstance) {
   /**
    * Inscription faite par l'equipe (au bureau ou chez l'abonne). L'adresse est connue de la personne qui
@@ -177,7 +179,10 @@ export async function menagesGestion(app: FastifyInstance) {
               { nom: { contains: f.q, mode: 'insensitive' } },
               { code: { contains: f.q, mode: 'insensitive' } },
               { telephone: { contains: f.q.replace(/\s/g, '') } },
+              // « 0819 000 097 » ou « 243819… » : les numéros sont enregistrés en +243…
+              ...(chiffresTel(f.q).length >= 4 ? [{ telephone: { contains: chiffresTel(f.q) } }] : []),
               { avenue: { contains: f.q, mode: 'insensitive' } },
+              { quartier: { contains: f.q, mode: 'insensitive' } },
             ],
           }
         : {}),
@@ -208,9 +213,13 @@ export async function menagesGestion(app: FastifyInstance) {
           nom: m.nom,
           telephone: m.telephone,
           commune: m.commune,
+          quartier: m.quartier,
           avenue: m.avenue,
           parcelle: m.parcelle,
           formule: m.formule,
+          typeAbonne: m.typeAbonne,
+          prix: m.prix,
+          prixDevise: m.prixDevise,
           credit: m.credit,
           statut: m.statut,
           equipe: m.equipe,

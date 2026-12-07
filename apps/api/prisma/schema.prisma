@@ -520,6 +520,8 @@ model Paiement {
   deviseCode    String?
   mode      ModePaiement
   objet     ObjetPaiement  @default(PASSAGE)
+  /// Abonnement : le mois que le paiement couvre, « 2026-11 ».
+  moisCouvert String?
   statut    StatutPaiement @default(EN_ATTENTE)
 
   // Rempli par FlexPay pour le mobile money et la carte.

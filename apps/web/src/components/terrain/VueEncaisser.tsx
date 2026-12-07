@@ -14,7 +14,7 @@ import {
 } from '@/lib/terrain-api';
 import { IconeApp } from '../espace/IconesApp';
 import { Etat } from '../gestion/Petits';
-import { MODES, OBJETS, STATUT_PAIEMENT } from '../gestion/libelles';
+import { listeMois, MODES, moisCourant, moisFr, OBJETS, objetPaiement, STATUT_PAIEMENT } from '../gestion/libelles';
 import { heureCourte, type ContexteTerrain } from './contexte';
 
 const MONTANT_MIN = 500;
@@ -52,7 +52,7 @@ function useDevises() {
 type Etape =
   | { nom: 'recherche' }
   | { nom: 'saisie'; abonne: AbonneTrouve }
-  | { nom: 'confirmation'; abonne: AbonneTrouve; montant: number; devise: DeviseTerrain; mode: ModeSaisi; objet: Objet }
+  | { nom: 'confirmation'; abonne: AbonneTrouve; montant: number; devise: DeviseTerrain; mode: ModeSaisi; objet: Objet; mois: string | null }
   | { nom: 'fait'; abonne: AbonneTrouve; paiement: EncaissementFait };
 
 export function VueEncaisser({ ctx }: { ctx: ContexteTerrain }) {
@@ -80,7 +80,7 @@ export function VueEncaisser({ ctx }: { ctx: ContexteTerrain }) {
       <Saisie
         abonne={etape.abonne}
         onRetour={() => setEtape({ nom: 'recherche' })}
-        onContinuer={(montant, devise, mode, objet) => setEtape({ nom: 'confirmation', abonne: etape.abonne, montant, devise, mode, objet })}
+        onContinuer={(montant, devise, mode, objet, mois) => setEtape({ nom: 'confirmation', abonne: etape.abonne, montant, devise, mode, objet, mois })}
       />
     );
   }
@@ -312,7 +312,7 @@ function Saisie({
 }: {
   abonne: AbonneTrouve;
   onRetour: () => void;
-  onContinuer: (montant: number, devise: DeviseTerrain, mode: ModeSaisi, objet: Objet) => void;
+  onContinuer: (montant: number, devise: DeviseTerrain, mode: ModeSaisi, objet: Objet, mois: string | null) => void;
 }) {
   const presets = useTarifs();
   const devises = useDevises();
@@ -321,7 +321,8 @@ function Saisie({
   const [montant, setMontant] = useState<number | null>(null);
   const [autre, setAutre] = useState('');
   const [mode, setMode] = useState<ModeSaisi>('CASH');
-  const [objet, setObjet] = useState<Objet>('RECHARGE_CREDIT');
+  const [objet, setObjet] = useState<Objet>(abonne.formule === 'MENSUELLE' ? 'ABONNEMENT' : 'RECHARGE_CREDIT');
+  const [mois, setMois] = useState(moisCourant());
 
   // Les montants rapides sont en francs ; dans une autre devise, on tape le montant reçu.
   const choisi = autre ? Number(autre.replace(',', '.')) : devise.code === 'CDF' ? montant : null;
@@ -352,7 +353,7 @@ function Saisie({
         className="app-carte app-formulaire"
         onSubmit={(e) => {
           e.preventDefault();
-          if (valide && choisi !== null) onContinuer(choisi, devise, mode, objet);
+          if (valide && choisi !== null) onContinuer(choisi, devise, mode, objet, objet === 'ABONNEMENT' ? mois : null);
         }}
       >
         <fieldset className="app-choix">
@@ -442,6 +443,18 @@ function Saisie({
               </span>
             </label>
           ))}
+          {objet === 'ABONNEMENT' ? (
+            <div className="champ">
+              <label htmlFor="tr-mois">Mois d’abonnement payé</label>
+              <select id="tr-mois" value={mois} onChange={(e) => setMois(e.target.value)}>
+                {listeMois().map((m) => (
+                  <option key={m} value={m}>
+                    {moisFr(m)}{m === moisCourant() ? ' (ce mois-ci)' : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
         </fieldset>
 
         <button className="bouton bouton--principal bouton--grand" disabled={!valide}>
@@ -461,6 +474,7 @@ function Confirmation({
   devise,
   mode,
   objet,
+  mois,
   onModifier,
   onFait,
   onVerifier,
@@ -471,6 +485,7 @@ function Confirmation({
   devise: DeviseTerrain;
   mode: ModeSaisi;
   objet: Objet;
+  mois: string | null;
   onModifier: () => void;
   onFait: (paiement: EncaissementFait) => void;
   onVerifier: () => void;
@@ -485,7 +500,7 @@ function Confirmation({
     setErreur(null);
     try {
       const paiement = await appelerPersonnel<EncaissementFait>('/encaissements', {
-        corps: { menageCode: abonne.code, montant, devise: devise.code, mode, objet },
+        corps: { menageCode: abonne.code, montant, devise: devise.code, mode, objet, moisCouvert: mois },
       });
       onFait(paiement);
     } catch (e) {
@@ -523,7 +538,7 @@ function Confirmation({
           </div>
           <div>
             <dt>Pour</dt>
-            <dd>{OBJETS[objet]}</dd>
+            <dd>{objetPaiement(objet, mois)}</dd>
           </div>
           <div className="app-recap__fin">
             <dt>Montant</dt>

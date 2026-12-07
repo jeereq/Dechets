@@ -65,6 +65,11 @@ try {
   let n = await prisma.menage.findUniqueOrThrow({ where: { id: r.corps.data.id } });
   assert.deepEqual([n.quartier, n.typeAbonne, n.prix, n.prixDevise, n.evacuationsParSemaine, n.joursPassage], ['Bon Marché', 'Appartement', appart.montant, appart.devise, 2, [3, 6]]);
   ok('type pris dans la grille : prix et devise préremplis, 2 évacuations le mercredi et le samedi, quartier gardé');
+  r = await appel('GET', '/gestion/menages?q=' + encodeURIComponent('0819 000 073'), tSup);
+  const ligne = (r.corps.data.elements as any[]).find((m) => m.id === n.id);
+  assert.ok(ligne, 'recherche par téléphone tapé avec le 0');
+  assert.deepEqual([ligne.quartier, ligne.typeAbonne, ligne.prix, ligne.prixDevise], ['Bon Marché', 'Appartement', appart.montant, appart.devise]);
+  ok('liste : retrouvé par « 0819 000 073 », avec quartier, type et prix');
 
   r = await appel('PATCH', `/gestion/menages/${n.id}`, tSup, { prix: 45000, prixDevise: 'CDF', evacuationsParSemaine: 3, joursPassage: [1, 3, 5] });
   assert.equal(r.statut, 200, JSON.stringify(r.corps));

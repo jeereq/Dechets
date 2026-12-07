@@ -5,7 +5,7 @@ import { formaterMontant } from '@/lib/format';
 import { useCharge, type ContexteGestion, type PageGestion } from './contexte';
 import { IconeGestion, type NomIconeGestion } from './IconesGestion';
 import { dateFr, TYPE_DEMANDE } from './libelles';
-import { Chargement } from './Petits';
+import { BoutonGuide, Chargement } from './Petits';
 
 const initiales = (nom: string) =>
   nom
@@ -67,7 +67,10 @@ export function VueTableau({ ctx }: { ctx: ContexteGestion }) {
     <>
       <header className="gt-hero">
         <div className="gt-hero__texte">
-          <p className="gt-hero__date">{aujourdhui}</p>
+          <p className="gt-hero__date">
+            {aujourdhui}
+            <BoutonGuide />
+          </p>
           <h1>Bonjour {ctx.agent.nom.split(' ')[0]}</h1>
           <p className="gt-hero__resume">
             {total === 0

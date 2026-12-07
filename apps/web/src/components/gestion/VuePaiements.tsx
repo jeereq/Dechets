@@ -1,10 +1,10 @@
 'use client';
 
-import { useState } from 'react';
-import { appelerSimple, g, type Page, type PaiementGestion } from '@/lib/gestion-api';
+import { useEffect, useState } from 'react';
+import { appelerSimple, g, sessionExpiree, type LigneMenage, type Page, type PaiementGestion } from '@/lib/gestion-api';
 import { formaterPrix } from '@/lib/format';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
-import { dateHeureFr, MODES, OBJETS, STATUT_PAIEMENT } from './libelles';
+import { dateHeureFr, FORMULE, listeMois, MODES, moisCourant, moisFr, OBJETS, objetPaiement, STATUT_PAIEMENT } from './libelles';
 import { ChampMontant, lireNombre, useDevises } from './ChampMontant';
 import { BoutonAjout, Personne, Chargement, Chiffres, Confirmer, EnTete, Etat, ModaleFormulaire, Onglets, Pagination, Vide } from './Petits';
 
@@ -88,7 +88,7 @@ export function VuePaiements({ ctx }: { ctx: ContexteGestion }) {
                   <tr key={p.id}>
                     <td>
                       <strong className="gs-code">{p.reference}</strong>
-                      <span className="gs-discret">{OBJETS[p.objet] ?? p.objet}</span>
+                      <span className="gs-discret">{objetPaiement(p.objet, p.moisCouvert)}</span>
                     </td>
                     <td><Personne nom={p.menage.nom} detail={p.menage.code} /></td>
                     <td>
@@ -132,42 +132,69 @@ export function VuePaiements({ ctx }: { ctx: ContexteGestion }) {
   );
 }
 
+/** Retrouver l'abonné par son nom, son téléphone ou son numéro, puis encaisser pour lui. */
 function FormulaireEncaissement({ ctx: c, onFermer, onFini }: { ctx: ContexteGestion; onFermer: () => void; onFini: () => void }) {
-  const [code, setCode] = useState('');
+  const [abonne, setAbonne] = useState<LigneMenage | null>(null);
   const [montant, setMontant] = useState('');
   const { devises, parDefaut } = useDevises(c);
   const [devise, setDevise] = useState('CDF');
   const [modeEnc, setModeEnc] = useState<'CASH' | 'VIREMENT'>('CASH');
   const [objet, setObjet] = useState('RECHARGE_CREDIT');
+  const [mois, setMois] = useState(moisCourant());
   const a = useAction(c);
+
+  function choisir(m: LigneMenage | null) {
+    setAbonne(m);
+    if (!m) return;
+    // Un abonné mensuel paie en général son mois : objet et prix convenu proposés d'office.
+    if (m.formule === 'MENSUELLE') {
+      setObjet('ABONNEMENT');
+      if (m.prix != null) {
+        setDevise(m.prixDevise ?? 'CDF');
+        setMontant(String(m.prix).replace('.', ','));
+      }
+    } else setObjet('RECHARGE_CREDIT');
+  }
+
+  const manque = !abonne ? 'Choisissez l’abonné.' : objet === 'ABONNEMENT' && !mois ? 'Indiquez le mois couvert.' : null;
   return (
     <ModaleFormulaire
       titre="Encaisser un paiement"
       aide="Les espèces créditent l’abonné tout de suite. Un virement reste « à rapprocher » jusqu’à ce que vous le retrouviez sur le relevé."
       occupe={a.occupe}
+      desactive={Boolean(manque)}
       onFermer={onFermer}
       onEnvoyer={() =>
         void a.agir(
-          () => appelerSimple('/encaissements', { corps: { menageCode: code, montant: lireNombre(montant), devise, mode: modeEnc, objet } }),
-          modeEnc === 'CASH' ? 'Encaissement enregistré, crédit ajouté.' : 'Virement enregistré, à rapprocher avec le relevé.',
+          () =>
+            appelerSimple('/encaissements', {
+              corps: { menageCode: abonne!.code, montant: lireNombre(montant), devise, mode: modeEnc, objet, moisCouvert: objet === 'ABONNEMENT' ? mois : null },
+            }),
+          `${modeEnc === 'CASH' ? 'Encaissement enregistré, crédit ajouté' : 'Virement enregistré, à rapprocher avec le relevé'} : ${objetPaiement(objet, objet === 'ABONNEMENT' ? mois : null)}, ${abonne!.nom}.`,
           onFini,
         )
       }
     >
-      <fieldset className="gs-choix">
-        <legend>Mode</legend>
-        {(['CASH', 'VIREMENT'] as const).map((m) => (
-          <label key={m} className={`gs-choix__option${modeEnc === m ? ' gs-choix__option--actif' : ''}`}>
-            <input type="radio" name="mode" checked={modeEnc === m} onChange={() => setModeEnc(m)} />
-            {m === 'CASH' ? 'Espèces' : 'Virement'}
-          </label>
-        ))}
-      </fieldset>
+      <ChercherAbonne ctx={c} choisi={abonne} onChoisir={choisir} />
       <div className="gs-modale__deux">
         <label>
-          N° d’abonné
-          <input className="gs-champ" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="MN-0001" required minLength={3} autoFocus />
+          Le paiement couvre
+          <select className="gs-champ" value={objet} onChange={(e) => setObjet(e.target.value)}>
+            {Object.entries(OBJETS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
         </label>
+        {objet === 'ABONNEMENT' ? (
+          <label>
+            Mois d’abonnement
+            <select className="gs-champ" value={mois} onChange={(e) => setMois(e.target.value)} required>
+              {listeMois().map((m) => (
+                <option key={m} value={m}>
+                  {moisFr(m)}{m === moisCourant() ? ' (ce mois-ci)' : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
       </div>
       <ChampMontant
         libelle="Montant reçu"
@@ -180,14 +207,113 @@ function FormulaireEncaissement({ ctx: c, onFermer, onFini }: { ctx: ContexteGes
           setMontant('');
         }}
         requis
-        aide="Le crédit de l’abonné est tenu en francs."
+        aide={
+          abonne?.formule === 'MENSUELLE' && abonne.prix != null
+            ? `Prix convenu : ${abonne.prix.toLocaleString('fr-FR')} ${abonne.prixDevise === 'CDF' || !abonne.prixDevise ? 'FC' : abonne.prixDevise} par mois. Le crédit est tenu en francs.`
+            : 'Le crédit de l’abonné est tenu en francs.'
+        }
       />
-      <label>
-        Objet
-        <select className="gs-champ" value={objet} onChange={(e) => setObjet(e.target.value)}>
-          {Object.entries(OBJETS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
-      </label>
+      <fieldset className="gs-choix">
+        <legend>Mode</legend>
+        {(['CASH', 'VIREMENT'] as const).map((m) => (
+          <label key={m} className={`gs-choix__option${modeEnc === m ? ' gs-choix__option--actif' : ''}`}>
+            <input type="radio" name="mode" checked={modeEnc === m} onChange={() => setModeEnc(m)} />
+            {m === 'CASH' ? 'Espèces' : 'Virement'}
+          </label>
+        ))}
+      </fieldset>
+      {manque && abonne ? <p className="gs-modale__note">{manque}</p> : null}
     </ModaleFormulaire>
+  );
+}
+
+/** Recherche au fil de la frappe (nom, téléphone, numéro, avenue) ; une fois choisi, l'abonné s'affiche en carte. */
+function ChercherAbonne({ ctx, choisi, onChoisir }: { ctx: ContexteGestion; choisi: LigneMenage | null; onChoisir: (m: LigneMenage | null) => void }) {
+  const [q, setQ] = useState('');
+  const [res, setRes] = useState<LigneMenage[] | null>(null);
+  const [actif, setActif] = useState(0);
+
+  useEffect(() => {
+    const t = q.trim();
+    if (t.length < 2) return setRes(null);
+    let annule = false;
+    const minuterie = window.setTimeout(() => {
+      g<Page<LigneMenage>>(`/menages?taille=6&q=${encodeURIComponent(t)}`)
+        .then((p) => {
+          if (!annule) {
+            setRes(p.elements.filter((m) => m.statut !== 'RESILIE'));
+            setActif(0);
+          }
+        })
+        .catch((e) => {
+          if (!annule) {
+            setRes([]);
+            if (sessionExpiree(e)) ctx.expirer();
+          }
+        });
+    }, 250);
+    return () => {
+      annule = true;
+      window.clearTimeout(minuterie);
+    };
+  }, [q, ctx]);
+
+  if (choisi) {
+    return (
+      <div className="gs-abonne-choisi">
+        <Personne
+          nom={choisi.nom}
+          detail={`${choisi.code} · ${choisi.avenue}, ${choisi.parcelle}${choisi.quartier ? ` · ${choisi.quartier}` : ''} · ${choisi.commune.nom} — ${FORMULE[choisi.formule]}${choisi.typeAbonne ? ` · ${choisi.typeAbonne}` : ''} — crédit ${formaterPrix(choisi.credit)}`}
+        />
+        <button type="button" className="gs-bouton" onClick={() => onChoisir(null)}>
+          Changer
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="gs-recherche-abonne">
+      <label>
+        Abonné
+        <input
+          className="gs-champ"
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Nom, téléphone ou n° d’abonné"
+          autoFocus
+          autoComplete="off"
+          role="combobox"
+          aria-expanded={Boolean(res?.length)}
+          aria-controls="gs-resultats-abonnes"
+          onKeyDown={(e) => {
+            if (!res?.length) return;
+            if (e.key === 'ArrowDown') { e.preventDefault(); setActif((actif + 1) % res.length); }
+            if (e.key === 'ArrowUp') { e.preventDefault(); setActif((actif - 1 + res.length) % res.length); }
+            if (e.key === 'Enter') { e.preventDefault(); onChoisir(res[actif]!); }
+          }}
+        />
+      </label>
+      {res === null ? (
+        <p className="gs-discret">Tapez au moins deux lettres du nom, ou quelques chiffres du téléphone.</p>
+      ) : res.length === 0 ? (
+        <p className="gs-discret">Aucun abonné trouvé.</p>
+      ) : (
+        <ul className="gs-resultats" id="gs-resultats-abonnes" role="listbox">
+          {res.map((m, n) => (
+            <li key={m.id} role="option" aria-selected={n === actif}>
+              <button type="button" className={n === actif ? 'gs-resultat gs-resultat--actif' : 'gs-resultat'} onClick={() => onChoisir(m)} onMouseEnter={() => setActif(n)}>
+                <strong>{m.nom}</strong>
+                <span className="gs-discret">
+                  {m.telephone} · {m.avenue}{m.quartier ? `, ${m.quartier}` : ''} · {m.commune.nom}
+                </span>
+                <span className="gs-code">{m.code}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

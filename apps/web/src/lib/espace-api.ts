@@ -107,6 +107,7 @@ export interface Paiement {
   montant: number;
   mode: string;
   objet: string;
+  moisCouvert?: string | null;
   statut: 'EN_ATTENTE' | 'RECU' | 'A_RAPPROCHER' | 'ECHEC';
   creeLe: string;
 }
@@ -127,6 +128,7 @@ export interface Recu {
   devise: string;
   mode: string;
   objet: string;
+  moisCouvert?: string | null;
   abonne: { code: string; nom: string; telephone: string };
   emetteur: string;
 }

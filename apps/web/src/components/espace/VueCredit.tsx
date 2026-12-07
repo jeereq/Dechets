@@ -313,6 +313,7 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
                     <span>
                       {t.credit.modes[p.mode as keyof typeof t.credit.modes] ?? p.mode} ·{' '}
                       {t.credit.objets[p.objet as keyof typeof t.credit.objets] ?? p.objet}
+                      {p.moisCouvert ? ` · ${moisLocal(p.moisCouvert, locale)}` : ''}
                     </span>
                     <span>{dateHeure(p.creeLe, locale)}</span>
                   </span>
@@ -361,7 +362,10 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
                   </div>
                   <div>
                     <dt>{t.credit.recu.objet}</dt>
-                    <dd>{t.credit.objets[recu.objet as keyof typeof t.credit.objets] ?? recu.objet}</dd>
+                    <dd>
+                      {t.credit.objets[recu.objet as keyof typeof t.credit.objets] ?? recu.objet}
+                      {recu.moisCouvert ? ` · ${moisLocal(recu.moisCouvert, locale)}` : ''}
+                    </dd>
                   </div>
                   <div>
                     <dt>{t.credit.recu.mode}</dt>
@@ -389,4 +393,10 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
       ) : null}
     </div>
   );
+}
+
+/** « 2026-11 » → « novembre 2026 » / « November 2026 ». */
+function moisLocal(mois: string, locale: string) {
+  const [a, m] = mois.split('-').map(Number) as [number, number];
+  return new Date(Date.UTC(a, m - 1, 1)).toLocaleDateString(locale === 'en' ? 'en-GB' : 'fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 }

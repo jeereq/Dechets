@@ -39,6 +39,8 @@ const corpsEncaissement = z.object({
   devise: z.string().trim().toUpperCase().min(3).max(6).default('CDF'),
   mode: z.enum(['CASH', 'VIREMENT']),
   objet: z.enum(['PASSAGE', 'ABONNEMENT', 'RECHARGE_CREDIT']).default('RECHARGE_CREDIT'),
+  // Mois couvert par un paiement d'abonnement : « 2026-11 ».
+  moisCouvert: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Mois attendu au format AAAA-MM').nullish(),
 });
 
 const present = (p: {
@@ -51,6 +53,7 @@ const present = (p: {
   creeLe: Date;
   montantDevise?: number | null;
   deviseCode?: string | null;
+  moisCouvert?: string | null;
 }) => ({
   id: p.id,
   reference: p.reference,
@@ -59,6 +62,7 @@ const present = (p: {
   devise: p.deviseCode ?? 'CDF',
   mode: p.mode,
   objet: p.objet,
+  moisCouvert: p.moisCouvert ?? null,
   statut: p.statut,
   creeLe: p.creeLe,
 });
@@ -195,6 +199,7 @@ export async function paiementsRoutes(app: FastifyInstance) {
         devise: 'CDF',
         mode: paiement.mode,
         objet: paiement.objet,
+        moisCouvert: paiement.moisCouvert,
         abonne: paiement.menage,
         emetteur: 'BENIME CONGO SARL — BENIME CONGO Assainissement',
       },
@@ -241,6 +246,9 @@ export async function paiementsRoutes(app: FastifyInstance) {
 
     const menage = await prisma.menage.findUnique({ where: { code: corps.menageCode.toUpperCase() } });
     if (!menage) throw new ErreurMetier(404, 'Abonne introuvable. Verifiez le numero.');
+    if (corps.objet === 'ABONNEMENT' && !corps.moisCouvert) {
+      throw new ErreurMetier(400, 'Indiquez le mois d’abonnement que ce paiement couvre.');
+    }
 
     // La devise doit être dans la liste du back-office ; le crédit, lui, reste en francs.
     const devise = await prisma.devise.findUnique({ where: { code: corps.devise } });
@@ -260,6 +268,7 @@ export async function paiementsRoutes(app: FastifyInstance) {
           ...(devise.code !== 'CDF' ? { montantDevise: corps.montant, deviseCode: devise.code } : {}),
           mode: corps.mode,
           objet: corps.objet,
+          moisCouvert: corps.objet === 'ABONNEMENT' ? corps.moisCouvert : null,
           agentId: agent.id,
           // Un virement n'est vrai qu'une fois vu sur le releve : il attend le rapprochement.
           statut: corps.mode === 'VIREMENT' ? 'A_RAPPROCHER' : 'EN_ATTENTE',

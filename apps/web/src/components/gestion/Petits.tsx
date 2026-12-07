@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { useContext, useEffect, useId, useRef, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { GuideDeLaPage } from './contexte';
 import { IconeGestion, type NomIconeGestion } from './IconesGestion';
 import { formaterPrix } from '@/lib/format';
 import { Chargeur, SqueletteListe, SqueletteTableau, SqueletteTableauDeBord } from '@/components/Squelette';
@@ -187,11 +188,26 @@ export function ModaleFormulaire({
   );
 }
 
+/** Petit bouton qui explique la page affichée, étape par étape. */
+export function BoutonGuide() {
+  const lancer = useContext(GuideDeLaPage);
+  if (!lancer) return null;
+  return (
+    <button type="button" className="gs-guide" onClick={lancer} data-visite="guide-page">
+      <span aria-hidden="true">?</span>
+      Guide de la page
+    </button>
+  );
+}
+
 export function EnTete({ titre, aide, actions }: { titre: string; aide?: string; actions?: ReactNode }) {
   return (
     <div className="gs-entete">
       <div className="gs-entete__texte">
-        <h1>{titre}</h1>
+        <div className="gs-entete__titre">
+          <h1>{titre}</h1>
+          <BoutonGuide />
+        </div>
         {aide ? <p className="gs-entete__aide">{aide}</p> : null}
       </div>
       {actions ? <div className="gs-entete__actions">{actions}</div> : null}

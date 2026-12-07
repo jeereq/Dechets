@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   estChefPoste,
   g,
@@ -12,7 +12,7 @@ import {
 } from '@/lib/gestion-api';
 import type { Locale } from '@/lib/i18n';
 import { ConnexionPersonnel } from './ConnexionPersonnel';
-import type { ContexteGestion, PageGestion } from './contexte';
+import { GuideDeLaPage, type ContexteGestion, type PageGestion } from './contexte';
 import { VueAbonnes } from './VueAbonnes';
 import { VueDemandes } from './VueDemandes';
 import { SqueletteGestion } from '@/components/Squelette';
@@ -33,7 +33,7 @@ import { Assistant } from '../aide/Assistant';
 import { useVisite, VisiteGuidee } from '../aide/VisiteGuidee';
 import { BASE_GESTION } from '@/lib/assistant/base-gestion';
 import { pourPoste } from '@/lib/assistant/moteur';
-import { CLE_VISITE, VISITE_GESTION } from '@/lib/assistant/visites';
+import { CLE_VISITE, visiteGestion, visitePage } from '@/lib/assistant/visites';
 
 interface Entree {
   page: PageGestion;
@@ -88,6 +88,18 @@ type Etat = { nom: 'chargement' } | { nom: 'connexion'; message?: string } | { n
 export function GestionApp({ locale }: { locale: Locale }) {
   const [etat, setEtat] = useState<Etat>({ nom: 'chargement' });
   const visite = useVisite(CLE_VISITE.gestion, etat.nom === 'connecte');
+  // Guide d'une seule page (bouton « Guide de la page ») ; null : c'est la visite complète qui s'ouvre.
+  const [guide, setGuide] = useState<PageGestion | null>(null);
+  const fermerGuide = useCallback(() => setGuide(null), []);
+  const poste = etat.nom === 'connecte' ? etat.agent.poste : null;
+  const etapesVisite = useMemo(() => {
+    if (guide) return visitePage(guide);
+    const chef = poste ? estChefPoste(poste) : false;
+    const permises = GROUPES.flatMap((gr) => gr.entrees)
+      .filter((e) => (!e.chef || chef) && (!e.admin || poste === 'ADMIN'))
+      .map((e) => e.page as string);
+    return visiteGestion([...permises, 'compte']);
+  }, [guide, poste]);
   const [page, setPage] = useState<PageGestion>('tableau');
   const [annonce, setAnnonce] = useState<{ texte: string; ok: boolean } | null>(null);
   // Menu réduit à ses icônes : choix mémorisé sur cet appareil.
@@ -148,6 +160,7 @@ export function GestionApp({ locale }: { locale: Locale }) {
     window.location.hash = p;
     window.scrollTo({ top: 0 });
   }, []);
+  const allerVisite = useCallback((p: string) => aller(p as PageGestion), [aller]);
 
   if (etat.nom === 'chargement') {
     return <SqueletteGestion />;
@@ -175,11 +188,17 @@ export function GestionApp({ locale }: { locale: Locale }) {
     annoncer,
     estChef,
     estAdmin,
-    lancerVisite: visite.lancer,
+    lancerVisite: () => {
+      setGuide(null);
+      visite.lancer();
+    },
   };
 
   const agirAssistant = (cible: string) => {
-    if (cible === 'visite') return visite.lancer();
+    if (cible === 'visite') {
+      setGuide(null);
+      return visite.lancer();
+    }
     const [genre, pageCible, filtreCible] = cible.split(':');
     if (genre === 'page' && pageCible) aller(pageCible as PageGestion, filtreCible);
   };
@@ -197,6 +216,7 @@ export function GestionApp({ locale }: { locale: Locale }) {
         locale={locale}
       />
 
+      <GuideDeLaPage.Provider value={() => setGuide(courante)}>
       <main className="gs-corps">
         {annonce ? <Annonce texte={annonce.texte} ok={annonce.ok} onFermer={() => setAnnonce(null)} /> : null}
         {courante === 'tableau' ? <VueTableau ctx={ctx} /> : null}
@@ -213,6 +233,7 @@ export function GestionApp({ locale }: { locale: Locale }) {
         {courante === 'reglages' ? <VueReglages ctx={ctx} /> : null}
         {courante === 'compte' ? <VueCompte ctx={ctx} /> : null}
       </main>
+      </GuideDeLaPage.Provider>
       <Assistant
         fiches={pourPoste(BASE_GESTION, agent.poste)}
         titre="Assistant BENIME"
@@ -220,7 +241,12 @@ export function GestionApp({ locale }: { locale: Locale }) {
         suggestions={estChef ? ['presentation', 'planning', 'ajouter-abonne', 'encaisser', 'entretien'] : ['presentation', 'ajouter-abonne', 'encaisser', 'chercher-abonne']}
         onAction={agirAssistant}
       />
-      <VisiteGuidee etapes={VISITE_GESTION} ouverte={visite.ouverte} onFermer={visite.fermer} />
+      <VisiteGuidee
+        etapes={etapesVisite}
+        ouverte={visite.ouverte || guide !== null}
+        onFermer={guide ? fermerGuide : visite.fermer}
+        allerA={allerVisite}
+      />
     </div>
   );
 }

@@ -1,5 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { createContext, useCallback, useEffect, useState } from 'react';
 import { g, sessionExpiree, texteErreurGestion, type Agent } from '@/lib/gestion-api';
+
+/** Lance le guide de la page affichée (bouton « Guide de la page » des en-têtes). */
+export const GuideDeLaPage = createContext<(() => void) | null>(null);
 
 export type PageGestion =
   | 'tableau'

@@ -7887,3 +7887,160 @@ html.gs-sans-defilement {
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* Encaisser : retrouver l'abonné par son nom */
+.gs-recherche-abonne {
+  display: grid;
+  gap: 8px;
+}
+.gs-resultats {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  border: 1.5px solid var(--ligne);
+  border-radius: 12px;
+  display: grid;
+  gap: 2px;
+  max-height: 260px;
+  overflow: auto;
+}
+.gs-resultat {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  text-align: left;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.gs-resultat .gs-discret {
+  grid-column: 1;
+}
+.gs-resultat .gs-code {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  font-weight: 700;
+  color: var(--vert, #16683a);
+}
+.gs-resultat--actif {
+  background: color-mix(in srgb, var(--vert, #16683a) 9%, transparent);
+}
+.gs-abonne-choisi {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1.5px solid color-mix(in srgb, var(--vert, #16683a) 45%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--vert, #16683a) 6%, transparent);
+}
+
+/* Visite par pages : partie en cours, progression, « Page suivante » */
+.vg-bulle {
+  width: min(400px, calc(100vw - 28px));
+}
+.vg-chapitre {
+  color: var(--vert-fonce);
+}
+.vg-progression {
+  height: 4px;
+  margin: 2px 0 6px;
+  border-radius: 4px;
+  background: var(--vert-pale);
+  overflow: hidden;
+}
+.vg-progression span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--vert);
+  transition: width 0.25s ease;
+}
+.vg-bulle p.vg-partie {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--gris);
+}
+.vg-bulle footer {
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+.vg-points + footer {
+  margin-top: 0;
+}
+.vg-bouton--leger {
+  border-color: transparent;
+  padding: 0 10px;
+}
+.vg-bouton--leger:hover {
+  background: var(--vert-pale);
+}
+
+/* « Guide de la page » à côté du titre */
+.gs-entete__titre {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.gs-guide {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  padding: 0 12px 0 5px;
+  border: 1.5px solid color-mix(in srgb, var(--vert) 35%, transparent);
+  border-radius: 999px;
+  background: var(--blanc);
+  color: var(--vert-fonce);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gs-guide span {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--vert);
+  color: var(--blanc);
+  font-size: 12px;
+  font-weight: 800;
+}
+.gs-guide:hover {
+  background: var(--vert-pale);
+}
+.gs-guide:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--vert) 40%, transparent);
+  outline-offset: 2px;
+}
+.gt-hero__date {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.gt-hero__date .gs-guide {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.4);
+  color: #fff;
+}
+.gt-hero__date .gs-guide span {
+  background: #fff;
+  color: var(--vert-fonce);
+}
+.vg-liens {
+  display: flex;
+  gap: 14px;
+}
+.vg-bulle footer {
+  flex-wrap: nowrap;
+}

@@ -451,6 +451,7 @@ export async function terrainRoutes(app: FastifyInstance) {
           montant: l.montant,
           mode: l.mode,
           objet: l.objet,
+          moisCouvert: l.moisCouvert,
           statut: l.statut,
           creeLe: l.creeLe,
           menage: l.menage,
