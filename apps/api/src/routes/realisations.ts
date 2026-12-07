@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { prisma } from '../prisma.js';
 
 /**
- * Avant/apres affiches sur le site public (page « Nos travaux »). Seules les realisations
+ * Avant/apres affiches sur le site public (page « Nos réalisations »). Seules les realisations
  * publiees depuis le back-office et qui ont leurs deux photos sortent d'ici : sans elles,
  * le site masque la section.
  */

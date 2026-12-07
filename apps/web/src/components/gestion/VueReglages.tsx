@@ -60,7 +60,7 @@ const THEMES: Theme[] = [
   {
     id: 'site',
     titre: trad('Chiffres du site public'),
-    intro: trad('Affichés sur la page « Où vont vos déchets », avec « — » tant qu’un chiffre est vide. Le nombre de ménages servis se calcule tout seul à partir des abonnés des communes ouvertes.'),
+    intro: trad('Affichés sur la page « Où vont vos déchets », avec « — » tant qu’un chiffre est vide. Le nombre d’abonnés desservis, total et par commune, se calcule tout seul à partir des abonnés des communes ouvertes.'),
     groupes: [
       {
         titre: trad('Valorisation'),

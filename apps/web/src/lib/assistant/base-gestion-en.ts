@@ -168,7 +168,7 @@ export const BASE_GESTION_EN: Fiche[] = [
     id: 'realisations',
     titre: 'How do I publish a project on the site?',
     mots: ['project', 'projects', 'before after', 'photos', 'site', 'publish on site', 'our work'],
-    reponse: ['Projects › “+ Add a project”: place, date, caption and two photos (before, after). It is created as a draft; “Publish” shows it on the site’s “Our work” page.'],
+    reponse: ['Projects › “+ Add a project”: place, date, caption and two photos (before, after). It is created as a draft; “Publish” shows it on the site’s “Our achievements” page.'],
     action: { libelle: 'Open the projects', cible: 'page:realisations' },
     pour: ['site.gerer'],
   },

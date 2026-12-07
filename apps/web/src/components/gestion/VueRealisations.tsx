@@ -26,7 +26,7 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
     <>
       <EnTete
         titre={trad('Réalisations')}
-        aide={trad('Les chantiers et nettoyages montrés sur la page « Nos travaux ». Une réalisation apparaît sur le site quand elle est publiée et qu’elle a ses deux photos ; sans aucune, la section disparaît.')}
+        aide={trad('Les chantiers et nettoyages montrés sur la page « Nos réalisations ». Une réalisation apparaît sur le site quand elle est publiée et qu’elle a ses deux photos ; sans aucune, la section disparaît.')}
         actions={<BoutonAjout onClick={() => setAjout(true)}>{trad('Ajouter une réalisation')}</BoutonAjout>}
       />
 

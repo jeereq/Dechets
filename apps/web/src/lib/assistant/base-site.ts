@@ -70,8 +70,8 @@ export const BASE_SITE: Record<'fr' | 'en', Fiche[]> = {
       id: 'travaux',
       titre: 'Avez-vous des exemples de chantiers ?',
       mots: ['realisations', 'travaux', 'exemples', 'avant apres', 'photos', 'chantiers', 'references'],
-      reponse: ['La page « Nos travaux » montre nos chantiers en photos, avant et après.'],
-      action: { libelle: 'Voir nos travaux', cible: 'lien:travaux' },
+      reponse: ['La page « Nos réalisations » montre nos chantiers en photos, avant et après.'],
+      action: { libelle: 'Voir nos réalisations', cible: 'lien:travaux' },
     },
     {
       id: 'contact',
@@ -148,7 +148,7 @@ export const BASE_SITE: Record<'fr' | 'en', Fiche[]> = {
       id: 'travaux',
       titre: 'Do you have examples of your work?',
       mots: ['work', 'examples', 'before after', 'photos', 'projects', 'references'],
-      reponse: ['The “Our work” page shows our projects in photos, before and after.'],
+      reponse: ['The “Our achievements” page shows our projects in photos, before and after.'],
       action: { libelle: 'See our work', cible: 'lien:travaux' },
     },
     {

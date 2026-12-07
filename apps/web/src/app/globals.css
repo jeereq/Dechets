@@ -1235,6 +1235,29 @@ img {
   color: var(--clair);
 }
 
+.chiffre-carte__detail {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+
+.chiffre-carte__detail li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 16px;
+  color: var(--clair);
+}
+
+.chiffre-carte__detail strong {
+  color: #fff;
+  font-weight: 600;
+}
+
 .chiffres-note {
   margin: 0;
   font-size: 14px;

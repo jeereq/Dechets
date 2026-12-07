@@ -168,8 +168,8 @@ export const BASE_GESTION: Fiche[] = [
   {
     id: 'realisations',
     titre: 'Comment publier une réalisation sur le site ?',
-    mots: ['realisation', 'realisations', 'avant apres', 'photos', 'chantier', 'publier site', 'nos travaux'],
-    reponse: ['Réalisations › « + Ajouter une réalisation » : lieu, date, légende et deux photos (avant, après). Elle est créée en brouillon ; « Publier » l’affiche sur la page « Nos travaux » du site.'],
+    mots: ['realisation', 'realisations', 'avant apres', 'photos', 'chantier', 'publier site', 'nos travaux', 'nos realisations'],
+    reponse: ['Réalisations › « + Ajouter une réalisation » : lieu, date, légende et deux photos (avant, après). Elle est créée en brouillon ; « Publier » l’affiche sur la page « Nos réalisations » du site.'],
     action: { libelle: 'Ouvrir les réalisations', cible: 'page:realisations' },
     pour: ['site.gerer'],
   },

@@ -50,6 +50,8 @@ export default async function Valorisation({ params }: { params: Promise<{ local
     return brut && Number.isFinite(n) ? n.toLocaleString(locale === 'fr' ? 'fr-FR' : 'en-GB') : null;
   };
   const menages = menagesDesservis(communes);
+  // Détail du nombre d'abonnés, commune par commune (communes ouvertes seulement).
+  const parCommune = communes.filter((c) => c.statut === 'OUVERTE' && typeof c.menages === 'number');
   const plastique = nombre(reglages.stat_plastique_tonnes);
   const part = nombre(reglages.stat_part_valorisee);
   const valeurs = [
@@ -200,7 +202,19 @@ export default async function Valorisation({ params }: { params: Promise<{ local
                       </svg>
                     </span>
                     <span className="chiffre chiffre-carte__valeur">{valeurs[i]}</span>
-                    <span className="chiffre-carte__libelle">{chiffre.libelle}</span>
+                    <span className="chiffre-carte__libelle">
+                      {i === 2 && menages === 1 ? t.valorisation.abonneUn : chiffre.libelle}
+                    </span>
+                    {i === 2 && parCommune.length > 0 && (
+                      <ul className="chiffre-carte__detail" aria-label={t.valorisation.parCommune}>
+                        {parCommune.map((c) => (
+                          <li key={c.slug}>
+                            <span>{c.nom}</span>
+                            <strong>{(c.menages ?? 0).toLocaleString(locale === 'fr' ? 'fr-FR' : 'en-GB')}</strong>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </li>
                 ))}
               </ul>

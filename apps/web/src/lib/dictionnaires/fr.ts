@@ -8,7 +8,7 @@ export const fr = {
   nav: {
     accueil: 'Accueil',
     services: 'Nos services',
-    travaux: 'Nos travaux',
+    travaux: 'Nos réalisations',
     zones: 'Où nous passons',
     valorisation: 'Où vont vos déchets',
     formules: 'Tarification',
@@ -183,7 +183,7 @@ export const fr = {
     ],
   },
   travaux: {
-    titre: 'Nos travaux',
+    titre: 'Nos réalisations',
     chapeau: 'Nos équipes sur le terrain, et les résultats de nos collectes à Lingwala.',
     terrainTitre: 'Sur le terrain',
     terrain: [
@@ -341,11 +341,13 @@ export const fr = {
     ],
     triRefuse: ['Déchets médicaux', 'Produits inflammables', 'Autres déchets dangereux'],
     chiffresTitre: 'Protégeons la nature pour nos enfants et toutes les générations futures.',
+    parCommune: 'Abonnés par commune',
+    abonneUn: 'abonné desservi',
     chiffresNote: 'Quelques chiffres clés de notre empreinte carbone sur les émissions plastiques évitées',
     chiffres: [
       { valeur: '', libelle: 'déchets plastiques collectés et transportés' },
       { valeur: '', libelle: 'part valorisée' },
-      { valeur: '', libelle: 'ménages desservis à {communes}' },
+      { valeur: '', libelle: 'abonnés desservis' },
     ],
   },
   formules: {

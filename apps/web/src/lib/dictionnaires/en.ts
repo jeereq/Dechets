@@ -11,7 +11,7 @@ export const en: DeepPartial<Dictionnaire> = {
   nav: {
     accueil: 'Home',
     services: 'Our services',
-    travaux: 'Our work',
+    travaux: 'Our achievements',
     zones: 'Where we collect',
     valorisation: 'Where your waste goes',
     formules: 'Pricing',
@@ -177,7 +177,7 @@ export const en: DeepPartial<Dictionnaire> = {
     ],
   },
   travaux: {
-    titre: 'Our work',
+    titre: 'Our achievements',
     chapeau: 'Our teams in the field, and the results of our collections in Lingwala.',
     terrainTitre: 'In the field',
     terrain: [
@@ -321,11 +321,13 @@ export const en: DeepPartial<Dictionnaire> = {
     ],
     triRefuse: ['Medical waste', 'Flammable products', 'Other hazardous waste'],
     chiffresTitre: 'Let us protect nature for our children and all future generations.',
+    parCommune: 'Subscribers by commune',
+    abonneUn: 'subscriber served',
     chiffresNote: 'A few key figures on our carbon footprint: plastic emissions avoided',
     chiffres: [
       { valeur: '', libelle: 'plastic waste collected and transported' },
       { valeur: '', libelle: 'share recovered' },
-      { valeur: '', libelle: 'households served in {communes}' },
+      { valeur: '', libelle: 'subscribers served' },
     ],
   },
   formules: {
