@@ -32,8 +32,10 @@ import { VueZones } from './VueZones';
 import { Assistant } from '../aide/Assistant';
 import { useVisite, VisiteGuidee } from '../aide/VisiteGuidee';
 import { BASE_GESTION } from '@/lib/assistant/base-gestion';
+import { BASE_GESTION_EN } from '@/lib/assistant/base-gestion-en';
 import { pourPoste } from '@/lib/assistant/moteur';
 import { CLE_VISITE, visiteGestion, visitePage } from '@/lib/assistant/visites';
+import { definirLangueGestion, trad, tradf } from '@/lib/i18n-gestion';
 
 interface Entree {
   page: PageGestion;
@@ -46,30 +48,30 @@ interface Entree {
 /** Le menu, par thèmes ; chaque page n'apparaît qu'aux rôles qui ont le droit correspondant. */
 const GROUPES: Array<{ titre: string; entrees: Entree[] }> = [
   {
-    titre: 'Activité',
+    titre: trad('Activité'),
     entrees: [
-      { page: 'tableau', libelle: 'Tableau de bord', icone: 'tableau' },
-      { page: 'abonnes', libelle: 'Abonnés', icone: 'abonnes', droits: ['abonnes.voir'] },
-      { page: 'demandes', libelle: 'Demandes', icone: 'demandes', droits: ['demandes.voir'] },
-      { page: 'tournees', libelle: 'Tournées', icone: 'tournees', droits: ['tournees.gerer'] },
-      { page: 'planning', libelle: 'Planning du jour', icone: 'planning', droits: ['planning.gerer'] },
-      { page: 'paiements', libelle: 'Paiements', icone: 'paiements', droits: ['paiements.voir'] },
+      { page: 'tableau', libelle: trad('Tableau de bord'), icone: 'tableau' },
+      { page: 'abonnes', libelle: trad('Abonnés'), icone: 'abonnes', droits: ['abonnes.voir'] },
+      { page: 'demandes', libelle: trad('Demandes'), icone: 'demandes', droits: ['demandes.voir'] },
+      { page: 'tournees', libelle: trad('Tournées'), icone: 'tournees', droits: ['tournees.gerer'] },
+      { page: 'planning', libelle: trad('Planning du jour'), icone: 'planning', droits: ['planning.gerer'] },
+      { page: 'paiements', libelle: trad('Paiements'), icone: 'paiements', droits: ['paiements.voir'] },
     ],
   },
   {
-    titre: 'Site et zones',
+    titre: trad('Site et zones'),
     entrees: [
-      { page: 'zones', libelle: 'Zones et contacts', icone: 'zones', droits: ['zones.voir'] },
-      { page: 'realisations', libelle: 'Réalisations', icone: 'realisations', droits: ['site.gerer'] },
-      { page: 'equipeSite', libelle: 'Équipe du site', icone: 'equipeSite', droits: ['site.gerer'] },
+      { page: 'zones', libelle: trad('Zones et contacts'), icone: 'zones', droits: ['zones.voir'] },
+      { page: 'realisations', libelle: trad('Réalisations'), icone: 'realisations', droits: ['site.gerer'] },
+      { page: 'equipeSite', libelle: trad('Équipe du site'), icone: 'equipeSite', droits: ['site.gerer'] },
     ],
   },
   {
-    titre: 'Administration',
+    titre: trad('Administration'),
     entrees: [
-      { page: 'equipe', libelle: 'Équipe terrain', icone: 'equipe', droits: ['personnel.gerer'] },
-      { page: 'parc', libelle: 'Parc et équipements', icone: 'parc', droits: ['parc.gerer'] },
-      { page: 'reglages', libelle: 'Réglages', icone: 'reglages', droits: ['reglages.gerer', 'roles.gerer'] },
+      { page: 'equipe', libelle: trad('Équipe terrain'), icone: 'equipe', droits: ['personnel.gerer'] },
+      { page: 'parc', libelle: trad('Parc et équipements'), icone: 'parc', droits: ['parc.gerer'] },
+      { page: 'reglages', libelle: trad('Réglages'), icone: 'reglages', droits: ['reglages.gerer', 'roles.gerer'] },
     ],
   },
 ];
@@ -89,6 +91,8 @@ const pageDepuisHash = (): PageGestion => {
 type Etat = { nom: 'chargement' } | { nom: 'connexion'; message?: string } | { nom: 'connecte'; agent: Agent };
 
 export function GestionApp({ locale }: { locale: Locale }) {
+  // Avant tout rendu : les libellés du back-office suivent la langue de l'adresse.
+  definirLangueGestion(locale === 'en' ? 'en' : 'fr');
   const [etat, setEtat] = useState<Etat>({ nom: 'chargement' });
   const visite = useVisite(CLE_VISITE.gestion, etat.nom === 'connecte');
   // Guide d'une seule page (bouton « Guide de la page ») ; null : c'est la visite complète qui s'ouvre.
@@ -140,7 +144,7 @@ export function GestionApp({ locale }: { locale: Locale }) {
     try {
       setEtat({ nom: 'connecte', agent: await g<Agent>('/moi') });
     } catch (e) {
-      if (sessionExpiree(e)) deconnecter('Votre session a expiré. Reconnectez-vous.');
+      if (sessionExpiree(e)) deconnecter(trad('Votre session a expiré. Reconnectez-vous.'));
       else setEtat({ nom: 'connexion', message: texteErreurGestion(e) });
     }
   }, [deconnecter]);
@@ -185,7 +189,7 @@ export function GestionApp({ locale }: { locale: Locale }) {
     agent,
     aller,
     filtre,
-    expirer: () => deconnecter('Votre session a expiré. Reconnectez-vous.'),
+    expirer: () => deconnecter(trad('Votre session a expiré. Reconnectez-vous.')),
     annoncer,
     peut: (droit) => agent.droits.includes(droit),
     rafraichirAgent: () => void ouvrir(),
@@ -237,9 +241,10 @@ export function GestionApp({ locale }: { locale: Locale }) {
       </main>
       </GuideDeLaPage.Provider>
       <Assistant
-        fiches={pourPoste(BASE_GESTION, agent.poste, agent.droits)}
-        titre="Assistant BENIME"
-        accueil={`Bonjour ${agent.nom.split(' ')[0]} ! Je réponds à vos questions sur le back-office. Tapez votre question ou choisissez un sujet.`}
+        fiches={pourPoste(locale === 'en' ? BASE_GESTION_EN : BASE_GESTION, agent.poste, agent.droits)}
+        langue={locale === 'en' ? 'en' : 'fr'}
+        titre={trad('Assistant BENIME')}
+        accueil={tradf('Bonjour {0} ! Je réponds à vos questions sur le back-office. Tapez votre question ou choisissez un sujet.', agent.nom.split(' ')[0])}
         suggestions={agent.droits.includes('planning.gerer') ? ['presentation', 'planning', 'ajouter-abonne', 'encaisser', 'entretien'] : ['presentation', 'ajouter-abonne', 'encaisser', 'chercher-abonne']}
         onAction={agirAssistant}
       />
@@ -248,6 +253,7 @@ export function GestionApp({ locale }: { locale: Locale }) {
         ouverte={visite.ouverte || guide !== null}
         onFermer={guide ? fermerGuide : visite.fermer}
         allerA={allerVisite}
+        langue={locale === 'en' ? 'en' : 'fr'}
       />
     </div>
   );
@@ -274,7 +280,7 @@ function Annonce({ texte, ok, onFermer }: { texte: string; ok: boolean; onFermer
   return (
     <p ref={ref} className={`gs-annonce ${ok ? 'gs-annonce--ok' : 'gs-annonce--ko'}`} role={ok ? 'status' : 'alert'}>
       {texte}
-      <button className="gs-annonce__fermer" onClick={onFermer} aria-label="Fermer">×</button>
+      <button className="gs-annonce__fermer" onClick={onFermer} aria-label={trad('Fermer')}>×</button>
     </p>
   );
 }

@@ -10,6 +10,7 @@ import { OngletCouts } from './VueCouts';
 import { OngletEntretien } from './VueEntretien';
 import { OngletEquipements } from './VueEquipements';
 import { OngletIncidents } from './VueIncidents';
+import { localeDates, trad, tradf } from '@/lib/i18n-gestion';
 
 type Saisie = {
   nom: string;
@@ -47,7 +48,7 @@ function Echeance({ libelle, date }: { libelle: string; date: string | null }) {
   return (
     <span className={ton === 'neutre' ? 'gs-discret' : `gp-echeance gp-echeance--${ton}`}>
       {libelle} : {dateFr(date)}
-      {jours < 0 ? ' (expirée)' : jours <= 30 ? ` (dans ${jours} j)` : ''}
+      {jours < 0 ? trad(' (expirée)') : jours <= 30 ? tradf(' (dans {0} j)', jours) : ''}
     </span>
   );
 }
@@ -71,82 +72,82 @@ function Formulaire({ v, ctx, onFini }: { v: VehiculeGestion | null; ctx: Contex
     };
     void agir(
       () => (v ? g(`/vehicules/${v.id}`, { methode: 'PATCH', corps }) : g('/vehicules', { corps })),
-      v ? `${s.nom} enregistré.` : `${s.nom} ajouté au parc.`,
+      v ? tradf('{0} enregistré.', s.nom) : tradf('{0} ajouté au parc.', s.nom),
       onFini,
     );
   }
 
   return (
     <ModaleFormulaire
-      titre={v ? `Modifier ${v.nom}` : 'Ajouter un véhicule'}
-      aide={v ? 'Les changements s’appliquent au planning à partir d’aujourd’hui.' : 'Il pourra être attribué à une équipe dans le planning du jour dès qu’il est disponible.'}
-      libelle={v ? 'Enregistrer' : 'Ajouter au parc'}
+      titre={v ? tradf('Modifier {0}', v.nom) : trad('Ajouter un véhicule')}
+      aide={v ? trad('Les changements s’appliquent au planning à partir d’aujourd’hui.') : trad('Il pourra être attribué à une équipe dans le planning du jour dès qu’il est disponible.')}
+      libelle={v ? trad('Enregistrer') : trad('Ajouter au parc')}
       large
       occupe={occupe}
       onFermer={onFini}
       onEnvoyer={envoyer}
     >
-      <Section titre="Le véhicule">
+      <Section titre={trad('Le véhicule')}>
         <ChoixCartes
-          legende="Type"
+          legende={trad('Type')}
           valeur={s.type}
           onChange={(t) => maj('type', t)}
           colonnes={2}
           options={[
-            { id: 'TRICYCLE', titre: 'Tricycle', detail: 'Ruelles et avenues étroites, petites tournées' },
-            { id: 'CAMION', titre: 'Camion', detail: 'Grandes tournées et évacuation vers la décharge' },
+            { id: 'TRICYCLE', titre: trad('Tricycle'), detail: trad('Ruelles et avenues étroites, petites tournées') },
+            { id: 'CAMION', titre: trad('Camion'), detail: trad('Grandes tournées et évacuation vers la décharge') },
           ]}
         />
         <div className="gs-modale__deux">
           <label>
-            Nom
-            <input className="gs-champ" value={s.nom} onChange={(e) => maj('nom', e.target.value)} required minLength={2} maxLength={40} placeholder={s.type === 'CAMION' ? 'Camion C-02' : 'Tricycle T-03'} autoFocus />
+            {trad('Nom')}
+            <input className="gs-champ" value={s.nom} onChange={(e) => maj('nom', e.target.value)} required minLength={2} maxLength={40} placeholder={s.type === 'CAMION' ? trad('Camion C-02') : trad('Tricycle T-03')} autoFocus />
           </label>
           <label>
-            Plaque
+            {trad('Plaque')}
             <input className="gs-champ" value={s.plaque} onChange={(e) => maj('plaque', e.target.value.toUpperCase())} maxLength={20} placeholder="1234 AB 01" />
           </label>
-          <ChampUnite libelle="Capacité" unite="sacs" valeur={s.capaciteSacs} onChange={(x) => maj('capaciteSacs', x)} max={4} placeholder={s.type === 'CAMION' ? '300' : '40'} />
+          <ChampUnite libelle={trad('Capacité')} unite="sacs" valeur={s.capaciteSacs} onChange={(x) => maj('capaciteSacs', x)} max={4} placeholder={s.type === 'CAMION' ? '300' : '40'} />
           <ChampUnite
-            libelle="Compteur"
+            libelle={trad('Compteur')}
             unite="km"
             valeur={s.kilometrage}
             onChange={(x) => maj('kilometrage', x)}
-            aide={v?.kilometrage != null ? `Dernier relevé : ${v.kilometrage.toLocaleString('fr-FR')} km. Il ne recule jamais.` : 'Mis à jour ensuite par les départs et retours des chauffeurs.'}
+            aide={v?.kilometrage != null ? tradf('Dernier relevé : {0} km. Il ne recule jamais.', v.kilometrage.toLocaleString(localeDates())) : trad('Mis à jour ensuite par les départs et retours des chauffeurs.')}
           />
         </div>
       </Section>
 
-      <Section titre="État">
+      <Section titre={trad('État')}>
         <ChoixCartes
-          legende="Disponibilité"
+          legende={trad('Disponibilité')}
           valeur={s.statut}
           onChange={(x) => maj('statut', x)}
           colonnes={4}
           options={[
-            { id: 'DISPONIBLE', titre: STATUT_VEHICULE.DISPONIBLE!, detail: 'Peut partir en tournée' },
-            { id: 'EN_ENTRETIEN', titre: STATUT_VEHICULE.EN_ENTRETIEN!, detail: 'Au garage' },
-            { id: 'EN_PANNE', titre: STATUT_VEHICULE.EN_PANNE!, detail: 'Ne peut plus rouler' },
-            { id: 'HORS_SERVICE', titre: STATUT_VEHICULE.HORS_SERVICE!, detail: 'Retiré du parc' },
+            { id: 'DISPONIBLE', titre: STATUT_VEHICULE.DISPONIBLE!, detail: trad('Peut partir en tournée') },
+            { id: 'EN_ENTRETIEN', titre: STATUT_VEHICULE.EN_ENTRETIEN!, detail: trad('Au garage') },
+            { id: 'EN_PANNE', titre: STATUT_VEHICULE.EN_PANNE!, detail: trad('Ne peut plus rouler') },
+            { id: 'HORS_SERVICE', titre: STATUT_VEHICULE.HORS_SERVICE!, detail: trad('Retiré du parc') },
           ]}
         />
         <label>
-          Note
-          <input className="gs-champ" value={s.note} onChange={(e) => maj('note', e.target.value)} maxLength={300} placeholder="Ex. pneu arrière à surveiller" />
+          {trad('Note')}
+          <input className="gs-champ" value={s.note} onChange={(e) => maj('note', e.target.value)} maxLength={300} placeholder={trad('Ex. pneu arrière à surveiller')} />
         </label>
       </Section>
 
-      <Section titre="Papiers" aide="Une alerte apparaît 30 jours avant la fin, ici et sur le tableau de bord.">
+      <Section titre={trad('Papiers')} aide={trad('Une alerte apparaît 30 jours avant la fin, ici et sur le tableau de bord.')}>
         <div className="gs-modale__deux">
           <div className="gs-montant-champ">
-            <label htmlFor="assurance">Assurance valable jusqu’au</label>
+            <label htmlFor="assurance">{trad('Assurance valable jusqu’au')}</label>
             <input id="assurance" className="gs-champ" type="date" value={s.assuranceLe} onChange={(e) => maj('assuranceLe', e.target.value)} />
-            <Raccourcis options={[{ libelle: 'dans 6 mois', onClick: () => maj('assuranceLe', dansMois(6)) }, { libelle: 'dans 1 an', onClick: () => maj('assuranceLe', dansMois(12)) }]} />
+            <Raccourcis options={[{ libelle: trad('dans 6 mois'), onClick: () => maj('assuranceLe', dansMois(6)) }, { libelle: trad('dans 1 an'), onClick: () => maj('assuranceLe', dansMois(12)) }]} />
           </div>
           <div className="gs-montant-champ">
-            <label htmlFor="controle">Contrôle technique valable jusqu’au</label>
+            <label htmlFor="controle">{trad('Contrôle technique valable jusqu’au')}</label>
             <input id="controle" className="gs-champ" type="date" value={s.controleLe} onChange={(e) => maj('controleLe', e.target.value)} />
-            <Raccourcis options={[{ libelle: 'dans 6 mois', onClick: () => maj('controleLe', dansMois(6)) }, { libelle: 'dans 1 an', onClick: () => maj('controleLe', dansMois(12)) }]} />
+            <Raccourcis options={[{ libelle: trad('dans 6 mois'), onClick: () => maj('controleLe', dansMois(6)) }, { libelle: trad('dans 1 an'), onClick: () => maj('controleLe', dansMois(12)) }]} />
           </div>
         </div>
       </Section>
@@ -170,17 +171,17 @@ function OngletVehicules({ ctx }: { ctx: ContexteGestion }) {
         {donnees ? (
           <Chiffres
             elements={[
-              { libelle: 'Véhicules', valeur: donnees.filter((v) => v.statut !== 'HORS_SERVICE').length },
-              { libelle: 'Disponibles', valeur: donnees.filter((v) => v.statut === 'DISPONIBLE').length, ton: 'ok' },
+              { libelle: trad('Véhicules'), valeur: donnees.filter((v) => v.statut !== 'HORS_SERVICE').length },
+              { libelle: trad('Disponibles'), valeur: donnees.filter((v) => v.statut === 'DISPONIBLE').length, ton: 'ok' },
               {
-                libelle: 'En panne ou en entretien',
+                libelle: trad('En panne ou en entretien'),
                 valeur: donnees.filter((v) => v.statut === 'EN_PANNE' || v.statut === 'EN_ENTRETIEN').length,
                 ton: donnees.some((v) => v.statut === 'EN_PANNE' || v.statut === 'EN_ENTRETIEN') ? 'attention' : undefined,
               },
             ]}
           />
         ) : <span />}
-        <BoutonAjout onClick={() => setEdition('nouveau')}>Ajouter un véhicule</BoutonAjout>
+        <BoutonAjout onClick={() => setEdition('nouveau')}>{trad('Ajouter un véhicule')}</BoutonAjout>
       </div>
 
       {edition ? <Formulaire key={edition === 'nouveau' ? 'nouveau' : edition.id} v={edition === 'nouveau' ? null : edition} ctx={ctx} onFini={fermer} /> : null}
@@ -188,17 +189,17 @@ function OngletVehicules({ ctx }: { ctx: ContexteGestion }) {
       {!donnees ? (
         <Chargement erreur={erreur} onReessayer={recharger} forme="tableau" />
       ) : donnees.length === 0 ? (
-        <Vide icone="parc">Aucun véhicule pour l’instant. Ajoutez le premier avec le bouton ci-dessus.</Vide>
+        <Vide icone="parc">{trad('Aucun véhicule pour l’instant. Ajoutez le premier avec le bouton ci-dessus.')}</Vide>
       ) : (
         <div className="gs-tableau-boite">
           <table className="gs-tableau">
             <thead>
               <tr>
-                <th>Véhicule</th>
-                <th>Type</th>
-                <th>État</th>
-                <th>Aujourd’hui</th>
-                <th>Échéances</th>
+                <th>{trad('Véhicule')}</th>
+                <th>{trad('Type')}</th>
+                <th>{trad('État')}</th>
+                <th>{trad('Aujourd’hui')}</th>
+                <th>{trad('Échéances')}</th>
                 <th />
               </tr>
             </thead>
@@ -208,7 +209,7 @@ function OngletVehicules({ ctx }: { ctx: ContexteGestion }) {
                   <td>
                     <strong style={{ whiteSpace: 'nowrap' }}>{v.nom}</strong>
                     <span className="gs-discret">
-                      {[v.plaque, v.capaciteSacs ? `${v.capaciteSacs} sacs` : null, v.kilometrage !== null ? `${v.kilometrage.toLocaleString('fr-FR')} km` : null].filter(Boolean).join(' · ') || '—'}
+                      {[v.plaque, v.capaciteSacs ? `${v.capaciteSacs} sacs` : null, v.kilometrage !== null ? `${v.kilometrage.toLocaleString(localeDates())} km` : null].filter(Boolean).join(' · ') || '—'}
                     </span>
                     {v.note ? <span className="gs-discret">{v.note}</span> : null}
                   </td>
@@ -218,26 +219,26 @@ function OngletVehicules({ ctx }: { ctx: ContexteGestion }) {
                       className="gs-champ gs-champ--discret"
                       value={v.statut}
                       disabled={occupe}
-                      aria-label={`État de ${v.nom}`}
+                      aria-label={tradf('État de {0}', v.nom)}
                       onChange={(e) => void agir(() => g(`/vehicules/${v.id}`, { methode: 'PATCH', corps: { statut: e.target.value } }), `${v.nom} : ${STATUT_VEHICULE[e.target.value]!.toLowerCase()}.`, recharger)}
                     >
                       {Object.entries(STATUT_VEHICULE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                     </select>
                   </td>
-                  <td>{v.equipeAujourdhui ? <Etat statut="PLANIFIEE" libelle={v.equipeAujourdhui} /> : <span className="gs-discret">Libre</span>}</td>
+                  <td>{v.equipeAujourdhui ? <Etat statut="PLANIFIEE" libelle={v.equipeAujourdhui} /> : <span className="gs-discret">{trad('Libre')}</span>}</td>
                   <td>
-                    <Echeance libelle="Assurance" date={v.assuranceLe} />
-                    <Echeance libelle="Contrôle" date={v.controleLe} />
+                    <Echeance libelle={trad('Assurance')} date={v.assuranceLe} />
+                    <Echeance libelle={trad('Contrôle')} date={v.controleLe} />
                   </td>
                   <td className="gs-droite">
                     <div className="gs-devise__actions">
-                      <button className="gs-bouton" onClick={() => setEdition(v)}>Modifier</button>
+                      <button className="gs-bouton" onClick={() => setEdition(v)}>{trad('Modifier')}</button>
                       {v.nbAffectations === 0 ? (
                         <Confirmer
-                          libelle="Supprimer"
-                          question={`Supprimer ${v.nom} du parc ?`}
+                          libelle={trad('Supprimer')}
+                          question={tradf('Supprimer {0} du parc ?', v.nom)}
                           occupe={occupe}
-                          onConfirme={() => void agir(() => g(`/vehicules/${v.id}`, { methode: 'DELETE' }), `${v.nom} supprimé.`, recharger)}
+                          onConfirme={() => void agir(() => g(`/vehicules/${v.id}`, { methode: 'DELETE' }), tradf('{0} supprimé.', v.nom), recharger)}
                         />
                       ) : null}
                     </div>
@@ -267,19 +268,19 @@ export function VueParc({ ctx }: { ctx: ContexteGestion }) {
   return (
     <>
       <EnTete
-        titre="Parc et équipements"
-        aide="Les camions et tricycles de BENIME, les problèmes signalés depuis le terrain, leur entretien et leurs coûts, et les équipements remis à chaque personne. Le planning du jour ne propose que les véhicules disponibles."
+        titre={trad('Parc et équipements')}
+        aide={trad('Les camions et tricycles de BENIME, les problèmes signalés depuis le terrain, leur entretien et leurs coûts, et les équipements remis à chaque personne. Le planning du jour ne propose que les véhicules disponibles.')}
       />
       <Onglets
-        etiquette="Parc"
+        etiquette={trad('Parc')}
         actif={onglet}
         onChange={setOnglet}
         onglets={[
-          { id: 'vehicules', libelle: 'Véhicules' },
-          { id: 'incidents', libelle: 'Problèmes signalés', compte: ouverts?.total ?? 0 },
-          { id: 'entretien', libelle: 'Entretien', compte: entretiens?.echeances.length ?? 0 },
-          { id: 'couts', libelle: 'Carburant et coûts' },
-          { id: 'equipements', libelle: 'Équipements' },
+          { id: 'vehicules', libelle: trad('Véhicules') },
+          { id: 'incidents', libelle: trad('Problèmes signalés'), compte: ouverts?.total ?? 0 },
+          { id: 'entretien', libelle: trad('Entretien'), compte: entretiens?.echeances.length ?? 0 },
+          { id: 'couts', libelle: trad('Carburant et coûts') },
+          { id: 'equipements', libelle: trad('Équipements') },
         ]}
       />
       {onglet === 'vehicules' ? <OngletVehicules ctx={ctx} /> : null}

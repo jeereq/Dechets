@@ -31,11 +31,11 @@ export function appelerSimple<T>(chemin: string, options: { methode?: string; co
 
 export function texteErreurGestion(e: unknown): string {
   if (e instanceof ErreurApi) {
-    if (e.statut === HORS_RESEAU) return 'Pas de connexion. Vérifiez le réseau et réessayez.';
-    if (e.statut >= 500) return 'Un souci est survenu côté serveur. Réessayez dans un moment.';
-    return e.message;
+    if (e.statut === HORS_RESEAU) return trad('Pas de connexion. Vérifiez le réseau et réessayez.');
+    if (e.statut >= 500) return trad('Un souci est survenu côté serveur. Réessayez dans un moment.');
+    return traduireErreur(e.message);
   }
-  return 'Un souci est survenu. Réessayez.';
+  return trad('Un souci est survenu. Réessayez.');
 }
 
 export const sessionExpiree = (e: unknown) => e instanceof ErreurApi && e.statut === 401;
@@ -43,6 +43,7 @@ export const sessionExpiree = (e: unknown) => e instanceof ErreurApi && e.statut
 // --- formes renvoyées par l'API ---------------------------------------------
 
 import type { Droit } from '@benime/shared';
+import { trad, traduireErreur } from './i18n-gestion';
 
 export type Poste = 'ADMIN' | 'SUPERVISEUR' | 'CHAUFFEUR' | 'EBOUEUR' | 'RECOUVREMENT' | 'BUREAU';
 

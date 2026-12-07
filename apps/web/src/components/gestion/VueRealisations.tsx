@@ -6,6 +6,7 @@ import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { ChampImage } from './ChampImage';
 import { dateFr } from './libelles';
 import { BoutonAjout, Chargement, Chiffres, Confirmer, EnTete, Etat, ModaleFormulaire, Onglets, Vide, usePageLocale } from './Petits';
+import { trad } from '@/lib/i18n-gestion';
 
 export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
   const { donnees, erreur, recharger } = useCharge<RealisationGestion[]>('/realisations', ctx);
@@ -24,22 +25,22 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
   return (
     <>
       <EnTete
-        titre="Réalisations"
-        aide="Les chantiers et nettoyages montrés sur la page « Nos travaux ». Une réalisation apparaît sur le site quand elle est publiée et qu’elle a ses deux photos ; sans aucune, la section disparaît."
-        actions={<BoutonAjout onClick={() => setAjout(true)}>Ajouter une réalisation</BoutonAjout>}
+        titre={trad('Réalisations')}
+        aide={trad('Les chantiers et nettoyages montrés sur la page « Nos travaux ». Une réalisation apparaît sur le site quand elle est publiée et qu’elle a ses deux photos ; sans aucune, la section disparaît.')}
+        actions={<BoutonAjout onClick={() => setAjout(true)}>{trad('Ajouter une réalisation')}</BoutonAjout>}
       />
 
       {ajout ? (
         <ModaleFormulaire
-          titre="Ajouter une réalisation"
-          aide="Elle est créée en brouillon : publiez-la quand ses deux photos sont prêtes."
+          titre={trad('Ajouter une réalisation')}
+          aide={trad('Elle est créée en brouillon : publiez-la quand ses deux photos sont prêtes.')}
           large
           occupe={occupe}
           onFermer={() => setAjout(false)}
           onEnvoyer={() =>
             void agir(
               () => g('/realisations', { corps: { lieu, date: `${date}T12:00:00.000Z`, legende: legende || null, photoAvant, photoApres, publiee: false } }),
-              'Réalisation ajoutée en brouillon.',
+              trad('Réalisation ajoutée en brouillon.'),
               () => {
                 setAjout(false);
                 setLieu('');
@@ -53,21 +54,21 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
         >
           <div className="gs-modale__deux">
             <label>
-              Lieu
-              <input className="gs-champ" value={lieu} onChange={(e) => setLieu(e.target.value)} required minLength={2} autoFocus placeholder="Avenue de la Paix, Lingwala" />
+              {trad('Lieu')}
+              <input className="gs-champ" value={lieu} onChange={(e) => setLieu(e.target.value)} required minLength={2} autoFocus placeholder={trad('Avenue de la Paix, Lingwala')} />
             </label>
             <label>
-              Date
+              {trad('Date')}
               <input className="gs-champ" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
             </label>
           </div>
           <label>
-            Légende (facultatif)
+            {trad('Légende (facultatif)')}
             <textarea className="gs-champ" rows={3} value={legende} onChange={(e) => setLegende(e.target.value)} maxLength={400} />
           </label>
           <div className="gs-images">
-            <ChampImage libelle="Photo avant" valeur={photoAvant || null} dossier="realisations" onChange={setPhotoAvant} />
-            <ChampImage libelle="Photo après" valeur={photoApres || null} dossier="realisations" onChange={setPhotoApres} />
+            <ChampImage libelle={trad('Photo avant')} valeur={photoAvant || null} dossier="realisations" onChange={setPhotoAvant} />
+            <ChampImage libelle={trad('Photo après')} valeur={photoApres || null} dossier="realisations" onChange={setPhotoApres} />
           </div>
         </ModaleFormulaire>
       ) : null}
@@ -75,28 +76,28 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
       {donnees && donnees.length > 0 ? (
         <Chiffres
           elements={[
-            { libelle: 'Publiées', valeur: donnees.filter((r) => r.publiee).length, ton: 'ok' },
-            { libelle: 'Brouillons', valeur: donnees.filter((r) => !r.publiee).length },
-            { libelle: 'Photos manquantes', valeur: donnees.filter((r) => !r.photoAvant || !r.photoApres).length, ton: donnees.some((r) => !r.photoAvant || !r.photoApres) ? 'attention' : undefined },
+            { libelle: trad('Publiées'), valeur: donnees.filter((r) => r.publiee).length, ton: 'ok' },
+            { libelle: trad('Brouillons'), valeur: donnees.filter((r) => !r.publiee).length },
+            { libelle: trad('Photos manquantes'), valeur: donnees.filter((r) => !r.photoAvant || !r.photoApres).length, ton: donnees.some((r) => !r.photoAvant || !r.photoApres) ? 'attention' : undefined },
           ]}
         />
       ) : null}
 
       <Onglets
-        etiquette="État des réalisations"
+        etiquette={trad('État des réalisations')}
         actif={filtre}
         onChange={setFiltre}
         onglets={[
-          { id: 'toutes', libelle: 'Toutes' },
-          { id: 'publiees', libelle: 'Publiées' },
-          { id: 'brouillons', libelle: 'Brouillons' },
+          { id: 'toutes', libelle: trad('Toutes') },
+          { id: 'publiees', libelle: trad('Publiées') },
+          { id: 'brouillons', libelle: trad('Brouillons') },
         ]}
       />
 
       {!donnees ? (
         <Chargement erreur={erreur} onReessayer={recharger} />
       ) : liste.length === 0 ? (
-        <Vide icone="realisations" action={donnees.length === 0 ? <BoutonAjout onClick={() => setAjout(true)}>Ajouter une réalisation</BoutonAjout> : undefined}>{donnees.length === 0 ? 'Aucune réalisation enregistrée.' : 'Aucune réalisation dans cet onglet.'}</Vide>
+        <Vide icone="realisations" action={donnees.length === 0 ? <BoutonAjout onClick={() => setAjout(true)}>{trad('Ajouter une réalisation')}</BoutonAjout> : undefined}>{donnees.length === 0 ? trad('Aucune réalisation enregistrée.') : trad('Aucune réalisation dans cet onglet.')}</Vide>
       ) : (
         <ul className="gs-cartes-liste gs-cartes-liste--grille gs-cartes-liste--larges">
           {visibles.map((r) => (
@@ -106,22 +107,22 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
                   <strong>{r.lieu}</strong>
                   <div className="gs-discret">{dateFr(r.date)}</div>
                 </div>
-                <Etat statut={r.publiee ? 'VALIDE' : 'RECUE'} libelle={r.publiee ? 'Publiée' : 'Brouillon'} />
+                <Etat statut={r.publiee ? 'VALIDE' : 'RECUE'} libelle={r.publiee ? trad('Publiée') : trad('Brouillon')} />
               </div>
               {r.legende ? <p className="gs-demande__corps">{r.legende}</p> : null}
               {r.publiee && (!r.photoAvant || !r.photoApres) ? (
-                <p className="gs-discret">Publiée, mais invisible sur le site tant qu’il manque la photo avant ou après.</p>
+                <p className="gs-discret">{trad('Publiée, mais invisible sur le site tant qu’il manque la photo avant ou après.')}</p>
               ) : null}
               <div className="gs-images">
                 {(['photoAvant', 'photoApres'] as const).map((cle) => (
                   <ChampImage
                     key={cle}
-                    libelle={cle === 'photoAvant' ? 'Photo avant' : 'Photo après'}
+                    libelle={cle === 'photoAvant' ? trad('Photo avant') : trad('Photo après')}
                     valeur={r[cle]}
                     dossier="realisations"
                     desactive={occupe}
                     onChange={(adresse) =>
-                      agir(() => g(`/realisations/${r.id}`, { methode: 'PATCH', corps: { [cle]: adresse } }), adresse ? 'Photo enregistrée.' : 'Photo retirée.', recharger).then(() => undefined)
+                      agir(() => g(`/realisations/${r.id}`, { methode: 'PATCH', corps: { [cle]: adresse } }), adresse ? trad('Photo enregistrée.') : trad('Photo retirée.'), recharger).then(() => undefined)
                     }
                   />
                 ))}
@@ -130,11 +131,11 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
                 <button
                   className="gs-bouton"
                   disabled={occupe}
-                  onClick={() => void agir(() => g(`/realisations/${r.id}`, { methode: 'PATCH', corps: { publiee: !r.publiee } }), r.publiee ? 'Retirée de la publication.' : 'Publiée.', recharger)}
+                  onClick={() => void agir(() => g(`/realisations/${r.id}`, { methode: 'PATCH', corps: { publiee: !r.publiee } }), r.publiee ? trad('Retirée de la publication.') : trad('Publiée.'), recharger)}
                 >
-                  {r.publiee ? 'Dépublier' : 'Publier'}
+                  {r.publiee ? trad('Dépublier') : trad('Publier')}
                 </button>
-                <Confirmer libelle="Supprimer" question="Supprimer définitivement cette réalisation ?" occupe={occupe} onConfirme={() => void agir(() => g(`/realisations/${r.id}`, { methode: 'DELETE' }), 'Réalisation supprimée.', recharger)} />
+                <Confirmer libelle={trad('Supprimer')} question={trad('Supprimer définitivement cette réalisation ?')} occupe={occupe} onConfirme={() => void agir(() => g(`/realisations/${r.id}`, { methode: 'DELETE' }), trad('Réalisation supprimée.'), recharger)} />
               </div>
             </li>
           ))}

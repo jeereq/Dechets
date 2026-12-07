@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { g, type Planning, type PlanningEquipe } from '@/lib/gestion-api';
 import { useAction, type ContexteGestion } from './contexte';
 import { STATUT_VEHICULE, TYPE_VEHICULE } from './libelles';
+import { trad, tradf } from '@/lib/i18n-gestion';
 
 export interface Saisie {
   vehiculeId: string;
@@ -66,7 +67,7 @@ export function TableauPlanning({
     return (
       <option key={p.id} value={p.id} disabled={pris && !choisi}>
         {p.nom}
-        {p.equipeHabituelle === equipeId ? ' (habituel)' : ''}
+        {p.equipeHabituelle === equipeId ? trad(' (habituel)') : ''}
         {pris ? ` — ${nomEquipe(ailleurs)}` : ''}
       </option>
     );
@@ -78,18 +79,18 @@ export function TableauPlanning({
         <table className="gs-tableau gp-tableau__table">
           <thead>
             <tr>
-              <th>Équipe</th>
-              <th>Véhicule</th>
-              <th>Chauffeur</th>
-              <th>Superviseur</th>
-              <th>Éboueurs</th>
-              <th>État</th>
+              <th>{trad('Équipe')}</th>
+              <th>{trad('Véhicule')}</th>
+              <th>{trad('Chauffeur')}</th>
+              <th>{trad('Superviseur')}</th>
+              <th>{trad('Éboueurs')}</th>
+              <th>{trad('État')}</th>
             </tr>
           </thead>
           <tbody>
             {lignes.length === 0 ? (
               <tr>
-                <td colSpan={6} className="gs-discret">Aucune équipe ne correspond à ces filtres.</td>
+                <td colSpan={6} className="gs-discret">{trad('Aucune équipe ne correspond à ces filtres.')}</td>
               </tr>
             ) : null}
             {lignes.map((e) => {
@@ -100,16 +101,16 @@ export function TableauPlanning({
                 <tr key={e.id} className={`${e.travaille ? '' : 'gp-ligne--repos'}${change ? ' gp-ligne--modifiee' : ''}`}>
                   <th scope="row">
                     <strong>{e.nom}</strong>
-                    <span className="gs-discret">{e.travaille ? 'Jour de travail' : 'Repos habituel'}</span>
+                    <span className="gs-discret">{e.travaille ? trad('Jour de travail') : trad('Repos habituel')}</span>
                     {a || e.travaille ? (
                       <button type="button" className="gs-lien gp-lien-tournee" onClick={() => ctx.aller('tournees', `tournee:${planning.date}:${e.id}`)}>
-                        Voir la tournée
+                        {trad('Voir la tournée')}
                       </button>
                     ) : null}
                   </th>
                   <td>
-                    <select className="gs-champ" aria-label={`Véhicule de ${e.nom}`} disabled={ferme} value={s.vehiculeId} onChange={(x) => maj(e.id, { vehiculeId: x.target.value })}>
-                      <option value="">Aucun</option>
+                    <select className="gs-champ" aria-label={tradf('Véhicule de {0}', e.nom)} disabled={ferme} value={s.vehiculeId} onChange={(x) => maj(e.id, { vehiculeId: x.target.value })}>
+                      <option value="">{trad('Aucun')}</option>
                       {planning.vehicules.map((v) => {
                         const indispo = v.statut !== 'DISPONIBLE';
                         const ailleurs = vehiculePris.get(v.id);
@@ -123,14 +124,14 @@ export function TableauPlanning({
                     </select>
                   </td>
                   <td>
-                    <select className="gs-champ" aria-label={`Chauffeur de ${e.nom}`} disabled={ferme} value={s.chauffeurId} onChange={(x) => maj(e.id, { chauffeurId: x.target.value })}>
-                      <option value="">Aucun</option>
+                    <select className="gs-champ" aria-label={tradf('Chauffeur de {0}', e.nom)} disabled={ferme} value={s.chauffeurId} onChange={(x) => maj(e.id, { chauffeurId: x.target.value })}>
+                      <option value="">{trad('Aucun')}</option>
                       {personnes('CHAUFFEUR').map((p) => option(p, e.id, p.id === s.chauffeurId))}
                     </select>
                   </td>
                   <td>
-                    <select className="gs-champ" aria-label={`Superviseur de ${e.nom}`} disabled={ferme} value={s.superviseurId} onChange={(x) => maj(e.id, { superviseurId: x.target.value })}>
-                      <option value="">Aucun</option>
+                    <select className="gs-champ" aria-label={tradf('Superviseur de {0}', e.nom)} disabled={ferme} value={s.superviseurId} onChange={(x) => maj(e.id, { superviseurId: x.target.value })}>
+                      <option value="">{trad('Aucun')}</option>
                       {personnes('SUPERVISEUR').map((p) => option(p, e.id, p.id === s.superviseurId))}
                     </select>
                   </td>
@@ -149,15 +150,15 @@ export function TableauPlanning({
                   </td>
                   <td>
                     {change ? (
-                      <span className="gs-etat gs-etat--attente">Modifiée</span>
+                      <span className="gs-etat gs-etat--attente">{trad('Modifiée')}</span>
                     ) : !a ? (
-                      <span className="gs-etat gs-etat--neutre">Non planifiée</span>
+                      <span className="gs-etat gs-etat--neutre">{trad('Non planifiée')}</span>
                     ) : a.publieLe && a.aPrevenir === 0 ? (
-                      <span className="gs-etat gs-etat--ok">Publiée</span>
+                      <span className="gs-etat gs-etat--ok">{trad('Publiée')}</span>
                     ) : a.publieLe ? (
-                      <span className="gs-etat gs-etat--attente">{a.aPrevenir} à reprévenir</span>
+                      <span className="gs-etat gs-etat--attente">{a.aPrevenir} {trad('à reprévenir')}</span>
                     ) : (
-                      <span className="gs-etat gs-etat--neutre">Brouillon</span>
+                      <span className="gs-etat gs-etat--neutre">{trad('Brouillon')}</span>
                     )}
                     {a && a.alertes.length > 0 && !change ? <span className="gp-alerte-courte" title={a.alertes.join(' · ')}>{a.alertes[0]}{a.alertes.length > 1 ? ` (+${a.alertes.length - 1})` : ''}</span> : null}
                   </td>
@@ -170,15 +171,15 @@ export function TableauPlanning({
       {!ferme ? (
         <footer className="gp-tableau__pied">
           <span className="gs-discret">
-            {modifiees.length === 0 ? 'Aucune modification.' : `${modifiees.length} équipe${modifiees.length > 1 ? 's' : ''} modifiée${modifiees.length > 1 ? 's' : ''}.`}
+            {modifiees.length === 0 ? trad('Aucune modification.') : tradf('{0} équipe{1} modifiée{2}.', modifiees.length, modifiees.length > 1 ? 's' : '', modifiees.length > 1 ? 's' : '')}
             {(() => {
               const cachees = modifiees.filter((e) => !lignes.some((l) => l.id === e.id)).length;
-              return cachees ? ` Dont ${cachees} masquée${cachees > 1 ? 's' : ''} par les filtres.` : '';
+              return cachees ? tradf(' Dont {0} masquée{1} par les filtres.', cachees, cachees > 1 ? 's' : '') : '';
             })()}
           </span>
           {modifiees.length > 0 ? (
             <button type="button" className="gs-bouton" disabled={occupe} onClick={() => setSaisies(initial)}>
-              Annuler
+              {trad('Annuler')}
             </button>
           ) : null}
           <button
@@ -197,12 +198,12 @@ export function TableauPlanning({
                       }),
                     },
                   }),
-                `${modifiees.length} équipe${modifiees.length > 1 ? 's' : ''} enregistrée${modifiees.length > 1 ? 's' : ''}. Pensez à publier pour prévenir les personnes.`,
+                tradf('{0} équipe{1} enregistrée{2}. Pensez à publier pour prévenir les personnes.', modifiees.length, modifiees.length > 1 ? 's' : '', modifiees.length > 1 ? 's' : ''),
                 onEnregistre,
               )
             }
           >
-            Tout enregistrer
+            {trad('Tout enregistrer')}
           </button>
         </footer>
       ) : null}
@@ -236,14 +237,14 @@ function ChoixEboueurs({
     return () => document.removeEventListener('click', fermer);
   }, []);
   const noms = eboueurs.filter((p) => choisis.includes(p.id)).map((p) => p.nom);
-  if (ferme) return <span>{noms.join(', ') || <span className="gs-discret">Aucun</span>}</span>;
+  if (ferme) return <span>{noms.join(', ') || <span className="gs-discret">{trad('Aucun')}</span>}</span>;
   return (
     <details ref={ref} className="gp-ebou">
-      <summary className="gs-champ" aria-label={`Éboueurs de ${equipe.nom}`}>
-        {noms.length ? noms.join(', ') : <span className="gs-discret">Aucun</span>}
+      <summary className="gs-champ" aria-label={tradf('Éboueurs de {0}', equipe.nom)}>
+        {noms.length ? noms.join(', ') : <span className="gs-discret">{trad('Aucun')}</span>}
       </summary>
       <div className="gp-ebou__liste">
-        {eboueurs.length === 0 ? <span className="gs-discret">Aucun éboueur dans l’équipe terrain.</span> : null}
+        {eboueurs.length === 0 ? <span className="gs-discret">{trad('Aucun éboueur dans l’équipe terrain.')}</span> : null}
         {eboueurs.map((p) => {
           const coche = choisis.includes(p.id);
           const ailleurs = priseAilleurs(p.id);
@@ -257,7 +258,7 @@ function ChoixEboueurs({
               />
               <span>
                 {p.nom}
-                {p.equipeHabituelle === equipe.id ? ' (habituel)' : ''}
+                {p.equipeHabituelle === equipe.id ? trad(' (habituel)') : ''}
                 {ailleurs && !coche ? <span className="gs-discret"> — {ailleurs}</span> : null}
               </span>
             </label>

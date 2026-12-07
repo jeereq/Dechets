@@ -8667,3 +8667,32 @@ html.gs-sans-defilement {
     width: 100%;
   }
 }
+
+/* Langue du back-office */
+.gs-langues {
+  display: flex;
+  gap: 4px;
+  padding: 0 6px 8px;
+}
+.gs-langue {
+  flex: 1;
+  min-height: 30px;
+  border: 1.5px solid var(--ligne);
+  border-radius: 8px;
+  background: var(--blanc);
+  color: var(--gris);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+.gs-langue--active {
+  background: var(--vert);
+  border-color: var(--vert);
+  color: var(--blanc);
+}
+.gs--reduit .gs-langues {
+  flex-direction: column;
+  padding: 0 0 8px;
+}

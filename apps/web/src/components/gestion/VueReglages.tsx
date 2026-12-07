@@ -7,6 +7,7 @@ import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { Chargement, EnTete, Onglets } from './Petits';
 import { CarteDevises } from './VueDevises';
 import { CarteTarifs } from './VueTarifs';
+import { trad, tradf } from '@/lib/i18n-gestion';
 
 type Valeurs = Record<string, string>;
 type Genre = 'entier' | 'decimal';
@@ -35,37 +36,37 @@ interface Theme {
 const THEMES: Theme[] = [
   {
     id: 'abonnement',
-    titre: 'Abonnement',
-    intro: 'Ce que comprend la formule mensuelle. Les prix se règlent dans l’onglet « Tarifs ».',
+    titre: trad('Abonnement'),
+    intro: trad('Ce que comprend la formule mensuelle. Les prix se règlent dans l’onglet « Tarifs ».'),
     groupes: [
       {
-        titre: 'Formule mensuelle',
+        titre: trad('Formule mensuelle'),
         champs: [
-          { cle: 'passages_par_semaine', libelle: 'Passages par semaine', aide: 'Nombre de passages compris dans la formule mensuelle.', genre: 'entier' },
+          { cle: 'passages_par_semaine', libelle: trad('Passages par semaine'), aide: trad('Nombre de passages compris dans la formule mensuelle.'), genre: 'entier' },
         ],
       },
     ],
   },
   {
     id: 'messages',
-    titre: 'Messages aux abonnés',
-    intro: 'Par quels canaux BENIME prévient ses abonnés. Chaque abonné garde aussi son propre choix.',
+    titre: trad('Messages aux abonnés'),
+    intro: trad('Par quels canaux BENIME prévient ses abonnés. Chaque abonné garde aussi son propre choix.'),
     interrupteurs: [
-      { cle: 'canal_sms', libelle: 'Envoyer des SMS', aide: 'Décoché : plus aucun SMS aux abonnés (le code de connexion part toujours).' },
-      { cle: 'canal_whatsapp', libelle: 'Envoyer des messages WhatsApp' },
-      { cle: 'alerte_veille_passage', libelle: 'Prévenir la veille d’un passage', aide: 'Pris en compte dès que les rappels automatiques seront en place.' },
+      { cle: 'canal_sms', libelle: trad('Envoyer des SMS'), aide: trad('Décoché : plus aucun SMS aux abonnés (le code de connexion part toujours).') },
+      { cle: 'canal_whatsapp', libelle: trad('Envoyer des messages WhatsApp') },
+      { cle: 'alerte_veille_passage', libelle: trad('Prévenir la veille d’un passage'), aide: trad('Pris en compte dès que les rappels automatiques seront en place.') },
     ],
   },
   {
     id: 'site',
-    titre: 'Chiffres du site public',
-    intro: 'Affichés sur la page « Où vont vos déchets », avec « — » tant qu’un chiffre est vide. Le nombre de ménages servis se calcule tout seul à partir des abonnés des communes ouvertes.',
+    titre: trad('Chiffres du site public'),
+    intro: trad('Affichés sur la page « Où vont vos déchets », avec « — » tant qu’un chiffre est vide. Le nombre de ménages servis se calcule tout seul à partir des abonnés des communes ouvertes.'),
     groupes: [
       {
-        titre: 'Valorisation',
+        titre: trad('Valorisation'),
         champs: [
-          { cle: 'stat_plastique_tonnes', libelle: 'Déchets plastiques collectés et transportés (tonnes)', aide: 'Laissez vide tant que le chiffre n’est pas connu.', genre: 'decimal' },
-          { cle: 'stat_part_valorisee', libelle: 'Part valorisée (%)', genre: 'decimal' },
+          { cle: 'stat_plastique_tonnes', libelle: trad('Déchets plastiques collectés et transportés (tonnes)'), aide: trad('Laissez vide tant que le chiffre n’est pas connu.'), genre: 'decimal' },
+          { cle: 'stat_part_valorisee', libelle: trad('Part valorisée (%)'), genre: 'decimal' },
         ],
       },
     ],
@@ -116,7 +117,7 @@ function CarteTheme({
       onSubmit={(e) => {
         e.preventDefault();
         const corps = Object.fromEntries(changes.map((c) => [c, v[c] ?? '']));
-        void agir(() => g('/reglages', { methode: 'PUT', corps }), `« ${theme.titre} » enregistré. Le site l’affichera dans quelques minutes.`, onEnregistre);
+        void agir(() => g('/reglages', { methode: 'PUT', corps }), tradf('« {0} » enregistré. Le site l’affichera dans quelques minutes.', theme.titre), onEnregistre);
       }}
     >
       <header className="gs-theme__tete">
@@ -154,9 +155,9 @@ function CarteTheme({
       ) : null}
 
       <footer className="gs-theme__pied">
-        <button className="gs-bouton gs-bouton--plein" disabled={occupe || changes.length === 0}>Enregistrer</button>
+        <button className="gs-bouton gs-bouton--plein" disabled={occupe || changes.length === 0}>{trad('Enregistrer')}</button>
         <span className="gs-discret" aria-live="polite">
-          {changes.length === 0 ? 'Aucune modification' : `${changes.length} modification${changes.length > 1 ? 's' : ''} à enregistrer`}
+          {changes.length === 0 ? trad('Aucune modification') : tradf('{0} modification{1} à enregistrer', changes.length, changes.length > 1 ? 's' : '')}
         </span>
       </footer>
     </form>
@@ -174,13 +175,13 @@ export function VueReglages({ ctx }: { ctx: ContexteGestion }) {
   if (reglages && !donnees) return <Chargement erreur={erreur} onReessayer={recharger} />;
 
   const onglets = [
-    ...(reglages ? [{ id: 'tarifs', libelle: 'Tarifs' }, ...THEMES.map((t) => ({ id: t.id, libelle: t.titre })), { id: 'devises', libelle: 'Devises' }] : []),
-    ...(roles ? [{ id: 'roles', libelle: 'Rôles' }] : []),
+    ...(reglages ? [{ id: 'tarifs', libelle: trad('Tarifs') }, ...THEMES.map((t) => ({ id: t.id, libelle: t.titre })), { id: 'devises', libelle: trad('Devises') }] : []),
+    ...(roles ? [{ id: 'roles', libelle: trad('Rôles') }] : []),
   ];
   return (
     <>
-      <EnTete titre="Réglages" aide="Réservés à la direction. Le site public lit ces valeurs : pas besoin de le republier." />
-      <Onglets etiquette="Thèmes des réglages" actif={theme} onChange={setTheme} onglets={onglets} />
+      <EnTete titre={trad('Réglages')} aide={trad('Réservés à la direction. Le site public lit ces valeurs : pas besoin de le republier.')} />
+      <Onglets etiquette={trad('Thèmes des réglages')} actif={theme} onChange={setTheme} onglets={onglets} />
       {/* Tous les thèmes restent montés : changer d'onglet ne perd pas une saisie non enregistrée. */}
       {reglages && donnees
         ? THEMES.map((t) => (

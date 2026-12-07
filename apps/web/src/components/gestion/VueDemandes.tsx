@@ -7,13 +7,14 @@ import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { dateFr, STATUT_DEMANDE, TYPE_DEMANDE } from './libelles';
 import { FiltreZone } from './FiltreZone';
 import { Avatar, Chargement, Confirmer, EnTete, Etat, ModaleFormulaire, Onglets, Pagination, TAILLE_PAGE, Vide } from './Petits';
+import { trad, tradf } from '@/lib/i18n-gestion';
 
 const ONGLETS = [
-  { id: 'A_TRAITER', libelle: 'À traiter' },
-  { id: 'RECUE', libelle: 'Reçues' },
-  { id: 'PLANIFIEE', libelle: 'Planifiées' },
-  { id: 'TERMINEE', libelle: 'Terminées' },
-  { id: 'ANNULEE', libelle: 'Annulées' },
+  { id: 'A_TRAITER', libelle: trad('À traiter') },
+  { id: 'RECUE', libelle: trad('Reçues') },
+  { id: 'PLANIFIEE', libelle: trad('Planifiées') },
+  { id: 'TERMINEE', libelle: trad('Terminées') },
+  { id: 'ANNULEE', libelle: trad('Annulées') },
 ];
 
 const demain = () => {
@@ -44,10 +45,10 @@ export function VueDemandes({ ctx }: { ctx: ContexteGestion }) {
 
   return (
     <>
-      <EnTete titre="Demandes de passage" aide="Les passages demandés par les abonnés en plus de leur tournée." />
+      <EnTete titre={trad('Demandes de passage')} aide={trad('Les passages demandés par les abonnés en plus de leur tournée.')} />
 
       <Onglets
-        etiquette="État des demandes"
+        etiquette={trad('État des demandes')}
         actif={statut || 'A_TRAITER'}
         onChange={(id) => setStatut(id === 'A_TRAITER' ? '' : id)}
         onglets={ONGLETS}
@@ -55,13 +56,13 @@ export function VueDemandes({ ctx }: { ctx: ContexteGestion }) {
 
       <div className="gs-barre-outils">
         <FiltreZone ctx={ctx} source={`/demandes/zones${statut ? `?statut=${statut}` : ''}`} valeur={zone} onChange={setZone} quoi="demandes" />
-        {pageDemandes ? <span className="gs-discret">{pageDemandes.total} demande{pageDemandes.total > 1 ? 's' : ''}{zone ? ' dans cette zone' : ''}</span> : null}
+        {pageDemandes ? <span className="gs-discret">{pageDemandes.total} {trad('demande')}{pageDemandes.total > 1 ? 's' : ''}{zone ? trad(' dans cette zone') : ''}</span> : null}
       </div>
 
       {!donnees ? (
         <Chargement erreur={erreur} onReessayer={recharger} />
       ) : donnees.length === 0 ? (
-        <Vide icone="demandes">{zone ? 'Aucune demande dans cette zone.' : 'Aucune demande ici.'}</Vide>
+        <Vide icone="demandes">{zone ? trad('Aucune demande dans cette zone.') : trad('Aucune demande ici.')}</Vide>
       ) : (
         <ul className="gs-cartes-liste gs-cartes-liste--grille gs-cartes-liste--larges">
           {donnees.map((d) => (
@@ -85,30 +86,30 @@ export function VueDemandes({ ctx }: { ctx: ContexteGestion }) {
 
               <p className="gs-demande__corps">
                 {d.reference} · {TYPE_DEMANDE[d.type]}
-                {d.dateSouhaitee ? ` · souhaité le ${dateFr(d.dateSouhaitee)}` : ''} · {formaterPrix(d.cout)}
-                {d.datePlanifiee ? ` · planifié le ${dateFr(d.datePlanifiee)}` : ''}
+                {d.dateSouhaitee ? tradf(' · souhaité le {0}', dateFr(d.dateSouhaitee)) : ''} · {formaterPrix(d.cout)}
+                {d.datePlanifiee ? tradf(' · planifié le {0}', dateFr(d.datePlanifiee)) : ''}
                 {d.equipe ? ` · ${d.equipe.nom}` : ''}
               </p>
 
               {ctx.peut('demandes.traiter') && (d.statut === 'RECUE' || d.statut === 'PLANIFIEE') ? (
                 <div className="gs-actions-ligne">
                   <button className="gs-bouton gs-bouton--plein" onClick={() => ouvrirPlanification(d)}>
-                    {d.statut === 'RECUE' ? 'Planifier' : 'Changer le jour'}
+                    {d.statut === 'RECUE' ? trad('Planifier') : trad('Changer le jour')}
                   </button>
                   {d.statut === 'PLANIFIEE' ? (
                     <button
                       className="gs-bouton"
                       disabled={occupe}
-                      onClick={() => void agir(() => g(`/demandes/${d.id}/terminer`, { corps: {} }), 'Demande terminée.', recharger)}
+                      onClick={() => void agir(() => g(`/demandes/${d.id}/terminer`, { corps: {} }), trad('Demande terminée.'), recharger)}
                     >
-                      Marquer terminée
+                      {trad('Marquer terminée')}
                     </button>
                   ) : null}
                   <Confirmer
-                    libelle="Annuler"
-                    question={`Annuler cette demande ? ${formaterPrix(d.cout)} seront rendus au crédit de l’abonné.`}
+                    libelle={trad('Annuler')}
+                    question={tradf('Annuler cette demande ? {0} seront rendus au crédit de l’abonné.', formaterPrix(d.cout))}
                     occupe={occupe}
-                    onConfirme={() => void agir(() => g(`/demandes/${d.id}/annuler`, { corps: {} }), 'Demande annulée, crédit rendu.', recharger)}
+                    onConfirme={() => void agir(() => g(`/demandes/${d.id}/annuler`, { corps: {} }), trad('Demande annulée, crédit rendu.'), recharger)}
                   />
                 </div>
               ) : null}
@@ -121,16 +122,16 @@ export function VueDemandes({ ctx }: { ctx: ContexteGestion }) {
         const d = donnees.find((x) => x.id === planif)!;
         return (
           <ModaleFormulaire
-            titre={d.statut === 'RECUE' ? 'Planifier le passage' : 'Changer le jour du passage'}
-            aide={`${d.menage.nom} (${d.menage.code}) · ${d.menage.avenue}, ${d.menage.commune.nom}. L’abonné est prévenu par SMS.`}
-            libelle="Planifier"
+            titre={d.statut === 'RECUE' ? trad('Planifier le passage') : trad('Changer le jour du passage')}
+            aide={tradf('{0} ({1}) · {2}, {3}. L’abonné est prévenu par SMS.', d.menage.nom, d.menage.code, d.menage.avenue, d.menage.commune.nom)}
+            libelle={trad('Planifier')}
             occupe={occupe}
             desactive={!equipeId}
             onFermer={() => setPlanif(null)}
             onEnvoyer={() =>
               void agir(
                 () => g(`/demandes/${d.id}/planifier`, { corps: { datePlanifiee: `${date}T08:00:00.000Z`, equipeId: equipeId || null } }),
-                'Demande planifiée. L’abonné est prévenu.',
+                trad('Demande planifiée. L’abonné est prévenu.'),
                 () => {
                   setPlanif(null);
                   recharger();
@@ -140,13 +141,13 @@ export function VueDemandes({ ctx }: { ctx: ContexteGestion }) {
           >
             <div className="gs-modale__deux">
               <label>
-                Jour du passage
+                {trad('Jour du passage')}
                 <input className="gs-champ" type="date" value={date} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setDate(e.target.value)} required autoFocus />
               </label>
               <label>
-                Équipe
+                {trad('Équipe')}
                 <select className="gs-champ" value={equipeId} onChange={(e) => setEquipeId(e.target.value)} required>
-                  <option value="">Choisir…</option>
+                  <option value="">{trad('Choisir…')}</option>
                   {(equipes ?? []).map((e) => (
                     <option key={e.id} value={e.id}>{e.nom}</option>
                   ))}

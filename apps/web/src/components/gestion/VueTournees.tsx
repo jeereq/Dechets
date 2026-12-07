@@ -14,6 +14,7 @@ import { DetailTournee } from './DetailTournee';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { JOURS, RESULTAT_PASSAGE, STATUT_PASSAGE } from './libelles';
 import { BoutonAjout, Chargement, Chiffres, EnTete, Etat, ModaleFormulaire, Onglets, Personne, Vide, usePageLocale } from './Petits';
+import { trad, tradf } from '@/lib/i18n-gestion';
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 
@@ -35,14 +36,14 @@ export function VueTournees({ ctx }: { ctx: ContexteGestion }) {
   }, [ctx.filtre]);
   return (
     <>
-      <EnTete titre="Tournées" aide="Préparez la journée, suivez les passages et validez ce que les équipes ont fait." />
+      <EnTete titre={trad('Tournées')} aide={trad('Préparez la journée, suivez les passages et validez ce que les équipes ont fait.')} />
       <Onglets
-        etiquette="Sections des tournées"
+        etiquette={trad('Sections des tournées')}
         actif={onglet}
         onChange={setOnglet}
         onglets={[
-          { id: 'passages', libelle: 'Tournées du jour' },
-          { id: 'equipes', libelle: 'Équipes' },
+          { id: 'passages', libelle: trad('Tournées du jour') },
+          { id: 'equipes', libelle: trad('Équipes') },
         ]}
       />
       {onglet === 'passages' ? (
@@ -61,7 +62,7 @@ export function VueTournees({ ctx }: { ctx: ContexteGestion }) {
 }
 
 const RESULTATS = Object.entries(RESULTAT_PASSAGE);
-const SORTIE: Record<TourneeDuJour['sortie'], string> = { PAS_PARTIE: 'Pas partie', EN_ROUTE: 'En route', RENTREE: 'Rentrée' };
+const SORTIE: Record<TourneeDuJour['sortie'], string> = { PAS_PARTIE: trad('Pas partie'), EN_ROUTE: trad('En route'), RENTREE: trad('Rentrée') };
 
 function Passages({ ctx, dateInitiale, equipeInitiale, detailInitial }: { ctx: ContexteGestion; dateInitiale?: string; equipeInitiale?: string; detailInitial?: string }) {
   const [date, setDate] = useState(dateInitiale ?? aujourdhui());
@@ -112,18 +113,18 @@ function Passages({ ctx, dateInitiale, equipeInitiale, detailInitial }: { ctx: C
     <>
       <div className="gs-filtres gs-filtres--panneau">
         <label className="gs-etiquette">
-          Jour
+          {trad('Jour')}
           <input className="gs-champ" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
         </label>
         <button
           className="gs-bouton gs-bouton--plein gs-filtres__fin"
           disabled={occupe}
-          onClick={() => void agir(() => g<{ crees: number }>('/passages/generer', { corps: { date } }), 'Tournée préparée.', recharger)}
+          onClick={() => void agir(() => g<{ crees: number }>('/passages/generer', { corps: { date } }), trad('Tournée préparée.'), recharger)}
         >
-          Préparer la tournée de ce jour
+          {trad('Préparer la tournée de ce jour')}
         </button>
         <button type="button" className="gs-lien-fleche" onClick={() => ctx.aller('planning', date)}>
-          Planning de ce jour
+          {trad('Planning de ce jour')}
           <IconeGestion nom="droite" taille={16} />
         </button>
       </div>
@@ -138,7 +139,7 @@ function Passages({ ctx, dateInitiale, equipeInitiale, detailInitial }: { ctx: C
                 <div className="gt-tournee__tete">
                   <div>
                     <strong>{t.equipe.nom}</strong>
-                    <span className="gs-discret">{[t.equipe.commune?.nom, t.vehicule, t.chauffeur].filter(Boolean).join(' · ') || 'Pas de planning ce jour'}</span>
+                    <span className="gs-discret">{[t.equipe.commune?.nom, t.vehicule, t.chauffeur].filter(Boolean).join(' · ') || trad('Pas de planning ce jour')}</span>
                   </div>
                   <span className={`gs-etat ${t.sortie === 'EN_ROUTE' ? 'gs-etat--attente' : t.sortie === 'RENTREE' ? 'gs-etat--ok' : 'gs-etat--neutre'}`}>{SORTIE[t.sortie]}</span>
                 </div>
@@ -146,12 +147,12 @@ function Passages({ ctx, dateInitiale, equipeInitiale, detailInitial }: { ctx: C
                 <p className="gs-discret">
                   {t.passages.total
                     ? `${faits}/${t.passages.total} passages · ${t.passages.faits} à valider · ${t.sacs} sac${t.sacs > 1 ? 's' : ''}`
-                    : 'Aucun passage préparé'}
+                    : trad('Aucun passage préparé')}
                 </p>
                 <div className="gs-actions-ligne">
-                  <button type="button" className="gs-bouton gs-bouton--plein" onClick={() => setDetail(t.equipe.id)}>Voir le détail</button>
+                  <button type="button" className="gs-bouton gs-bouton--plein" onClick={() => setDetail(t.equipe.id)}>{trad('Voir le détail')}</button>
                   {t.passages.total ? (
-                    <button type="button" className="gs-bouton" onClick={() => setEquipeId(t.equipe.id)}>Ses passages</button>
+                    <button type="button" className="gs-bouton" onClick={() => setEquipeId(t.equipe.id)}>{trad('Ses passages')}</button>
                   ) : null}
                 </div>
               </li>
@@ -160,38 +161,38 @@ function Passages({ ctx, dateInitiale, equipeInitiale, detailInitial }: { ctx: C
         </ul>
       ) : null}
 
-      <div className="gs-filtres gt-filtres-passages" aria-label="Filtrer les passages">
+      <div className="gs-filtres gt-filtres-passages" aria-label={trad('Filtrer les passages')}>
         <label className="gs-etiquette">
-          Équipe
+          {trad('Équipe')}
           <select className="gs-champ" value={equipeId} onChange={(e) => setEquipeId(e.target.value)}>
-            <option value="">Toutes</option>
+            <option value="">{trad('Toutes')}</option>
             {(equipes ?? []).map((e) => <option key={e.id} value={e.id}>{e.nom}</option>)}
           </select>
         </label>
         <label className="gs-etiquette">
-          État
+          {trad('État')}
           <select className="gs-champ" value={etat} onChange={(e) => setEtat(e.target.value)}>
-            <option value="">Tous</option>
+            <option value="">{trad('Tous')}</option>
             {Object.entries(STATUT_PASSAGE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </label>
         <label className="gs-etiquette">
-          Résultat
+          {trad('Résultat')}
           <select className="gs-champ" value={resultat} onChange={(e) => setResultat(e.target.value)}>
-            <option value="">Tous</option>
+            <option value="">{trad('Tous')}</option>
             {RESULTATS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </label>
         <label className="gs-etiquette">
-          Commune
+          {trad('Commune')}
           <select className="gs-champ" value={commune} onChange={(e) => setCommune(e.target.value)}>
-            <option value="">Toutes</option>
+            <option value="">{trad('Toutes')}</option>
             {communes.map(([slug, nom]) => <option key={slug} value={slug}>{nom}</option>)}
           </select>
         </label>
         <label className="gs-etiquette gt-filtres-passages__recherche">
-          Recherche
-          <input className="gs-champ" type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Abonné, n°, avenue, téléphone" />
+          {trad('Recherche')}
+          <input className="gs-champ" type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder={trad('Abonné, n°, avenue, téléphone')} />
         </label>
         {actifs ? (
           <button
@@ -205,7 +206,7 @@ function Passages({ ctx, dateInitiale, equipeInitiale, detailInitial }: { ctx: C
               setRecherche('');
             }}
           >
-            Effacer les filtres ({actifs})
+            {trad('Effacer les filtres (')}{actifs})
           </button>
         ) : null}
       </div>
@@ -213,11 +214,11 @@ function Passages({ ctx, dateInitiale, equipeInitiale, detailInitial }: { ctx: C
       {donnees ? (
         <Chiffres
           elements={[
-            { libelle: actifs ? 'Passages filtrés' : 'Passages', valeur: filtres.length },
-            { libelle: 'À faire', valeur: comptes.A_FAIRE ?? 0 },
-            { libelle: 'À valider', valeur: comptes.FAIT ?? 0, ton: comptes.FAIT ? 'attention' : undefined },
-            { libelle: 'Validés', valeur: comptes.VALIDE ?? 0, ton: comptes.VALIDE ? 'ok' : undefined },
-            ...(comptes.REFUSE ? [{ libelle: 'Refusés', valeur: comptes.REFUSE }] : []),
+            { libelle: actifs ? trad('Passages filtrés') : trad('Passages'), valeur: filtres.length },
+            { libelle: trad('À faire'), valeur: comptes.A_FAIRE ?? 0 },
+            { libelle: trad('À valider'), valeur: comptes.FAIT ?? 0, ton: comptes.FAIT ? 'attention' : undefined },
+            { libelle: trad('Validés'), valeur: comptes.VALIDE ?? 0, ton: comptes.VALIDE ? 'ok' : undefined },
+            ...(comptes.REFUSE ? [{ libelle: trad('Refusés'), valeur: comptes.REFUSE }] : []),
           ]}
         />
       ) : null}
@@ -225,19 +226,19 @@ function Passages({ ctx, dateInitiale, equipeInitiale, detailInitial }: { ctx: C
       {!donnees ? (
         <Chargement erreur={erreur} onReessayer={recharger} forme="tableau" />
       ) : donnees.length === 0 ? (
-        <Vide icone="tournees">Aucun passage ce jour-là. Appuyez sur « Préparer la tournée » pour créer la liste des équipes qui travaillent ce jour.</Vide>
+        <Vide icone="tournees">{trad('Aucun passage ce jour-là. Appuyez sur « Préparer la tournée » pour créer la liste des équipes qui travaillent ce jour.')}</Vide>
       ) : filtres.length === 0 ? (
-        <Vide icone="tournees">Aucun passage ne correspond à ces filtres.</Vide>
+        <Vide icone="tournees">{trad('Aucun passage ne correspond à ces filtres.')}</Vide>
       ) : (
         <div className="gs-tableau-boite">
           <table className="gs-tableau">
             <thead>
               <tr>
-                <th>Abonné</th>
-                <th>Adresse</th>
-                <th>Équipe</th>
-                <th>État</th>
-                <th>Résultat</th>
+                <th>{trad('Abonné')}</th>
+                <th>{trad('Adresse')}</th>
+                <th>{trad('Équipe')}</th>
+                <th>{trad('État')}</th>
+                <th>{trad('Résultat')}</th>
                 <th />
               </tr>
             </thead>
@@ -257,7 +258,7 @@ function Passages({ ctx, dateInitiale, equipeInitiale, detailInitial }: { ctx: C
                   <td><Etat statut={p.statut} libelle={STATUT_PASSAGE[p.statut]} /></td>
                   <td>
                     {p.resultat ? RESULTAT_PASSAGE[p.resultat] : '—'}
-                    {p.nbSacs != null ? <span className="gs-discret">{p.nbSacs} sac{p.nbSacs > 1 ? 's' : ''}</span> : null}
+                    {p.nbSacs != null ? <span className="gs-discret">{p.nbSacs} {trad('sac')}{p.nbSacs > 1 ? 's' : ''}</span> : null}
                   </td>
                   <td className="gs-droite">
                     <ActionsPassage ctx={ctx} id={p.id} statut={p.statut} onFini={recharger} />
@@ -318,37 +319,37 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
     <>
       <div className="gs-barre-outils">
         <span className="gs-discret">
-          {donnees ? (actifs ? `${filtrees.length} équipe${filtrees.length > 1 ? 's' : ''} sur ${donnees.length}` : `${donnees.length} équipe${donnees.length > 1 ? 's' : ''}`) : ''}
+          {donnees ? (actifs ? tradf('{0} équipe{1} sur {2}', filtrees.length, filtrees.length > 1 ? 's' : '', donnees.length) : tradf('{0} équipe{1}', donnees.length, donnees.length > 1 ? 's' : '')) : ''}
         </span>
-        <BoutonAjout onClick={() => ouvrir('nouvelle')}>Nouvelle équipe</BoutonAjout>
+        <BoutonAjout onClick={() => ouvrir('nouvelle')}>{trad('Nouvelle équipe')}</BoutonAjout>
       </div>
       {donnees && donnees.length > 0 ? (
-        <div className="gs-filtres gt-filtres-passages" aria-label="Filtrer les équipes">
+        <div className="gs-filtres gt-filtres-passages" aria-label={trad('Filtrer les équipes')}>
           <label className="gs-etiquette gt-filtres-passages__recherche">
-            Recherche
-            <input className="gs-champ" type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Nom de l’équipe ou d’un membre" />
+            {trad('Recherche')}
+            <input className="gs-champ" type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder={trad('Nom de l’équipe ou d’un membre')} />
           </label>
           <label className="gs-etiquette">
-            Commune
+            {trad('Commune')}
             <select className="gs-champ" value={filtreCommune} onChange={(e) => setFiltreCommune(e.target.value)}>
-              <option value="">Toutes</option>
+              <option value="">{trad('Toutes')}</option>
               {communesEquipes.map(([slug, nom]) => <option key={slug} value={slug}>{nom}</option>)}
-              <option value="-">Sans commune</option>
+              <option value="-">{trad('Sans commune')}</option>
             </select>
           </label>
           <label className="gs-etiquette">
-            Jour de passage
+            {trad('Jour de passage')}
             <select className="gs-champ" value={filtreJour} onChange={(e) => setFiltreJour(e.target.value)}>
-              <option value="">Tous</option>
+              <option value="">{trad('Tous')}</option>
               {JOURS.map((j, i) => <option key={j} value={i + 1}>{j}</option>)}
             </select>
           </label>
           <label className="gs-etiquette">
-            Véhicule
+            {trad('Véhicule')}
             <select className="gs-champ" value={filtreVehicule} onChange={(e) => setFiltreVehicule(e.target.value)}>
-              <option value="">Tous</option>
-              <option value="TRICYCLE">Tricycle</option>
-              <option value="CAMION">Camion</option>
+              <option value="">{trad('Tous')}</option>
+              <option value="TRICYCLE">{trad('Tricycle')}</option>
+              <option value="CAMION">{trad('Camion')}</option>
             </select>
           </label>
           {actifs ? (
@@ -362,7 +363,7 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
                 setFiltreVehicule('');
               }}
             >
-              Effacer les filtres ({actifs})
+              {trad('Effacer les filtres (')}{actifs})
             </button>
           ) : null}
         </div>
@@ -370,8 +371,8 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
 
       {edition ? (
         <ModaleFormulaire
-          titre={edition === 'nouvelle' ? 'Nouvelle équipe' : `Modifier ${edition.nom}`}
-          aide="Une équipe passe chez ses abonnés les jours choisis. Ses membres se règlent dans « Équipe terrain »."
+          titre={edition === 'nouvelle' ? trad('Nouvelle équipe') : tradf('Modifier {0}', edition.nom)}
+          aide={trad('Une équipe passe chez ses abonnés les jours choisis. Ses membres se règlent dans « Équipe terrain ».')}
           occupe={occupe}
           desactive={jours.length === 0}
           onFermer={() => setEdition(null)}
@@ -379,7 +380,7 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
             const corps = { nom, vehicule, jours, communeSlug: communeSlug || null };
             void agir(
               () => (edition === 'nouvelle' ? g('/equipes', { corps }) : g(`/equipes/${edition.id}`, { methode: 'PATCH', corps })),
-              edition === 'nouvelle' ? `${nom} créée.` : 'Équipe enregistrée.',
+              edition === 'nouvelle' ? tradf('{0} créée.', nom) : trad('Équipe enregistrée.'),
               () => {
                 setEdition(null);
                 recharger();
@@ -388,21 +389,21 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
           }}
         >
           <label>
-            Nom
-            <input className="gs-champ" value={nom} onChange={(e) => setNom(e.target.value)} required minLength={2} autoFocus placeholder="Équipe 1" />
+            {trad('Nom')}
+            <input className="gs-champ" value={nom} onChange={(e) => setNom(e.target.value)} required minLength={2} autoFocus placeholder={trad('Équipe 1')} />
           </label>
           <div className="gs-modale__deux">
             <label>
-              Véhicule habituel
+              {trad('Véhicule habituel')}
               <select className="gs-champ" value={vehicule} onChange={(e) => setVehicule(e.target.value as 'CAMION' | 'TRICYCLE')}>
-                <option value="TRICYCLE">Tricycle</option>
-                <option value="CAMION">Camion</option>
+                <option value="TRICYCLE">{trad('Tricycle')}</option>
+                <option value="CAMION">{trad('Camion')}</option>
               </select>
             </label>
             <label>
-              Commune
+              {trad('Commune')}
               <select className="gs-champ" value={communeSlug} onChange={(e) => setCommuneSlug(e.target.value)}>
-                <option value="">Aucune</option>
+                <option value="">{trad('Aucune')}</option>
                 {(communes ?? []).filter((c) => c.statut === 'OUVERTE').map((c) => (
                   <option key={c.slug} value={c.slug}>{c.nom}</option>
                 ))}
@@ -410,7 +411,7 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
             </label>
           </div>
           <fieldset className="gs-jours">
-            <legend>Jours de passage</legend>
+            <legend>{trad('Jours de passage')}</legend>
             {JOURS.map((j, i) => (
               <label key={j} className={`gs-jour${jours.includes(i + 1) ? ' gs-jour--actif' : ''}`}>
                 <input
@@ -428,26 +429,26 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
       {!donnees ? (
         <Chargement erreur={erreur} onReessayer={recharger} />
       ) : donnees.length === 0 ? (
-        <Vide icone="tournees" action={<BoutonAjout onClick={() => ouvrir('nouvelle')}>Nouvelle équipe</BoutonAjout>}>Aucune équipe. Créez la première pour pouvoir préparer des tournées.</Vide>
+        <Vide icone="tournees" action={<BoutonAjout onClick={() => ouvrir('nouvelle')}>{trad('Nouvelle équipe')}</BoutonAjout>}>{trad('Aucune équipe. Créez la première pour pouvoir préparer des tournées.')}</Vide>
       ) : filtrees.length === 0 ? (
-        <Vide icone="tournees">Aucune équipe ne correspond à ces filtres.</Vide>
+        <Vide icone="tournees">{trad('Aucune équipe ne correspond à ces filtres.')}</Vide>
       ) : (
         <ul className="gs-cartes-liste gs-cartes-liste--grille">
           {equipesVisibles.map((e) => (
             <li key={e.id} className="gs-demande">
               <div className="gs-demande__tete">
                 <strong>{e.nom}</strong>
-                <span className="gs-discret">{e.vehicule === 'CAMION' ? 'Camion' : 'Tricycle'}</span>
+                <span className="gs-discret">{e.vehicule === 'CAMION' ? trad('Camion') : trad('Tricycle')}</span>
               </div>
               <p className="gs-demande__corps">
-                {e.commune?.nom ?? 'Sans commune'} · {e.menages} abonné{e.menages > 1 ? 's' : ''}
+                {e.commune?.nom ?? trad('Sans commune')} · {e.menages} {trad('abonné')}{e.menages > 1 ? 's' : ''}
                 <br />
-                {e.jours.length ? e.jours.map((j) => JOURS[j - 1]).join(', ') : 'Aucun jour défini'}
+                {e.jours.length ? e.jours.map((j) => JOURS[j - 1]).join(', ') : trad('Aucun jour défini')}
                 <br />
-                {e.membres.length ? e.membres.map((m) => m.nom).join(', ') : 'Aucun membre'}
+                {e.membres.length ? e.membres.map((m) => m.nom).join(', ') : trad('Aucun membre')}
               </p>
               <div className="gs-actions-ligne">
-                <button className="gs-bouton" onClick={() => ouvrir(e)}>Modifier</button>
+                <button className="gs-bouton" onClick={() => ouvrir(e)}>{trad('Modifier')}</button>
               </div>
             </li>
           ))}

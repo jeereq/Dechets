@@ -9,6 +9,7 @@ import type { Agent } from '@/lib/gestion-api';
 import type { PageGestion } from './contexte';
 import { IconeGestion, type NomIconeGestion } from './IconesGestion';
 import { POSTES } from './libelles';
+import { langueGestion, trad, tradf } from '@/lib/i18n-gestion';
 
 export interface EntreeMenu {
   page: PageGestion;
@@ -92,24 +93,24 @@ export function Barre({
         }}
         aria-expanded={!reduite}
         aria-controls="gs-menu"
-        aria-label={reduite ? 'Étendre le menu' : 'Réduire le menu'}
-        onMouseEnter={montrer('Étendre le menu')}
-        onFocus={montrer('Étendre le menu')}
+        aria-label={reduite ? trad('Étendre le menu') : trad('Réduire le menu')}
+        onMouseEnter={montrer(trad('Étendre le menu'))}
+        onFocus={montrer(trad('Étendre le menu'))}
         onMouseLeave={cacher}
         onBlur={cacher}
       >
         <IconeGestion nom={reduite ? 'droite' : 'gauche'} taille={18} />
       </button>
 
-      <Link href={lien(locale, 'accueil')} className="gs-menu__logo" aria-label="Retour au site">
+      <Link href={lien(locale, 'accueil')} className="gs-menu__logo" aria-label={trad('Retour au site')}>
         <Image src="/logo-benime-mark.png" alt="" width={40} height={40} />
         <span className="gs-menu__texte">
           BENIME
-          <small>Back-office</small>
+          <small>{trad('Back-office')}</small>
         </span>
       </Link>
 
-      <nav aria-label="Principale" className="gs-menu__liens">
+      <nav aria-label={trad('Principale')} className="gs-menu__liens">
         {groupes.map((groupe) => (
           <div key={groupe.titre} className="gs-menu__groupe" role="group" aria-label={groupe.titre}>
             <p className="gs-menu__titre" aria-hidden="true">
@@ -121,18 +122,38 @@ export function Barre({
       </nav>
 
       <div className="gs-menu__pied">
+        <div className="gs-langues" role="group" aria-label={trad('Langue du back-office')}>
+          {(['fr', 'en'] as const).map((l) => (
+            <button
+              key={l}
+              type="button"
+              lang={l}
+              className={`gs-langue${langueGestion() === l ? ' gs-langue--active' : ''}`}
+              aria-pressed={langueGestion() === l}
+              title={l === 'fr' ? 'Français' : 'English'}
+              onClick={() => {
+                if (langueGestion() === l) return;
+                // Rechargement complet : tous les libellés, y compris ceux calculés au chargement, changent de langue.
+                const chemin = window.location.pathname.replace(/^\/(fr|en)(?=\/|$)/, `/${l}`);
+                window.location.assign(chemin + window.location.hash);
+              }}
+            >
+              {l.toUpperCase()}
+            </button>
+          ))}
+        </div>
         <button
           type="button"
           className={`gs-menu__moi${courante === 'compte' ? ' gs-menu__moi--actif' : ''}`}
           data-visite="moi"
-          aria-label="Mon compte"
+          aria-label={trad('Mon compte')}
           aria-current={courante === 'compte' ? 'page' : undefined}
           onClick={() => {
             cacher();
             aller('compte');
           }}
-          onMouseEnter={montrer(`Mon compte · ${agent.nom}`)}
-          onFocus={montrer(`Mon compte · ${agent.nom}`)}
+          onMouseEnter={montrer(tradf('Mon compte · {0}', agent.nom))}
+          onFocus={montrer(tradf('Mon compte · {0}', agent.nom))}
           onMouseLeave={cacher}
           onBlur={cacher}
         >
@@ -141,10 +162,10 @@ export function Barre({
           </span>
           <span className="gs-menu__texte">
             <strong>{agent.nom}</strong>
-            <small>{agent.role?.nom ?? POSTES[agent.poste]}</small>
+            <small>{agent.role ? trad(agent.role.nom) : POSTES[agent.poste]}</small>
           </span>
         </button>
-        {bouton('tableau', 'Se déconnecter', 'sortie', false, onSortie, 'gs-menu__lien--sortie')}
+        {bouton('tableau', trad('Se déconnecter'), 'sortie', false, onSortie, 'gs-menu__lien--sortie')}
       </div>
       {bulle ? (
         <div className="gs-infobulle" role="tooltip" style={{ left: bulle.x, top: bulle.y }}>

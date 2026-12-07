@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, type ReactNode } from 'react';
+import { tradf } from '@/lib/i18n-gestion';
 
 /** Intertitre d'une partie de formulaire. */
 export function Section({ titre, aide, children }: { titre: string; aide?: string; children: ReactNode }) {

@@ -1,28 +1,29 @@
 import type { Poste } from '@/lib/gestion-api';
+import { localeDates, trad } from '@/lib/i18n-gestion';
 
 export const POSTES: Record<Poste, string> = {
-  ADMIN: 'Administrateur',
-  SUPERVISEUR: 'Superviseur',
-  CHAUFFEUR: 'Chauffeur',
-  EBOUEUR: 'Éboueur',
-  RECOUVREMENT: 'Agent de recouvrement',
-  BUREAU: 'Bureau',
+  ADMIN: trad('Administrateur'),
+  SUPERVISEUR: trad('Superviseur'),
+  CHAUFFEUR: trad('Chauffeur'),
+  EBOUEUR: trad('Éboueur'),
+  RECOUVREMENT: trad('Agent de recouvrement'),
+  BUREAU: trad('Bureau'),
 };
 
 export const MODES: Record<string, string> = {
-  AIRTEL_MONEY: 'Airtel Money',
-  ORANGE_MONEY: 'Orange Money',
+  AIRTEL_MONEY: trad('Airtel Money'),
+  ORANGE_MONEY: trad('Orange Money'),
   M_PESA: 'M-Pesa',
-  AFRIMONEY: 'Afrimoney',
-  CARTE: 'Carte',
-  CASH: 'Espèces',
-  VIREMENT: 'Virement',
+  AFRIMONEY: trad('Afrimoney'),
+  CARTE: trad('Carte'),
+  CASH: trad('Espèces'),
+  VIREMENT: trad('Virement'),
 };
 
 export const OBJETS: Record<string, string> = {
-  PASSAGE: 'Passage',
-  ABONNEMENT: 'Abonnement',
-  RECHARGE_CREDIT: 'Recharge de crédit',
+  PASSAGE: trad('Passage'),
+  ABONNEMENT: trad('Abonnement'),
+  RECHARGE_CREDIT: trad('Recharge de crédit'),
 };
 
 /** Le mois en cours, « 2026-12 », à l'heure de Kinshasa. */
@@ -43,65 +44,65 @@ export function listeMois(avant = 6, apres = 3): string[] {
 export const objetPaiement = (objet: string, mois?: string | null) => `${OBJETS[objet] ?? objet}${mois ? ` · ${moisFr(mois)}` : ''}`;
 
 export const STATUT_PAIEMENT: Record<string, string> = {
-  EN_ATTENTE: 'En attente',
-  RECU: 'Reçu',
-  A_RAPPROCHER: 'À rapprocher',
-  ECHEC: 'Échec',
+  EN_ATTENTE: trad('En attente'),
+  RECU: trad('Reçu'),
+  A_RAPPROCHER: trad('À rapprocher'),
+  ECHEC: trad('Échec'),
 };
 
 export const STATUT_DEMANDE: Record<string, string> = {
-  RECUE: 'Reçue',
-  PLANIFIEE: 'Planifiée',
-  TERMINEE: 'Terminée',
-  ANNULEE: 'Annulée',
+  RECUE: trad('Reçue'),
+  PLANIFIEE: trad('Planifiée'),
+  TERMINEE: trad('Terminée'),
+  ANNULEE: trad('Annulée'),
 };
 
 export const TYPE_DEMANDE: Record<string, string> = {
-  DES_QUE_POSSIBLE: 'Dès que possible',
-  JOUR_PRECIS: 'Jour précis',
-  PROCHAIN_PASSAGE: 'Prochain passage',
+  DES_QUE_POSSIBLE: trad('Dès que possible'),
+  JOUR_PRECIS: trad('Jour précis'),
+  PROCHAIN_PASSAGE: trad('Prochain passage'),
 };
 
 export const STATUT_PASSAGE: Record<string, string> = {
-  A_FAIRE: 'À faire',
-  FAIT: 'Fait, à valider',
-  VALIDE: 'Validé',
-  REFUSE: 'Refusé',
+  A_FAIRE: trad('À faire'),
+  FAIT: trad('Fait, à valider'),
+  VALIDE: trad('Validé'),
+  REFUSE: trad('Refusé'),
 };
 
 export const RESULTAT_PASSAGE: Record<string, string> = {
-  COLLECTE: 'Collecté',
-  PERSONNE_SUR_PLACE: 'Personne sur place',
-  ACCES_IMPOSSIBLE: 'Accès impossible',
-  DECHETS_REFUSES: 'Déchets refusés',
-  RIEN_A_PRENDRE: 'Rien à prendre',
+  COLLECTE: trad('Collecté'),
+  PERSONNE_SUR_PLACE: trad('Personne sur place'),
+  ACCES_IMPOSSIBLE: trad('Accès impossible'),
+  DECHETS_REFUSES: trad('Déchets refusés'),
+  RIEN_A_PRENDRE: trad('Rien à prendre'),
 };
 
 export const STATUT_MENAGE: Record<string, string> = {
-  A_VALIDER: 'À valider',
-  ACTIF: 'Actif',
-  SUSPENDU: 'Suspendu',
-  RESILIE: 'Résilié',
+  A_VALIDER: trad('À valider'),
+  ACTIF: trad('Actif'),
+  SUSPENDU: trad('Suspendu'),
+  RESILIE: trad('Résilié'),
 };
 
 export const FORMULE: Record<string, string> = {
-  PAR_PASSAGE: 'Par passage',
-  MENSUELLE: 'Mensuelle',
+  PAR_PASSAGE: trad('Par passage'),
+  MENSUELLE: trad('Mensuelle'),
 };
 
 export const STATUT_COMMUNE: Record<string, string> = {
-  OUVERTE: 'Desservie',
-  DEMANDES_RECUES: 'Demandes reçues',
-  FERMEE: 'Pas encore',
+  OUVERTE: trad('Desservie'),
+  DEMANDES_RECUES: trad('Demandes reçues'),
+  FERMEE: trad('Pas encore'),
 };
 
-export const JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+export const JOURS = [trad('Lun'), trad('Mar'), trad('Mer'), trad('Jeu'), trad('Ven'), trad('Sam'), trad('Dim')];
 
 export const dateFr = (iso: string | null | undefined) =>
-  iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+  iso ? new Date(iso).toLocaleDateString(localeDates(), { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 
 export const dateHeureFr = (iso: string) =>
-  new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  new Date(iso).toLocaleString(localeDates(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 /** Classe de couleur d'un état : ok (vert), attente (ambre), ko (rouge), neutre. */
 export function ton(statut: string): 'ok' | 'attente' | 'ko' | 'neutre' {
@@ -112,36 +113,36 @@ export function ton(statut: string): 'ok' | 'attente' | 'ko' | 'neutre' {
 }
 
 export const STATUT_VEHICULE: Record<string, string> = {
-  DISPONIBLE: 'Disponible',
-  EN_PANNE: 'En panne',
-  EN_ENTRETIEN: 'En entretien',
-  HORS_SERVICE: 'Hors service',
+  DISPONIBLE: trad('Disponible'),
+  EN_PANNE: trad('En panne'),
+  EN_ENTRETIEN: trad('En entretien'),
+  HORS_SERVICE: trad('Hors service'),
 };
-export const TYPE_VEHICULE: Record<string, string> = { CAMION: 'Camion', TRICYCLE: 'Tricycle' };
-export const ROLE_AFFECTATION: Record<string, string> = { SUPERVISEUR: 'Superviseur', CHAUFFEUR: 'Chauffeur', EBOUEUR: 'Éboueur' };
+export const TYPE_VEHICULE: Record<string, string> = { CAMION: trad('Camion'), TRICYCLE: trad('Tricycle') };
+export const ROLE_AFFECTATION: Record<string, string> = { SUPERVISEUR: trad('Superviseur'), CHAUFFEUR: trad('Chauffeur'), EBOUEUR: trad('Éboueur') };
 
-export const TYPE_INCIDENT: Record<string, string> = { PANNE: 'Panne', ACCIDENT: 'Accident', EQUIPEMENT: 'Équipement', AUTRE: 'Autre' };
-export const NIVEAU_CARBURANT: Record<string, string> = { VIDE: 'Vide', QUART: '¼', MOITIE: '½', TROIS_QUARTS: '¾', PLEIN: 'Plein' };
+export const TYPE_INCIDENT: Record<string, string> = { PANNE: trad('Panne'), ACCIDENT: trad('Accident'), EQUIPEMENT: trad('Équipement'), AUTRE: trad('Autre') };
+export const NIVEAU_CARBURANT: Record<string, string> = { VIDE: trad('Vide'), QUART: '¼', MOITIE: '½', TROIS_QUARTS: '¾', PLEIN: trad('Plein') };
 export const POINT_DE_CONTROLE: Record<string, string> = {
-  pneus: 'Pneus gonflés, sans coupure',
-  freins: 'Freins',
-  feux: 'Feux et klaxon',
-  carrosserie: 'Carrosserie, benne ou plateau',
-  proprete: 'Véhicule propre',
+  pneus: trad('Pneus gonflés, sans coupure'),
+  freins: trad('Freins'),
+  feux: trad('Feux et klaxon'),
+  carrosserie: trad('Carrosserie, benne ou plateau'),
+  proprete: trad('Véhicule propre'),
 };
-export const CATEGORIE_EQUIPEMENT: Record<string, string> = { EPI: 'Protection', OUTIL: 'Outil' };
+export const CATEGORIE_EQUIPEMENT: Record<string, string> = { EPI: trad('Protection'), OUTIL: trad('Outil') };
 
 export const TYPE_ENTRETIEN: Record<string, string> = {
-  VIDANGE: 'Vidange',
-  PNEUS: 'Pneus',
-  FREINS: 'Freins',
-  REVISION: 'Révision',
-  REPARATION: 'Réparation',
-  AUTRE: 'Autre',
+  VIDANGE: trad('Vidange'),
+  PNEUS: trad('Pneus'),
+  FREINS: trad('Freins'),
+  REVISION: trad('Révision'),
+  REPARATION: trad('Réparation'),
+  AUTRE: trad('Autre'),
 };
 
 /** « 2026-12 » -> « décembre 2026 ». */
 export function moisFr(mois: string): string {
   const [a, m] = mois.split('-').map(Number) as [number, number];
-  return new Date(Date.UTC(a, m - 1, 1)).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return new Date(Date.UTC(a, m - 1, 1)).toLocaleDateString(localeDates(), { month: 'long', year: 'numeric', timeZone: 'UTC' });
 }

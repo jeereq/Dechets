@@ -6,13 +6,14 @@ import { Apercu, ChampUnite, ChoixCartes } from './ChampsFormulaire';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { CATEGORIE_EQUIPEMENT, dateFr, POSTES } from './libelles';
 import { BoutonAjout, Chargement, Confirmer, ModaleFormulaire, Personne, Vide, usePageLocale } from './Petits';
+import { trad, tradf } from '@/lib/i18n-gestion';
 
 type Type = EquipementsGestion['types'][number];
 type Categorie = 'EPI' | 'OUTIL';
 
 const CATEGORIES: Array<{ id: Categorie; titre: string; detail: string }> = [
-  { id: 'EPI', titre: 'Protection', detail: 'Gilet, gants, bottes, masque, casque' },
-  { id: 'OUTIL', titre: 'Outil', detail: 'Pelle, balai, râteau, bac, brouette' },
+  { id: 'EPI', titre: trad('Protection'), detail: trad('Gilet, gants, bottes, masque, casque') },
+  { id: 'OUTIL', titre: trad('Outil'), detail: trad('Pelle, balai, râteau, bac, brouette') },
 ];
 
 /** Créer ou modifier une sorte d'équipement du stock. */
@@ -24,9 +25,9 @@ function FormulaireType({ ctx, type, onFermer, onFini }: { ctx: ContexteGestion;
 
   return (
     <ModaleFormulaire
-      titre={type ? `Modifier « ${type.nom} »` : 'Nouvel équipement'}
-      aide={type ? 'Changez le total quand vous achetez de nouvelles pièces.' : 'Ajoutez une sorte de pièce et la quantité que BENIME possède.'}
-      libelle={type ? 'Enregistrer' : 'Ajouter au stock'}
+      titre={type ? tradf('Modifier « {0} »', type.nom) : trad('Nouvel équipement')}
+      aide={type ? trad('Changez le total quand vous achetez de nouvelles pièces.') : trad('Ajoutez une sorte de pièce et la quantité que BENIME possède.')}
+      libelle={type ? trad('Enregistrer') : trad('Ajouter au stock')}
       occupe={occupe}
       desactive={s.nom.trim().length < 2 || trop}
       onFermer={onFermer}
@@ -37,32 +38,32 @@ function FormulaireType({ ctx, type, onFermer, onFini }: { ctx: ContexteGestion;
           async () => {
             etat = await g<EquipementsGestion>(type ? `/equipements/types/${type.id}` : '/equipements/types', { methode: type ? 'PATCH' : 'POST', corps });
           },
-          type ? 'Équipement enregistré.' : `« ${s.nom} » ajouté au stock.`,
+          type ? trad('Équipement enregistré.') : tradf('« {0} » ajouté au stock.', s.nom),
           () => etat && onFini(etat),
         );
       }}
     >
-      <ChoixCartes legende="Catégorie" valeur={s.categorie} onChange={(c) => setS({ ...s, categorie: c })} colonnes={2} options={CATEGORIES} />
+      <ChoixCartes legende={trad('Catégorie')} valeur={s.categorie} onChange={(c) => setS({ ...s, categorie: c })} colonnes={2} options={CATEGORIES} />
       <div className="gs-modale__deux">
         <label>
-          Nom
-          <input className="gs-champ" value={s.nom} onChange={(e) => setS({ ...s, nom: e.target.value })} required minLength={2} maxLength={40} placeholder={s.categorie === 'EPI' ? 'Gilet' : 'Pelle'} autoFocus />
+          {trad('Nom')}
+          <input className="gs-champ" value={s.nom} onChange={(e) => setS({ ...s, nom: e.target.value })} required minLength={2} maxLength={40} placeholder={s.categorie === 'EPI' ? trad('Gilet') : trad('Pelle')} autoFocus />
         </label>
         <ChampUnite
-          libelle="Quantité possédée"
-          unite="pièces"
+          libelle={trad('Quantité possédée')}
+          unite={trad('pièces')}
           valeur={s.total}
           onChange={(x) => setS({ ...s, total: x })}
           max={5}
-          aide={type ? `${type.enDotation} remise(s) en ce moment : le total ne peut pas être plus bas.` : undefined}
+          aide={type ? tradf('{0} remise(s) en ce moment : le total ne peut pas être plus bas.', type.enDotation) : undefined}
         />
       </div>
       {type ? (
         <Apercu>
           {trop ? (
-            <>Total trop bas : <strong>{type.enDotation}</strong> pièce(s) sont chez des personnes.</>
+            <>{trad('Total trop bas :')}{' '}<strong>{type.enDotation}</strong> {trad('pièce(s) sont chez des personnes.')}</>
           ) : (
-            <>Il restera <strong>{Math.max(0, total - type.enDotation)}</strong> pièce(s) disponible(s) en stock.</>
+            <>{trad('Il restera')}{' '}<strong>{Math.max(0, total - type.enDotation)}</strong> {trad('pièce(s) disponible(s) en stock.')}</>
           )}
         </Apercu>
       ) : null}
@@ -94,9 +95,9 @@ function FormulaireRemise({
 
   return (
     <ModaleFormulaire
-      titre="Remettre un équipement"
-      aide="La pièce sort du stock disponible jusqu’à ce qu’elle soit rendue. La personne confirme la réception sur son téléphone."
-      libelle="Remettre"
+      titre={trad('Remettre un équipement')}
+      aide={trad('La pièce sort du stock disponible jusqu’à ce qu’elle soit rendue. La personne confirme la réception sur son téléphone.')}
+      libelle={trad('Remettre')}
       occupe={occupe}
       desactive={!s.typeId || !s.personnelId || quantite < 1 || trop}
       onFermer={onFermer}
@@ -106,16 +107,16 @@ function FormulaireRemise({
           async () => {
             e = await g<EquipementsGestion>('/equipements/dotations', { corps: { typeId: s.typeId, personnelId: s.personnelId, quantite } });
           },
-          'Équipement remis. La personne le confirmera depuis son téléphone.',
+          trad('Équipement remis. La personne le confirmera depuis son téléphone.'),
           () => e && onFini(e),
         );
       }}
     >
       <div className="gs-modale__deux">
         <label>
-          À qui
+          {trad('À qui')}
           <select className="gs-champ" value={s.personnelId} onChange={(e) => setS({ ...s, personnelId: e.target.value })} required autoFocus>
-            <option value="">Choisir…</option>
+            <option value="">{trad('Choisir…')}</option>
             {postes.map((p) => {
               const gens = personnel.filter((x) => x.actif && x.poste === p);
               return gens.length ? (
@@ -127,14 +128,14 @@ function FormulaireRemise({
           </select>
         </label>
         <label>
-          Équipement
+          {trad('Équipement')}
           <select className="gs-champ" value={s.typeId} onChange={(e) => setS({ ...s, typeId: e.target.value })} required>
-            <option value="">Choisir…</option>
+            <option value="">{trad('Choisir…')}</option>
             {CATEGORIES.map((c) => (
               <optgroup key={c.id} label={c.titre}>
                 {etat.types.filter((t) => t.categorie === c.id).map((t) => (
                   <option key={t.id} value={t.id} disabled={t.disponible < 1}>
-                    {t.nom} · {t.disponible} disponible{t.disponible > 1 ? 's' : ''}
+                    {t.nom} · {t.disponible} {trad('disponible')}{t.disponible > 1 ? 's' : ''}
                   </option>
                 ))}
               </optgroup>
@@ -142,21 +143,21 @@ function FormulaireRemise({
           </select>
         </label>
       </div>
-      <ChampUnite libelle="Quantité" unite="pièces" valeur={s.quantite} onChange={(x) => setS({ ...s, quantite: x })} max={3} />
+      <ChampUnite libelle={trad('Quantité')} unite={trad('pièces')} valeur={s.quantite} onChange={(x) => setS({ ...s, quantite: x })} max={3} />
       <Apercu>
         {type ? (
           trop ? (
-            <>Seulement <strong>{type.disponible}</strong> {type.nom.toLowerCase()} disponible(s).</>
+            <>{trad('Seulement')}{' '}<strong>{type.disponible}</strong> {type.nom.toLowerCase()} {trad('disponible(s).')}</>
           ) : (
-            <>Il restera <strong>{type.disponible - quantite}</strong> {type.nom.toLowerCase()} en stock.</>
+            <>{trad('Il restera')}{' '}<strong>{type.disponible - quantite}</strong> {type.nom.toLowerCase()} {trad('en stock.')}</>
           )
         ) : (
-          'Choisissez la personne et l’équipement.'
+          trad('Choisissez la personne et l’équipement.')
         )}
         {s.personnelId ? (
           <>
             <br />
-            {deja.length ? `A déjà : ${deja.map((d) => `${d.quantite > 1 ? `${d.quantite} × ` : ''}${d.type}`).join(', ')}.` : 'Aucun équipement remis à cette personne pour l’instant.'}
+            {deja.length ? tradf('A déjà : {0}.', deja.map((d) => `${d.quantite > 1 ? `${d.quantite} × ` : ''}${d.type}`).join(', ')) : trad('Aucun équipement remis à cette personne pour l’instant.')}
           </>
         ) : null}
       </Apercu>
@@ -187,18 +188,18 @@ export function OngletEquipements({ ctx }: { ctx: ContexteGestion }) {
       <section className="gs-panneau gs-theme">
         <header className="gs-theme__tete gs-theme__tete--actions">
           <div>
-            <h2>Stock</h2>
-            <p className="gs-discret">Ce que BENIME possède, et ce qui reste disponible. Une pièce perdue ou abîmée sort du stock ; une pièce rendue y revient.</p>
+            <h2>{trad('Stock')}</h2>
+            <p className="gs-discret">{trad('Ce que BENIME possède, et ce qui reste disponible. Une pièce perdue ou abîmée sort du stock ; une pièce rendue y revient.')}</p>
           </div>
-          <BoutonAjout onClick={() => setModale({ quoi: 'type', type: null })}>Nouvel équipement</BoutonAjout>
+          <BoutonAjout onClick={() => setModale({ quoi: 'type', type: null })}>{trad('Nouvel équipement')}</BoutonAjout>
         </header>
         {etat.types.length === 0 ? (
-          <Vide icone="parc">Aucun équipement pour l’instant : ajoutez les gilets, gants, bottes, pelles… avec « Nouvel équipement ».</Vide>
+          <Vide icone="parc">{trad('Aucun équipement pour l’instant : ajoutez les gilets, gants, bottes, pelles… avec « Nouvel équipement ».')}</Vide>
         ) : (
           <div className="gs-tableau-boite">
             <table className="gs-tableau">
               <thead>
-                <tr><th>Équipement</th><th>Catégorie</th><th className="gs-droite">Total</th><th className="gs-droite">Remis</th><th className="gs-droite">Disponible</th><th /></tr>
+                <tr><th>{trad('Équipement')}</th><th>{trad('Catégorie')}</th><th className="gs-droite">{trad('Total')}</th><th className="gs-droite">{trad('Remis')}</th><th className="gs-droite">{trad('Disponible')}</th><th /></tr>
               </thead>
               <tbody>
                 {typesVisibles.map((t) => (
@@ -212,12 +213,12 @@ export function OngletEquipements({ ctx }: { ctx: ContexteGestion }) {
                     </td>
                     <td className="gs-droite">
                       <div className="gs-devise__actions">
-                        <button className="gs-bouton gs-bouton--petit" onClick={() => setModale({ quoi: 'type', type: t })}>Modifier</button>
+                        <button className="gs-bouton gs-bouton--petit" onClick={() => setModale({ quoi: 'type', type: t })}>{trad('Modifier')}</button>
                         <Confirmer
-                          libelle="Supprimer"
-                          question={`Supprimer « ${t.nom} » ?`}
+                          libelle={trad('Supprimer')}
+                          question={tradf('Supprimer « {0} » ?', t.nom)}
                           occupe={occupe}
-                          onConfirme={() => void agir(async () => setListe(await g<EquipementsGestion>(`/equipements/types/${t.id}`, { methode: 'DELETE' })), `« ${t.nom} » supprimé.`)}
+                          onConfirme={() => void agir(async () => setListe(await g<EquipementsGestion>(`/equipements/types/${t.id}`, { methode: 'DELETE' })), tradf('« {0} » supprimé.', t.nom))}
                         />
                       </div>
                     </td>
@@ -233,19 +234,19 @@ export function OngletEquipements({ ctx }: { ctx: ContexteGestion }) {
       <section className="gs-panneau gs-theme">
         <header className="gs-theme__tete gs-theme__tete--actions">
           <div>
-            <h2>Remis aux personnes</h2>
-            <p className="gs-discret">La personne confirme la réception depuis « Ma journée » sur son téléphone.</p>
+            <h2>{trad('Remis aux personnes')}</h2>
+            <p className="gs-discret">{trad('La personne confirme la réception depuis « Ma journée » sur son téléphone.')}</p>
           </div>
-          <BoutonAjout onClick={() => setModale({ quoi: 'remise' })}>Remettre un équipement</BoutonAjout>
+          <BoutonAjout onClick={() => setModale({ quoi: 'remise' })}>{trad('Remettre un équipement')}</BoutonAjout>
         </header>
 
         {etat.dotations.length === 0 ? (
-          <Vide icone="equipe">Aucun équipement remis pour l’instant.</Vide>
+          <Vide icone="equipe">{trad('Aucun équipement remis pour l’instant.')}</Vide>
         ) : (
           <div className="gs-tableau-boite">
             <table className="gs-tableau">
               <thead>
-                <tr><th>Personne</th><th>Équipement</th><th className="gs-droite">Qté</th><th>Remis</th><th>Reçu</th><th>Clôturer</th></tr>
+                <tr><th>{trad('Personne')}</th><th>{trad('Équipement')}</th><th className="gs-droite">{trad('Qté')}</th><th>{trad('Remis')}</th><th>{trad('Reçu')}</th><th>{trad('Clôturer')}</th></tr>
               </thead>
               <tbody>
                 {remisesVisibles.map((d) => (
@@ -254,7 +255,7 @@ export function OngletEquipements({ ctx }: { ctx: ContexteGestion }) {
                     <td>{d.type}</td>
                     <td className="gs-droite">{d.quantite}</td>
                     <td>{dateFr(d.remisLe)}</td>
-                    <td>{d.confirmeLe ? <span className="gs-etat gs-etat--ok">Confirmé</span> : <span className="gs-etat gs-etat--attente">En attente</span>}</td>
+                    <td>{d.confirmeLe ? <span className="gs-etat gs-etat--ok">{trad('Confirmé')}</span> : <span className="gs-etat gs-etat--attente">{trad('En attente')}</span>}</td>
                     <td>
                       <div className="gs-devise__actions gs-devise__actions--gauche">
                         {(['RENDU', 'PERDU', 'ABIME'] as const).map((issue) => (
@@ -262,9 +263,9 @@ export function OngletEquipements({ ctx }: { ctx: ContexteGestion }) {
                             key={issue}
                             className={`gs-bouton gs-bouton--petit${issue === 'RENDU' ? '' : ' gs-bouton--danger'}`}
                             disabled={occupe}
-                            onClick={() => void agir(async () => setListe(await g<EquipementsGestion>(`/equipements/dotations/${d.id}/cloturer`, { corps: { issue } })), issue === 'RENDU' ? 'Équipement rendu : de retour en stock.' : 'Équipement sorti du stock.')}
+                            onClick={() => void agir(async () => setListe(await g<EquipementsGestion>(`/equipements/dotations/${d.id}/cloturer`, { corps: { issue } })), issue === 'RENDU' ? trad('Équipement rendu : de retour en stock.') : trad('Équipement sorti du stock.'))}
                           >
-                            {issue === 'RENDU' ? 'Rendu' : issue === 'PERDU' ? 'Perdu' : 'Abîmé'}
+                            {issue === 'RENDU' ? trad('Rendu') : issue === 'PERDU' ? trad('Perdu') : trad('Abîmé')}
                           </button>
                         ))}
                       </div>

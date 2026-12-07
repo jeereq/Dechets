@@ -1,6 +1,7 @@
 'use client';
 
 import { useCharge, type ContexteGestion } from './contexte';
+import { trad, tradf } from '@/lib/i18n-gestion';
 
 export interface ZoneCompte {
   slug: string;
@@ -20,9 +21,9 @@ export function FiltreZone({ ctx, source, valeur, onChange, quoi }: { ctx: Conte
   const liste = valeur && !zones.some((z) => z.slug === valeur) ? [...zones, { slug: valeur, nom: valeur, nombre: 0 }] : zones;
   return (
     <label className="gs-filtre-zone">
-      <span>Zone</span>
-      <select className="gs-champ" value={valeur} onChange={(e) => onChange(e.target.value)} aria-label={`Zone des ${quoi}`}>
-        <option value="">Toutes les zones{donnees ? ` (${total})` : ''}</option>
+      <span>{trad('Zone')}</span>
+      <select className="gs-champ" value={valeur} onChange={(e) => onChange(e.target.value)} aria-label={tradf('Zone des {0}', trad(quoi))}>
+        <option value="">{trad('Toutes les zones')}{donnees ? ` (${total})` : ''}</option>
         {liste.map((z) => (
           <option key={z.slug} value={z.slug}>
             {z.nom} ({z.nombre})

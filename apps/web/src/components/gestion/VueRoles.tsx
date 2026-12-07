@@ -5,24 +5,25 @@ import { DROITS, FONCTIONS, type Droit, type Fonction } from '@benime/shared';
 import { g, type RoleGestion } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { BoutonAjout, Chargement, Confirmer, ModaleFormulaire, usePageLocale } from './Petits';
+import { trad, tradf } from '@/lib/i18n-gestion';
 
 /** Les droits groupés par thème, dans l'ordre du catalogue. */
 const GROUPES = [...new Set(DROITS.map((d) => d.groupe))].map((groupe) => ({ groupe, droits: DROITS.filter((d) => d.groupe === groupe) }));
 const FONCTIONS_LIBRES = (Object.keys(FONCTIONS) as Fonction[]).filter((f) => f !== 'ADMIN');
 const AIDE_FONCTION: Record<Fonction, string> = {
   ADMIN: '',
-  SUPERVISEUR: 'Peut encadrer une équipe dans le planning ; application terrain.',
-  CHAUFFEUR: 'Conduit le véhicule dans le planning ; application terrain.',
-  EBOUEUR: 'Collecte dans le planning ; application terrain.',
-  RECOUVREMENT: 'Encaisse chez les abonnés ; application terrain.',
-  BUREAU: 'Travaille au bureau : back-office seulement.',
+  SUPERVISEUR: trad('Peut encadrer une équipe dans le planning ; application terrain.'),
+  CHAUFFEUR: trad('Conduit le véhicule dans le planning ; application terrain.'),
+  EBOUEUR: trad('Collecte dans le planning ; application terrain.'),
+  RECOUVREMENT: trad('Encaisse chez les abonnés ; application terrain.'),
+  BUREAU: trad('Travaille au bureau : back-office seulement.'),
 };
 
 /** Résumé d'un rôle : les pages qu'il ouvre. */
 function resume(r: RoleGestion) {
-  if (r.verrouille) return 'Tous les droits';
-  if (r.droits.length === 0) return 'Application terrain seulement';
-  return [...new Set(DROITS.filter((d) => r.droits.includes(d.id)).map((d) => d.groupe))].join(' · ');
+  if (r.verrouille) return trad('Tous les droits');
+  if (r.droits.length === 0) return trad('Application terrain seulement');
+  return [...new Set(DROITS.filter((d) => r.droits.includes(d.id)).map((d) => trad(d.groupe)))].join(' · ');
 }
 
 /** Réglages › Rôles : créer et modifier les rôles, avec leurs droits sur le back-office. */
@@ -36,12 +37,12 @@ export function CarteRoles({ ctx }: { ctx: ContexteGestion }) {
     <section className="gs-panneau gs-theme">
       <header className="gs-theme__tete gs-theme__tete--actions">
         <div>
-          <h2>Rôles</h2>
+          <h2>{trad('Rôles')}</h2>
           <p className="gs-discret">
-            Un rôle donne une fonction (ce que la personne fait sur le terrain) et des droits sur le back-office. Changer un rôle change tout de suite l’accès de ceux qui l’ont.
+            {trad('Un rôle donne une fonction (ce que la personne fait sur le terrain) et des droits sur le back-office. Changer un rôle change tout de suite l’accès de ceux qui l’ont.')}
           </p>
         </div>
-        <BoutonAjout onClick={() => setEdition('nouveau')}>Nouveau rôle</BoutonAjout>
+        <BoutonAjout onClick={() => setEdition('nouveau')}>{trad('Nouveau rôle')}</BoutonAjout>
       </header>
 
       {edition ? <ModaleRole ctx={ctx} role={edition === 'nouveau' ? null : edition} onFermer={() => setEdition(null)} onFini={() => { setEdition(null); recharger(); }} /> : null}
@@ -53,21 +54,21 @@ export function CarteRoles({ ctx }: { ctx: ContexteGestion }) {
           {visibles.map((r) => (
             <li key={r.id} className="gs-role">
               <div className="gs-role__texte">
-                <strong>{r.nom}</strong>
-                <span className="gs-discret">{FONCTIONS[r.base as Fonction] ?? r.base} · {resume(r)}</span>
-                {r.description ? <span className="gs-role__description">{r.description}</span> : null}
+                <strong>{trad(r.nom)}</strong>
+                <span className="gs-discret">{trad(FONCTIONS[r.base as Fonction] ?? r.base)} · {resume(r)}</span>
+                {r.description ? <span className="gs-role__description">{trad(r.description)}</span> : null}
               </div>
-              <span className="gs-role__compte">{r.personnes} personne{r.personnes > 1 ? 's' : ''}</span>
+              <span className="gs-role__compte">{r.personnes} {trad('personne')}{r.personnes > 1 ? 's' : ''}</span>
               <span className="gs-actions-ligne">
                 <button type="button" className="gs-bouton" onClick={() => setEdition(r)}>
-                  {r.verrouille ? 'Renommer' : 'Modifier'}
+                  {r.verrouille ? trad('Renommer') : trad('Modifier')}
                 </button>
                 {!r.verrouille ? (
                   <Confirmer
-                    libelle="Supprimer"
-                    question={r.personnes > 0 ? `${r.personnes} personne(s) ont ce rôle : donnez-leur d’abord un autre rôle.` : `Supprimer le rôle « ${r.nom} » ?`}
+                    libelle={trad('Supprimer')}
+                    question={r.personnes > 0 ? tradf('{0} personne(s) ont ce rôle : donnez-leur d’abord un autre rôle.', r.personnes) : tradf('Supprimer le rôle « {0} » ?', trad(r.nom))}
                     occupe={occupe}
-                    onConfirme={() => void agir(() => g(`/roles/${r.id}`, { methode: 'DELETE' }), `Rôle « ${r.nom} » supprimé.`, recharger)}
+                    onConfirme={() => void agir(() => g(`/roles/${r.id}`, { methode: 'DELETE' }), tradf('Rôle « {0} » supprimé.', r.nom), recharger)}
                   />
                 ) : null}
               </span>
@@ -91,9 +92,9 @@ function ModaleRole({ ctx, role, onFermer, onFini }: { ctx: ContexteGestion; rol
 
   return (
     <ModaleFormulaire
-      titre={role ? `Rôle « ${role.nom} »` : 'Nouveau rôle'}
-      aide={verrouille ? 'L’administrateur garde tous les droits : seuls le nom et la description changent.' : 'Cochez ce que ce rôle peut voir et faire dans le back-office.'}
-      libelle={role ? 'Enregistrer' : 'Créer le rôle'}
+      titre={role ? tradf('Rôle « {0} »', role.nom) : trad('Nouveau rôle')}
+      aide={verrouille ? trad('L’administrateur garde tous les droits : seuls le nom et la description changent.') : trad('Cochez ce que ce rôle peut voir et faire dans le back-office.')}
+      libelle={role ? trad('Enregistrer') : trad('Créer le rôle')}
       large
       occupe={occupe}
       onFermer={onFermer}
@@ -101,38 +102,38 @@ function ModaleRole({ ctx, role, onFermer, onFini }: { ctx: ContexteGestion; rol
         const corps = verrouille ? { nom, description } : { nom, description, base, droits };
         void agir(
           () => (role ? g(`/roles/${role.id}`, { methode: 'PATCH', corps }) : g('/roles', { corps })),
-          role ? `Rôle « ${nom} » mis à jour.` : `Rôle « ${nom} » créé.`,
+          role ? tradf('Rôle « {0} » mis à jour.', nom) : tradf('Rôle « {0} » créé.', nom),
           onFini,
         );
       }}
     >
       <div className="gs-modale__deux">
         <label>
-          Nom du rôle
-          <input className="gs-champ" value={nom} onChange={(e) => setNom(e.target.value)} required minLength={2} maxLength={60} placeholder="Agent commercial" autoFocus />
+          {trad('Nom du rôle')}
+          <input className="gs-champ" value={nom} onChange={(e) => setNom(e.target.value)} required minLength={2} maxLength={60} placeholder={trad('Agent commercial')} autoFocus />
         </label>
         <label>
-          Fonction
+          {trad('Fonction')}
           <select className="gs-champ" value={base} disabled={verrouille} onChange={(e) => setBase(e.target.value as Fonction)}>
-            {verrouille ? <option value="ADMIN">{FONCTIONS.ADMIN}</option> : null}
-            {FONCTIONS_LIBRES.map((f) => <option key={f} value={f}>{FONCTIONS[f]}</option>)}
+            {verrouille ? <option value="ADMIN">{trad(FONCTIONS.ADMIN)}</option> : null}
+            {FONCTIONS_LIBRES.map((f) => <option key={f} value={f}>{trad(FONCTIONS[f])}</option>)}
           </select>
           <span className="gs-discret">{AIDE_FONCTION[base]}</span>
         </label>
       </div>
       <label>
-        Description (facultatif)
-        <input className="gs-champ" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={240} placeholder="Ce que fait cette personne" />
+        {trad('Description (facultatif)')}
+        <input className="gs-champ" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={240} placeholder={trad('Ce que fait cette personne')} />
       </label>
       {!verrouille ? (
         <div className="gs-droits">
           {GROUPES.map((gr) => (
             <fieldset key={gr.groupe} className="gs-droits__groupe">
-              <legend>{gr.groupe}</legend>
+              <legend>{trad(gr.groupe)}</legend>
               {gr.droits.map((d) => (
                 <label key={d.id} className="gs-droit">
                   <input type="checkbox" checked={droits.includes(d.id)} onChange={() => basculer(d.id)} />
-                  <span>{d.libelle}</span>
+                  <span>{trad(d.libelle)}</span>
                 </label>
               ))}
             </fieldset>
@@ -140,7 +141,7 @@ function ModaleRole({ ctx, role, onFermer, onFini }: { ctx: ContexteGestion; rol
         </div>
       ) : null}
       {!verrouille && droits.length === 0 ? (
-        <p className="gs-modale__note">Sans aucun droit, ce rôle n’ouvre pas le back-office : seulement l’application terrain si sa fonction le permet.</p>
+        <p className="gs-modale__note">{trad('Sans aucun droit, ce rôle n’ouvre pas le back-office : seulement l’application terrain si sa fonction le permet.')}</p>
       ) : null}
     </ModaleFormulaire>
   );

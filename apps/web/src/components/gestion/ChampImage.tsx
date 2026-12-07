@@ -3,6 +3,7 @@
 import { useId, useState } from 'react';
 import { g, texteErreurGestion } from '@/lib/gestion-api';
 import { imageOptimisee } from '@/lib/images';
+import { trad, tradf } from '@/lib/i18n-gestion';
 
 const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const TAILLE_MAX = 8 * 1024 * 1024;
@@ -29,11 +30,11 @@ async function envoyerVersCloudinary(fichier: File, dossier: 'equipe' | 'realisa
   try {
     reponse = await fetch(`https://api.cloudinary.com/v1_1/${s.cloudName}/image/upload`, { method: 'POST', body: form });
   } catch {
-    throw new Error('Pas de connexion. Vérifiez le réseau et réessayez.');
+    throw new Error(trad('Pas de connexion. Vérifiez le réseau et réessayez.'));
   }
   const corps = (await reponse.json().catch(() => ({}))) as { secure_url?: string; error?: { message?: string } };
   if (!reponse.ok || !corps.secure_url) {
-    throw new Error(corps.error?.message ? `Cloudinary : ${corps.error.message}` : 'L’envoi de l’image a échoué.');
+    throw new Error(corps.error?.message ? tradf('Cloudinary : {0}', corps.error.message) : trad('L’envoi de l’image a échoué.'));
   }
   return corps.secure_url;
 }
@@ -63,8 +64,8 @@ export function ChampImage({
     const fichier = event.target.files?.[0];
     event.target.value = ''; // permet de rechoisir le même fichier
     if (!fichier) return;
-    if (!TYPES.includes(fichier.type)) return setErreur('Choisissez une image JPEG, PNG ou WebP.');
-    if (fichier.size > TAILLE_MAX) return setErreur('Image trop lourde (8 Mo au maximum).');
+    if (!TYPES.includes(fichier.type)) return setErreur(trad('Choisissez une image JPEG, PNG ou WebP.'));
+    if (fichier.size > TAILLE_MAX) return setErreur(trad('Image trop lourde (8 Mo au maximum).'));
 
     setEnvoi(true);
     setErreur(null);
@@ -86,17 +87,17 @@ export function ChampImage({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={imageOptimisee(valeur, 240, 180)} alt="" width={120} height={90} />
           ) : (
-            <span>{envoi ? 'Envoi…' : 'Aucune image'}</span>
+            <span>{envoi ? trad('Envoi…') : trad('Aucune image')}</span>
           )}
         </div>
         <div className="gs-image__actions">
           <label className={`gs-bouton${envoi || desactive ? ' gs-bouton--inactif' : ''}`} htmlFor={id}>
-            {envoi ? 'Envoi en cours…' : valeur ? 'Remplacer' : 'Choisir une image'}
+            {envoi ? trad('Envoi en cours…') : valeur ? trad('Remplacer') : trad('Choisir une image')}
           </label>
           <input id={id} className="sr-only" type="file" accept={TYPES.join(',')} onChange={choisir} disabled={envoi || desactive} />
           {valeur ? (
             <button type="button" className="gs-bouton" disabled={envoi || desactive} onClick={() => void onChange('')}>
-              Retirer
+              {trad('Retirer')}
             </button>
           ) : null}
         </div>

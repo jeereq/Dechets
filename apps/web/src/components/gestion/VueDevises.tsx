@@ -5,6 +5,7 @@ import { g, type DeviseGestion } from '@/lib/gestion-api';
 import { formaterMontant } from '@/lib/format';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { BoutonAjout, Chargement, Confirmer, Etat, ModaleFormulaire, usePageLocale } from './Petits';
+import { localeDates, trad, tradf } from '@/lib/i18n-gestion';
 
 const nombre = (t: string) => Number(t.replace(/\s/g, '').replace(',', '.'));
 const texteTaux = (n: number) => String(n).replace('.', ',');
@@ -35,19 +36,19 @@ function LigneDevise({
     <tr>
       <td>
         <strong>{d.code}</strong>
-        <span className="gs-discret">{d.nom}</span>
+        <span className="gs-discret">{trad(d.nom)}</span>
       </td>
       <td>{d.symbole}</td>
       <td>
         {base ? (
-          <span>1 FC (monnaie de base)</span>
+          <span>{trad('1 FC (monnaie de base)')}</span>
         ) : (
           <label className="gs-devise__taux">
             <span>1 {d.code} =</span>
             <input
               className="gs-champ gs-champ--court"
               inputMode="decimal"
-              aria-label={`Taux du ${d.nom} en francs congolais`}
+              aria-label={tradf('Taux du {0} en francs congolais', trad(d.nom))}
               value={taux}
               onChange={(e) => setTaux(e.target.value.replace(/[^\d.,\s]/g, ''))}
             />
@@ -59,7 +60,7 @@ function LigneDevise({
                 disabled={occupe}
                 onClick={() => void appeler(`/devises/${d.code}`, 'PATCH', { taux: nombre(taux) }, `Taux du ${d.code} enregistré.`)}
               >
-                Enregistrer
+                {trad('Enregistrer')}
               </button>
             ) : null}
           </label>
@@ -67,7 +68,7 @@ function LigneDevise({
       </td>
       <td>
         {d.parDefaut ? (
-          <Etat statut="ACTIF" libelle="Par défaut" />
+          <Etat statut="ACTIF" libelle={trad('Par défaut')} />
         ) : d.active ? (
           <button
             type="button"
@@ -75,10 +76,10 @@ function LigneDevise({
             disabled={occupe}
             onClick={() => void appeler(`/devises/${d.code}/defaut`, 'POST', undefined, `${d.code} est maintenant la devise du tableau de bord.`)}
           >
-            Définir par défaut
+            {trad('Définir par défaut')}
           </button>
         ) : (
-          <Etat statut="neutre" libelle="Désactivée" />
+          <Etat statut="neutre" libelle={trad('Désactivée')} />
         )}
       </td>
       <td>
@@ -88,15 +89,15 @@ function LigneDevise({
             type="button"
             className="gs-bouton"
             disabled={occupe}
-            onClick={() => void appeler(`/devises/${d.code}`, 'PATCH', { active: !d.active }, d.active ? `${d.code} désactivée.` : `${d.code} activée.`)}
+            onClick={() => void appeler(`/devises/${d.code}`, 'PATCH', { active: !d.active }, d.active ? tradf('{0} désactivée.', d.code) : tradf('{0} activée.', d.code))}
           >
-            {d.active ? 'Désactiver' : 'Activer'}
+            {d.active ? trad('Désactiver') : trad('Activer')}
           </button>
         ) : null}
         {!base && !d.parDefaut ? (
           <Confirmer
-            libelle="Supprimer"
-            question={`Supprimer la devise ${d.code} ?`}
+            libelle={trad('Supprimer')}
+            question={tradf('Supprimer la devise {0} ?', d.code)}
             occupe={occupe}
             onConfirme={() => void appeler(`/devises/${d.code}`, 'DELETE', undefined, `${d.code} supprimée.`)}
           />
@@ -137,18 +138,17 @@ export function CarteDevises({ ctx }: { ctx: ContexteGestion }) {
         setNouvelle({ code: '', nom: '', symbole: '', taux: '', decimales: '2' });
         setAjout(false);
       },
-      `Devise ${nouvelle.code.toUpperCase()} ajoutée.`,
+      tradf('Devise {0} ajoutée.', nouvelle.code.toUpperCase()),
     );
   }
 
   return (
     <div className="gs-panneau gs-theme" id="devises">
       <header className="gs-theme__tete">
-        <h2>Devises</h2>
+        <h2>{trad('Devises')}</h2>
         <p className="gs-discret">
-          Tous les montants sont enregistrés en francs congolais. La devise par défaut, avec son taux, sert à afficher le tableau de bord : par exemple {formaterMontant(exemple, { ...defaut })}
-          {defaut.code === 'CDF' ? '' : ` pour ${exemple.toLocaleString('fr-FR').replace(/ | /g, ' ')} FC`}.
-          Pensez à mettre le taux à jour quand le cours change.
+          {trad('Tous les montants sont enregistrés en francs congolais. La devise par défaut, avec son taux, sert à afficher le tableau de bord : par exemple')}{' '}{formaterMontant(exemple, { ...defaut })}
+          {defaut.code === 'CDF' ? '' : tradf(' pour {0} FC', exemple.toLocaleString(localeDates()).replace(/ | /g, ' '))}{trad('. Pensez à mettre le taux à jour quand le cours change.')}
         </p>
       </header>
 
@@ -156,10 +156,10 @@ export function CarteDevises({ ctx }: { ctx: ContexteGestion }) {
         <table className="gs-tableau">
           <thead>
             <tr>
-              <th>Devise</th>
-              <th>Symbole</th>
-              <th>Taux</th>
-              <th>Tableau de bord</th>
+              <th>{trad('Devise')}</th>
+              <th>{trad('Symbole')}</th>
+              <th>{trad('Taux')}</th>
+              <th>{trad('Tableau de bord')}</th>
               <th />
             </tr>
           </thead>
@@ -173,14 +173,14 @@ export function CarteDevises({ ctx }: { ctx: ContexteGestion }) {
       {devisesBarre}
 
       <div className="gs-theme__pied">
-        <BoutonAjout onClick={() => setAjout(true)}>Ajouter une devise</BoutonAjout>
+        <BoutonAjout onClick={() => setAjout(true)}>{trad('Ajouter une devise')}</BoutonAjout>
       </div>
 
       {ajout ? (
         <ModaleFormulaire
-          titre="Ajouter une devise"
-          aide="Le taux dit combien de francs congolais vaut une unité de cette devise."
-          libelle="Ajouter la devise"
+          titre={trad('Ajouter une devise')}
+          aide={trad('Le taux dit combien de francs congolais vaut une unité de cette devise.')}
+          libelle={trad('Ajouter la devise')}
           occupe={occupe}
           desactive={!tauxValide || !nouvelle.code || !nouvelle.nom || !nouvelle.symbole}
           onFermer={() => setAjout(false)}
@@ -188,27 +188,27 @@ export function CarteDevises({ ctx }: { ctx: ContexteGestion }) {
         >
         <div className="gs-modale__deux">
           <label>
-            Code
+            {trad('Code')}
             <input className="gs-champ" value={nouvelle.code} onChange={(e) => setNouvelle({ ...nouvelle, code: e.target.value.toUpperCase().replace(/[^A-Z]/g, '') })} placeholder="EUR" autoFocus required minLength={3} maxLength={5} />
           </label>
           <label>
-            Nom
-            <input className="gs-champ" value={nouvelle.nom} onChange={(e) => setNouvelle({ ...nouvelle, nom: e.target.value })} placeholder="Euro" required minLength={2} maxLength={40} />
+            {trad('Nom')}
+            <input className="gs-champ" value={nouvelle.nom} onChange={(e) => setNouvelle({ ...nouvelle, nom: e.target.value })} placeholder={trad('Euro')} required minLength={2} maxLength={40} />
           </label>
           <label>
-            Symbole
+            {trad('Symbole')}
             <input className="gs-champ" value={nouvelle.symbole} onChange={(e) => setNouvelle({ ...nouvelle, symbole: e.target.value })} placeholder="€" required maxLength={6} />
           </label>
           <label>
-            Valeur d’une unité, en francs (FC)
+            {trad('Valeur d’une unité, en francs (FC)')}
             <input className="gs-champ" inputMode="decimal" value={nouvelle.taux} onChange={(e) => setNouvelle({ ...nouvelle, taux: e.target.value.replace(/[^\d.,\s]/g, '') })} placeholder="3000" required />
-            <span className="gs-discret">Ex. : 1 € = 3 000 FC, saisissez 3000.</span>
+            <span className="gs-discret">{trad('Ex. : 1 € = 3 000 FC, saisissez 3000.')}</span>
           </label>
           <label>
-            Décimales affichées
+            {trad('Décimales affichées')}
             <select className="gs-champ" value={nouvelle.decimales} onChange={(e) => setNouvelle({ ...nouvelle, decimales: e.target.value })}>
-              <option value="0">0 (ex. 12 500)</option>
-              <option value="2">2 (ex. 12,50)</option>
+              <option value="0">{trad('0 (ex. 12 500)')}</option>
+              <option value="2">{trad('2 (ex. 12,50)')}</option>
               <option value="3">3</option>
               <option value="4">4</option>
             </select>

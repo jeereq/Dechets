@@ -9,6 +9,7 @@ import { abonnementVide, ChampsAbonnement, corpsAbonnement, erreurAbonnement, JO
 import { Section } from './ChampsFormulaire';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { ModaleFormulaire } from './Petits';
+import { trad, tradf } from '@/lib/i18n-gestion';
 
 /** Une équipe et ses jours : « Équipe 1 · mardi, samedi ». */
 const libelleEquipe = (e: EquipeGestion) => `${e.nom}${e.jours.length ? ` · ${e.jours.map((j) => JOURS_LONGS[j - 1]).join(', ')}` : ''}`;
@@ -47,9 +48,9 @@ export function FormulaireAbonne({ ctx, onFermer, onCree }: { ctx: ContexteGesti
 
   return (
     <ModaleFormulaire
-      titre="Ajouter un abonné"
-      aide="Le compte est actif tout de suite. L’abonné reçoit un SMS de bienvenue avec son numéro et peut se connecter avec son téléphone."
-      libelle="Enregistrer l’abonné"
+      titre={trad('Ajouter un abonné')}
+      aide={trad('Le compte est actif tout de suite. L’abonné reçoit un SMS de bienvenue avec son numéro et peut se connecter avec son téléphone.')}
+      libelle={trad('Enregistrer l’abonné')}
       large
       occupe={occupe}
       desactive={Boolean(incoherence)}
@@ -79,87 +80,87 @@ export function FormulaireAbonne({ ctx, onFermer, onCree }: { ctx: ContexteGesti
           },
           '',
           () => {
-            ctx.annoncer(`${s.nom} est inscrit : abonné n° ${code}. Un SMS de bienvenue lui est envoyé.`, true);
+            ctx.annoncer(tradf('{0} est inscrit : abonné n° {1}. Un SMS de bienvenue lui est envoyé.', s.nom, code), true);
             onCree(code);
           },
         );
       }}
     >
-      <Section titre="Identité et adresse">
+      <Section titre={trad('Identité et adresse')}>
         <div className="gs-modale__deux">
           <label>
-            Nom du ménage
-            <input className="gs-champ" value={s.nom} onChange={(e) => maj('nom', e.target.value)} required minLength={2} maxLength={120} placeholder="Ménage Kasongo" autoFocus />
+            {trad('Nom du ménage')}
+            <input className="gs-champ" value={s.nom} onChange={(e) => maj('nom', e.target.value)} required minLength={2} maxLength={120} placeholder={trad('Ménage Kasongo')} autoFocus />
           </label>
           <label>
-            Téléphone
+            {trad('Téléphone')}
             <input className="gs-champ" type="tel" value={s.telephone} onChange={(e) => maj('telephone', e.target.value)} required minLength={9} placeholder="081 234 5678" />
           </label>
           <label>
-            Commune
+            {trad('Commune')}
             <select className="gs-champ" value={s.communeSlug} onChange={(e) => maj('communeSlug', e.target.value)} required>
-              <option value="">Choisir…</option>
-              <optgroup label="Desservies">
+              <option value="">{trad('Choisir…')}</option>
+              <optgroup label={trad('Desservies')}>
                 {ouvertes.map((c) => <option key={c.slug} value={c.slug}>{c.nom}</option>)}
               </optgroup>
-              <optgroup label="Pas encore desservies">
+              <optgroup label={trad('Pas encore desservies')}>
                 {autres.map((c) => <option key={c.slug} value={c.slug}>{c.nom}</option>)}
               </optgroup>
             </select>
           </label>
           <label>
-            Quartier
-            <input className="gs-champ" value={s.quartier} onChange={(e) => maj('quartier', e.target.value)} maxLength={80} placeholder="Bon Marché" />
+            {trad('Quartier')}
+            <input className="gs-champ" value={s.quartier} onChange={(e) => maj('quartier', e.target.value)} maxLength={80} placeholder={trad('Bon Marché')} />
           </label>
           <label>
-            Avenue
-            <input className="gs-champ" value={s.avenue} onChange={(e) => maj('avenue', e.target.value)} required minLength={2} maxLength={120} placeholder="Avenue de la Paix" />
+            {trad('Avenue')}
+            <input className="gs-champ" value={s.avenue} onChange={(e) => maj('avenue', e.target.value)} required minLength={2} maxLength={120} placeholder={trad('Avenue de la Paix')} />
           </label>
           <label>
-            Numéro de parcelle
+            {trad('Numéro de parcelle')}
             <input className="gs-champ" value={s.parcelle} onChange={(e) => maj('parcelle', e.target.value)} required maxLength={40} placeholder="12" />
           </label>
           <label>
-            Repère (facultatif)
-            <input className="gs-champ" value={s.repere} onChange={(e) => maj('repere', e.target.value)} maxLength={200} placeholder="En face de la pharmacie" />
+            {trad('Repère (facultatif)')}
+            <input className="gs-champ" value={s.repere} onChange={(e) => maj('repere', e.target.value)} maxLength={200} placeholder={trad('En face de la pharmacie')} />
           </label>
         </div>
         {commune && commune.statut !== 'OUVERTE' ? (
           <p className="gs-modale__note">
-            {commune.nom} n’est pas encore desservie : le compte sera créé, et l’abonné sera prévenu à l’ouverture du service.
+            {commune.nom} {trad('n’est pas encore desservie : le compte sera créé, et l’abonné sera prévenu à l’ouverture du service.')}
           </p>
         ) : null}
       </Section>
 
-      <Section titre="Abonnement">
+      <Section titre={trad('Abonnement')}>
         <ChampsAbonnement s={abo} onChange={setAbo} devises={devises} grille={grille} />
         <div className="gs-modale__deux">
           {ctx.peut('abonnes.gerer') ? (
             <label>
-              Équipe de passage
+              {trad('Équipe de passage')}
               <select className="gs-champ" value={s.equipeId} onChange={(e) => choisirEquipe(e.target.value)}>
-                <option value="">À choisir plus tard</option>
+                <option value="">{trad('À choisir plus tard')}</option>
                 {(equipes ?? []).map((e) => <option key={e.id} value={e.id}>{libelleEquipe(e)}</option>)}
               </select>
             </label>
           ) : null}
           <label>
-            Langue des messages
+            {trad('Langue des messages')}
             <select className="gs-champ" value={s.langue} onChange={(e) => maj('langue', e.target.value)}>
-              <option value="FR">Français</option>
-              <option value="EN">English</option>
+              <option value="FR">{trad('Français')}</option>
+              <option value="EN">{trad('English')}</option>
             </select>
           </label>
         </div>
         <fieldset className="gs-cases">
-          <legend>Alertes</legend>
+          <legend>{trad('Alertes')}</legend>
           <label>
             <input type="checkbox" checked={s.alerteSms} onChange={(e) => maj('alerteSms', e.target.checked)} />
             SMS
           </label>
           <label>
             <input type="checkbox" checked={s.alerteWa} onChange={(e) => maj('alerteWa', e.target.checked)} />
-            WhatsApp
+            {trad('WhatsApp')}
           </label>
         </fieldset>
         {incoherence ? <p className="gs-modale__note">{incoherence}</p> : null}

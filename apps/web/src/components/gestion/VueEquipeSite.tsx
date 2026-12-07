@@ -5,6 +5,7 @@ import { g, type MembreSiteGestion } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { ChampImage } from './ChampImage';
 import { BoutonAjout, Chargement, Confirmer, EnTete, Etat, ModaleFormulaire, Personne, Vide, usePageLocale } from './Petits';
+import { trad, tradf } from '@/lib/i18n-gestion';
 
 type Valeurs = {
   nom: string;
@@ -41,7 +42,7 @@ function FormulaireMembre({
   return (
     <ModaleFormulaire
       titre={titre}
-      aide="Publiez une photo uniquement avec l’accord de la personne."
+      aide={trad('Publiez une photo uniquement avec l’accord de la personne.')}
       libelle={libelleBouton}
       large
       occupe={occupe}
@@ -49,28 +50,28 @@ function FormulaireMembre({
       onEnvoyer={() => onEnvoyer(v)}
     >
       <label>
-        Nom
-        <input className="gs-champ" {...champ('nom')} required minLength={2} maxLength={120} placeholder="Prénom Nom" autoFocus />
+        {trad('Nom')}
+        <input className="gs-champ" {...champ('nom')} required minLength={2} maxLength={120} placeholder={trad('Prénom Nom')} autoFocus />
       </label>
       <div className="gs-modale__deux">
         <label>
-          Fonction (français)
-          <input className="gs-champ" {...champ('fonctionFr')} required minLength={2} maxLength={120} placeholder="Responsable Assainissement" />
+          {trad('Fonction (français)')}
+          <input className="gs-champ" {...champ('fonctionFr')} required minLength={2} maxLength={120} placeholder={trad('Responsable Assainissement')} />
         </label>
         <label>
-          Fonction (English)
-          <input className="gs-champ" {...champ('fonctionEn')} maxLength={120} placeholder="Head of Sanitation" />
+          {trad('Fonction (English)')}
+          <input className="gs-champ" {...champ('fonctionEn')} maxLength={120} placeholder={trad('Head of Sanitation')} />
         </label>
         <label>
-          Présentation (français, facultatif)
+          {trad('Présentation (français, facultatif)')}
           <input className="gs-champ" {...champ('presentationFr')} maxLength={400} />
         </label>
         <label>
-          Presentation (English, optional)
+          {trad('Presentation (English, optional)')}
           <input className="gs-champ" {...champ('presentationEn')} maxLength={400} />
         </label>
       </div>
-      <ChampImage libelle="Photo (facultatif)" valeur={v.photo || null} dossier="equipe" onChange={(adresse) => setV({ ...v, photo: adresse })} />
+      <ChampImage libelle={trad('Photo (facultatif)')} valeur={v.photo || null} dossier="equipe" onChange={(adresse) => setV({ ...v, photo: adresse })} />
     </ModaleFormulaire>
   );
 }
@@ -108,7 +109,7 @@ export function VueEquipeSite({ ctx }: { ctx: ContexteGestion }) {
         Promise.all(
           aChanger.map(({ id, position }) => g(`/equipe-site/${id}`, { methode: 'PATCH', corps: { ordre: position } })),
         ),
-      'Ordre mis à jour.',
+      trad('Ordre mis à jour.'),
       recharger,
     );
   }
@@ -116,22 +117,22 @@ export function VueEquipeSite({ ctx }: { ctx: ContexteGestion }) {
   return (
     <>
       <EnTete
-        titre="Équipe du site"
-        aide="Les personnes présentées dans « Notre équipe dirigeante » sur le site web (direction, responsables…). Cette liste est indépendante du personnel de terrain : ajouter quelqu’un ici ne lui donne aucun accès."
+        titre={trad('Équipe du site')}
+        aide={trad('Les personnes présentées dans « Notre équipe dirigeante » sur le site web (direction, responsables…). Cette liste est indépendante du personnel de terrain : ajouter quelqu’un ici ne lui donne aucun accès.')}
         actions={
-          <BoutonAjout onClick={() => { setAjout(true); setEdition(null); }}>Ajouter une personne</BoutonAjout>
+          <BoutonAjout onClick={() => { setAjout(true); setEdition(null); }}>{trad('Ajouter une personne')}</BoutonAjout>
         }
       />
 
       {ajout ? (
         <FormulaireMembre
-          titre="Ajouter à l’équipe du site"
+          titre={trad('Ajouter à l’équipe du site')}
           initial={VIDE}
-          libelleBouton="Ajouter au site"
+          libelleBouton={trad('Ajouter au site')}
           occupe={occupe}
           onAnnuler={() => setAjout(false)}
           onEnvoyer={(v) =>
-            void agir(() => g('/equipe-site', { corps: versCorps(v) }), 'Personne ajoutée à l’équipe du site.', () => {
+            void agir(() => g('/equipe-site', { corps: versCorps(v) }), trad('Personne ajoutée à l’équipe du site.'), () => {
               setAjout(false);
               recharger();
             })
@@ -143,7 +144,7 @@ export function VueEquipeSite({ ctx }: { ctx: ContexteGestion }) {
         const m = donnees.find((x) => x.id === edition)!;
         return (
           <FormulaireMembre
-            titre={`Modifier ${m.nom}`}
+            titre={tradf('Modifier {0}', m.nom)}
             initial={{
               nom: m.nom,
               fonctionFr: m.fonctionFr,
@@ -152,11 +153,11 @@ export function VueEquipeSite({ ctx }: { ctx: ContexteGestion }) {
               presentationEn: m.presentationEn ?? '',
               photo: m.photo ?? '',
             }}
-            libelleBouton="Enregistrer"
+            libelleBouton={trad('Enregistrer')}
             occupe={occupe}
             onAnnuler={() => setEdition(null)}
             onEnvoyer={(v) =>
-              void agir(() => g(`/equipe-site/${m.id}`, { methode: 'PATCH', corps: versCorps(v) }), 'Modifications enregistrées.', () => {
+              void agir(() => g(`/equipe-site/${m.id}`, { methode: 'PATCH', corps: versCorps(v) }), trad('Modifications enregistrées.'), () => {
                 setEdition(null);
                 recharger();
               })
@@ -168,7 +169,7 @@ export function VueEquipeSite({ ctx }: { ctx: ContexteGestion }) {
       {!donnees ? (
         <Chargement erreur={erreur} onReessayer={recharger} />
       ) : donnees.length === 0 ? (
-        <Vide icone="equipeSite">Personne pour l’instant. La section « Notre équipe dirigeante » n’apparaît pas sur le site tant que cette liste est vide.</Vide>
+        <Vide icone="equipeSite">{trad('Personne pour l’instant. La section « Notre équipe dirigeante » n’apparaît pas sur le site tant que cette liste est vide.')}</Vide>
       ) : (
         <ul className="gs-cartes-liste gs-cartes-liste--grille gs-cartes-liste--larges">
           {visibles.map((m, i) => {
@@ -178,33 +179,33 @@ export function VueEquipeSite({ ctx }: { ctx: ContexteGestion }) {
                 <>
                   <div className="gs-demande__tete">
                     <Personne nom={m.nom} photo={m.photo} detail={`${m.fonctionFr}${m.fonctionEn ? ` · ${m.fonctionEn}` : ''}`} />
-                    <Etat statut={m.visible ? 'VALIDE' : 'RECUE'} libelle={m.visible ? 'Affichée sur le site' : 'Masquée'} />
+                    <Etat statut={m.visible ? 'VALIDE' : 'RECUE'} libelle={m.visible ? trad('Affichée sur le site') : trad('Masquée')} />
                   </div>
                   {m.presentationFr ? <p className="gs-demande__corps">{m.presentationFr}</p> : null}
                   <div className="gs-actions-ligne gs-actions-ligne--petit">
-                    <button className="gs-bouton" disabled={occupe || index === 0} onClick={() => deplacer(index, -1)} aria-label={`Monter ${m.nom}`} title="Monter">
+                    <button className="gs-bouton" disabled={occupe || index === 0} onClick={() => deplacer(index, -1)} aria-label={tradf('Monter {0}', m.nom)} title={trad('Monter')}>
                       ↑
                     </button>
-                    <button className="gs-bouton" disabled={occupe || index === donnees.length - 1} onClick={() => deplacer(index, 1)} aria-label={`Descendre ${m.nom}`} title="Descendre">
+                    <button className="gs-bouton" disabled={occupe || index === donnees.length - 1} onClick={() => deplacer(index, 1)} aria-label={tradf('Descendre {0}', m.nom)} title={trad('Descendre')}>
                       ↓
                     </button>
                     <button className="gs-bouton" disabled={occupe} onClick={() => { setEdition(m.id); setAjout(false); }}>
-                      Modifier
+                      {trad('Modifier')}
                     </button>
                     <button
                       className="gs-bouton"
                       disabled={occupe}
                       onClick={() =>
-                        void agir(() => g(`/equipe-site/${m.id}`, { methode: 'PATCH', corps: { visible: !m.visible } }), m.visible ? 'Masquée du site.' : 'Affichée sur le site.', recharger)
+                        void agir(() => g(`/equipe-site/${m.id}`, { methode: 'PATCH', corps: { visible: !m.visible } }), m.visible ? trad('Masquée du site.') : trad('Affichée sur le site.'), recharger)
                       }
                     >
-                      {m.visible ? 'Masquer' : 'Afficher'}
+                      {m.visible ? trad('Masquer') : trad('Afficher')}
                     </button>
                     <Confirmer
-                      libelle="Supprimer"
-                      question={`Retirer ${m.nom} de l’équipe du site ? Cela ne supprime aucun accès au back-office.`}
+                      libelle={trad('Supprimer')}
+                      question={tradf('Retirer {0} de l’équipe du site ? Cela ne supprime aucun accès au back-office.', m.nom)}
                       occupe={occupe}
-                      onConfirme={() => void agir(() => g(`/equipe-site/${m.id}`, { methode: 'DELETE' }), 'Personne retirée.', recharger)}
+                      onConfirme={() => void agir(() => g(`/equipe-site/${m.id}`, { methode: 'DELETE' }), trad('Personne retirée.'), recharger)}
                     />
                   </div>
                 </>

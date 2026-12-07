@@ -1,7 +1,7 @@
 'use client';
 
 import { ConnexionFlux } from '@/components/auth/ConnexionFlux';
-import { TEXTES_PERSONNEL, type TextesAuth } from '@/components/auth/textes';
+import { textesPersonnel, type TextesAuth } from '@/components/auth/textes';
 import { texteErreurGestion } from '@/lib/gestion-api';
 import type { Locale } from '@/lib/i18n';
 
@@ -18,9 +18,8 @@ export function ConnexionPersonnel({
   /** Nom de l'espace affiché dans la zone verte (« BENIME Terrain » sur l'application de terrain). */
   titre?: string;
 }) {
-  const textes: TextesAuth = titre
-    ? { ...TEXTES_PERSONNEL, vitrine: { ...TEXTES_PERSONNEL.vitrine, etiquette: titre } }
-    : TEXTES_PERSONNEL;
+  const base = textesPersonnel(locale);
+  const textes: TextesAuth = titre ? { ...base, vitrine: { ...base.vitrine, etiquette: titre } } : base;
   return (
     <ConnexionFlux
       textes={textes}

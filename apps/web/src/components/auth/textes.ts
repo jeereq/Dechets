@@ -195,7 +195,7 @@ const TEXTES_MENAGE: Record<Locale, TextesAuth> = {
 
 export const textesMenage = (locale: Locale): TextesAuth => TEXTES_MENAGE[locale] ?? TEXTES_MENAGE.fr;
 
-/** Équipe BENIME (back-office et application de terrain) : en français. */
+/** Équipe BENIME (back-office et application de terrain). */
 export const TEXTES_PERSONNEL: TextesAuth = {
   ...FR_COMMUN,
   retourSite: 'Retour au site',
@@ -217,3 +217,24 @@ export const TEXTES_PERSONNEL: TextesAuth = {
     oubliCode: { titre: 'Nouveau mot de passe', texte: 'Code envoyé au {telephone}. Entrez-le, puis choisissez votre nouveau mot de passe.' },
   },
 };
+
+/** Équipe BENIME, en anglais (back-office ouvert sous /en/). */
+const TEXTES_PERSONNEL_EN: TextesAuth = {
+  ...TEXTES_MENAGE.en,
+  retourSite: 'Back to the site',
+  vitrine: {
+    etiquette: 'BENIME team',
+    titre: 'Rounds, payments and subscriber follow-up.',
+    texte: 'One access for the back office and the field app.',
+    points: ['Personal sign-in, according to your role', 'Access removed as soon as an account is deactivated', 'Forgot your password: an SMS code is enough'],
+  },
+  ecrans: {
+    mdp: { titre: 'Sign in', texte: 'For the BENIME team only. Enter your number and your password.' },
+    smsTel: { titre: 'Sign in by SMS', texte: 'Enter your number: we send you a six-digit code.' },
+    smsCode: { titre: 'Enter the code you received', texte: 'Code sent to {telephone}.' },
+    oubliTel: { titre: 'Forgot password', texte: 'Enter your number: we send you a code by SMS to choose a new one.' },
+    oubliCode: { titre: 'New password', texte: 'Code sent to {telephone}. Enter it, then choose your new password.' },
+  },
+};
+
+export const textesPersonnel = (locale: Locale): TextesAuth => (locale === 'en' ? TEXTES_PERSONNEL_EN : TEXTES_PERSONNEL);

@@ -8,11 +8,12 @@ import { IconeGestion } from './IconesGestion';
 import { dateFr, NIVEAU_CARBURANT, POINT_DE_CONTROLE, STATUT_VEHICULE, TYPE_VEHICULE } from './libelles';
 import { Chargement, EnTete, ModaleFormulaire, Onglets } from './Petits';
 import { depuisEquipe, memes, TableauPlanning, type Saisie } from './TableauPlanning';
+import { localeDates, trad, tradf } from '@/lib/i18n-gestion';
 
 const aujourdhui = () => new Date(Date.now() + 3600 * 1000).toISOString().slice(0, 10);
 const decaler = (date: string, jours: number) => new Date(Date.parse(date) + jours * 86400000).toISOString().slice(0, 10);
 const longue = (date: string) => {
-  const t = new Date(`${date}T00:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const t = new Date(`${date}T00:00:00Z`).toLocaleDateString(localeDates(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
   return t.charAt(0).toUpperCase() + t.slice(1);
 };
 
@@ -35,7 +36,7 @@ function CarteEquipe({
   const modifie = !memes(s, initial);
   const ferme = planning.passe;
   const a = equipe.affectation;
-  const nomEquipe = (id: string | null) => planning.equipes.find((x) => x.id === id)?.nom ?? 'une autre équipe';
+  const nomEquipe = (id: string | null) => planning.equipes.find((x) => x.id === id)?.nom ?? trad('une autre équipe');
 
   const personnes = (poste: string) =>
     planning.personnel
@@ -43,7 +44,7 @@ function CarteEquipe({
       .sort((x, y) => Number(y.equipeHabituelle === equipe.id) - Number(x.equipeHabituelle === equipe.id) || x.nom.localeCompare(y.nom));
   const libre = (p: { equipeId: string | null }) => p.equipeId === null || p.equipeId === equipe.id;
   const etiquette = (p: { nom: string; equipeHabituelle: string | null; equipeId: string | null }) =>
-    `${p.nom}${p.equipeHabituelle === equipe.id ? ' (habituel)' : ''}${libre(p) ? '' : ` — ${nomEquipe(p.equipeId)}`}`;
+    `${p.nom}${p.equipeHabituelle === equipe.id ? trad(' (habituel)') : ''}${libre(p) ? '' : ` — ${nomEquipe(p.equipeId)}`}`;
 
   const eboueurs = personnes('EBOUEUR');
   const enregistrer = () =>
@@ -53,7 +54,7 @@ function CarteEquipe({
           methode: 'PUT',
           corps: { vehiculeId: s.vehiculeId || null, chauffeurId: s.chauffeurId || null, superviseurId: s.superviseurId || null, eboueurIds: s.eboueurIds },
         }),
-      `${equipe.nom} enregistrée pour ${longue(planning.date).toLowerCase()}.`,
+      tradf('{0} enregistrée pour {1}.', equipe.nom, longue(planning.date).toLowerCase()),
       onChange,
     );
 
@@ -63,24 +64,24 @@ function CarteEquipe({
         <div>
           <h2>{equipe.nom}</h2>
           <p className="gs-discret">
-            {equipe.travaille ? 'Travaille ce jour-là' : 'Ne travaille pas ce jour-là d’habitude'} · habituellement {TYPE_VEHICULE[equipe.vehiculeHabituel]!.toLowerCase()}
+            {equipe.travaille ? trad('Travaille ce jour-là') : trad('Ne travaille pas ce jour-là d’habitude')} {trad('· habituellement')}{' '}{TYPE_VEHICULE[equipe.vehiculeHabituel]!.toLowerCase()}
           </p>
         </div>
         <div className="gp-equipe__etat">
         {a ? (
           a.publieLe && a.aPrevenir === 0 ? (
-            <span className="gs-etat gs-etat--ok">Publié</span>
+            <span className="gs-etat gs-etat--ok">{trad('Publié')}</span>
           ) : a.publieLe ? (
-            <span className="gs-etat gs-etat--attente">{a.aPrevenir} à reprévenir</span>
+            <span className="gs-etat gs-etat--attente">{a.aPrevenir} {trad('à reprévenir')}</span>
           ) : (
-            <span className="gs-etat gs-etat--neutre">Brouillon</span>
+            <span className="gs-etat gs-etat--neutre">{trad('Brouillon')}</span>
           )
         ) : (
-          <span className="gs-etat gs-etat--neutre">Non planifiée</span>
+          <span className="gs-etat gs-etat--neutre">{trad('Non planifiée')}</span>
         )}
           {equipe.travaille || a ? (
             <button type="button" className="gs-lien-fleche" onClick={() => ctx.aller('tournees', `tournee:${planning.date}:${equipe.id}`)}>
-              Voir la tournée
+              {trad('Voir la tournée')}
               <IconeGestion nom="droite" taille={16} />
             </button>
           ) : null}
@@ -95,25 +96,25 @@ function CarteEquipe({
 
       {a?.sortie?.departLe ? (
         <p className="gp-sortie">
-          <strong>{a.sortie.retourLe ? 'Rentré' : 'Parti'}</strong>
-          {' · départ '}
-          {new Date(a.sortie.departLe).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Kinshasa' })}
-          {a.sortie.kmDepart !== null ? `, ${a.sortie.kmDepart.toLocaleString('fr-FR')} km` : ''}
-          {a.sortie.carburantDepart ? `, carburant ${NIVEAU_CARBURANT[a.sortie.carburantDepart]}` : ''}
+          <strong>{a.sortie.retourLe ? trad('Rentré') : trad('Parti')}</strong>
+          {trad(' · départ ')}
+          {new Date(a.sortie.departLe).toLocaleTimeString(localeDates(), { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Kinshasa' })}
+          {a.sortie.kmDepart !== null ? tradf(', {0} km', a.sortie.kmDepart.toLocaleString(localeDates())) : ''}
+          {a.sortie.carburantDepart ? tradf(', carburant {0}', NIVEAU_CARBURANT[a.sortie.carburantDepart]) : ''}
           {a.sortie.retourLe
-            ? ` · retour ${new Date(a.sortie.retourLe).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Kinshasa' })}${a.sortie.kmRetour !== null && a.sortie.kmDepart !== null ? `, ${(a.sortie.kmRetour - a.sortie.kmDepart).toLocaleString('fr-FR')} km parcourus` : ''}`
+            ? tradf(' · retour {0}{1}', new Date(a.sortie.retourLe).toLocaleTimeString(localeDates(), { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Kinshasa' }), a.sortie.kmRetour !== null && a.sortie.kmDepart !== null ? tradf(', {0} km parcourus', (a.sortie.kmRetour - a.sortie.kmDepart).toLocaleString(localeDates())) : '')
             : ''}
           {a.sortie.controlesRates.length ? (
-            <span className="gp-sortie__rate"> · À revoir : {a.sortie.controlesRates.map((k) => POINT_DE_CONTROLE[k] ?? k).join(', ')}</span>
+            <span className="gp-sortie__rate"> {trad('· À revoir :')}{' '}{a.sortie.controlesRates.map((k) => POINT_DE_CONTROLE[k] ?? k).join(', ')}</span>
           ) : null}
         </p>
       ) : null}
 
       <div className="gp-champs">
         <label>
-          Véhicule
+          {trad('Véhicule')}
           <select className="gs-champ" disabled={ferme} value={s.vehiculeId} onChange={(e) => setS({ ...s, vehiculeId: e.target.value })}>
-            <option value="">Aucun</option>
+            <option value="">{trad('Aucun')}</option>
             {planning.vehicules.map((v) => {
               const indispo = v.statut !== 'DISPONIBLE';
               const pris = v.equipeId !== null && v.equipeId !== equipe.id;
@@ -126,18 +127,18 @@ function CarteEquipe({
           </select>
         </label>
         <label>
-          Chauffeur
+          {trad('Chauffeur')}
           <select className="gs-champ" disabled={ferme} value={s.chauffeurId} onChange={(e) => setS({ ...s, chauffeurId: e.target.value })}>
-            <option value="">Aucun</option>
+            <option value="">{trad('Aucun')}</option>
             {personnes('CHAUFFEUR').map((p) => (
               <option key={p.id} value={p.id} disabled={!libre(p) && p.id !== s.chauffeurId}>{etiquette(p)}</option>
             ))}
           </select>
         </label>
         <label>
-          Superviseur
+          {trad('Superviseur')}
           <select className="gs-champ" disabled={ferme} value={s.superviseurId} onChange={(e) => setS({ ...s, superviseurId: e.target.value })}>
-            <option value="">Aucun</option>
+            <option value="">{trad('Aucun')}</option>
             {personnes('SUPERVISEUR').map((p) => (
               <option key={p.id} value={p.id} disabled={!libre(p) && p.id !== s.superviseurId}>{etiquette(p)}</option>
             ))}
@@ -146,8 +147,8 @@ function CarteEquipe({
       </div>
 
       <fieldset className="gp-eboueurs" disabled={ferme}>
-        <legend>Éboueurs</legend>
-        {eboueurs.length === 0 ? <span className="gs-discret">Aucun éboueur dans l’équipe terrain.</span> : null}
+        <legend>{trad('Éboueurs')}</legend>
+        {eboueurs.length === 0 ? <span className="gs-discret">{trad('Aucun éboueur dans l’équipe terrain.')}</span> : null}
         {eboueurs.map((p) => {
           const coche = s.eboueurIds.includes(p.id);
           return (
@@ -166,15 +167,15 @@ function CarteEquipe({
 
       {!ferme ? (
         <footer className="gs-theme__pied">
-          <button className="gs-bouton gs-bouton--plein" disabled={occupe || !modifie} onClick={enregistrer}>Enregistrer</button>
-          {modifie ? <button className="gs-bouton" onClick={() => setS(initial)}>Annuler</button> : null}
+          <button className="gs-bouton gs-bouton--plein" disabled={occupe || !modifie} onClick={enregistrer}>{trad('Enregistrer')}</button>
+          {modifie ? <button className="gs-bouton" onClick={() => setS(initial)}>{trad('Annuler')}</button> : null}
           {a && !modifie ? (
             <button
               className="gs-bouton gs-bouton--danger"
               disabled={occupe}
-              onClick={() => void agir(() => g(`/planning/${planning.date}/${equipe.id}`, { methode: 'DELETE' }), `${equipe.nom} retirée du planning.`, onChange)}
+              onClick={() => void agir(() => g(`/planning/${planning.date}/${equipe.id}`, { methode: 'DELETE' }), tradf('{0} retirée du planning.', equipe.nom), onChange)}
             >
-              Retirer du planning
+              {trad('Retirer du planning')}
             </button>
           ) : null}
         </footer>
@@ -241,58 +242,58 @@ export function VuePlanning({ ctx }: { ctx: ContexteGestion }) {
       const r = await g<{ equipes: number; envoyes: number; echecs: string[] }>(`/planning/${date}/publier`, { methode: 'POST' });
       ctx.annoncer(
         r.echecs.length
-          ? `${r.envoyes} SMS envoyés. Échec pour : ${r.echecs.join(', ')}.`
-          : `Planning publié : ${r.envoyes} SMS envoyés.`,
+          ? tradf('{0} SMS envoyés. Échec pour : {1}.', r.envoyes, r.echecs.join(', '))
+          : tradf('Planning publié : {0} SMS envoyés.', r.envoyes),
         r.echecs.length === 0,
       );
       recharger();
     } catch (e) {
-      ctx.annoncer(e instanceof Error ? e.message : 'La publication a échoué.', false);
+      ctx.annoncer(e instanceof Error ? e.message : trad('La publication a échoué.'), false);
     }
   }
 
   return (
     <>
       <EnTete
-        titre="Planning du jour"
-        aide="Choisissez pour chaque équipe son véhicule, son chauffeur, son superviseur et ses éboueurs. En publiant, chaque personne reçoit un SMS et retrouve sa journée dans l’application terrain."
+        titre={trad('Planning du jour')}
+        aide={trad('Choisissez pour chaque équipe son véhicule, son chauffeur, son superviseur et ses éboueurs. En publiant, chaque personne reçoit un SMS et retrouve sa journée dans l’application terrain.')}
         actions={
           <>
             {donnees && planifiees.length > 0 ? (
               <>
-                <button className="gs-bouton" onClick={() => window.print()}>Imprimer</button>
-                <button className="gs-bouton" onClick={() => exporter(donnees)}>Excel</button>
+                <button className="gs-bouton" onClick={() => window.print()}>{trad('Imprimer')}</button>
+                <button className="gs-bouton" onClick={() => exporter(donnees)}>{trad('Excel')}</button>
                 {!donnees.passe || planifiees.length > 0 ? (
-                  <button className="gs-bouton" onClick={() => setDupliquer(true)}>Appliquer à d’autres jours</button>
+                  <button className="gs-bouton" onClick={() => setDupliquer(true)}>{trad('Appliquer à d’autres jours')}</button>
                 ) : null}
               </>
             ) : null}
             <button className="gs-bouton gs-bouton--plein" disabled={!peutPublier || occupe} onClick={() => void agir(async () => { await publier(); }, '')}>
-              {nonPubliees > 0 ? 'Publier et prévenir' : `Prévenir les changements (${aPrevenir})`}
+              {nonPubliees > 0 ? trad('Publier et prévenir') : tradf('Prévenir les changements ({0})', aPrevenir)}
             </button>
           </>
         }
       />
 
       <div className="gp-jour">
-        <button className="gs-bouton" onClick={() => setDate(decaler(date, -1))} aria-label="Jour précédent">
+        <button className="gs-bouton" onClick={() => setDate(decaler(date, -1))} aria-label={trad('Jour précédent')}>
           <IconeGestion nom="gauche" taille={18} />
         </button>
         <label className="gp-jour__date">
           <span className="gp-jour__long">{longue(date)}</span>
-          <input className="gs-champ gs-champ--discret" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Choisir un jour" />
+          <input className="gs-champ gs-champ--discret" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label={trad('Choisir un jour')} />
         </label>
-        <button className="gs-bouton" onClick={() => setDate(decaler(date, 1))} aria-label="Jour suivant">
+        <button className="gs-bouton" onClick={() => setDate(decaler(date, 1))} aria-label={trad('Jour suivant')}>
           <IconeGestion nom="droite" taille={18} />
         </button>
-        {date !== aujourdhui() ? <button className="gs-bouton" onClick={() => setDate(aujourdhui())}>Aujourd’hui</button> : null}
-        {donnees?.passe ? <span className="gs-etat gs-etat--neutre">Jour passé : consultation seulement</span> : null}
+        {date !== aujourdhui() ? <button className="gs-bouton" onClick={() => setDate(aujourdhui())}>{trad('Aujourd’hui')}</button> : null}
+        {donnees?.passe ? <span className="gs-etat gs-etat--neutre">{trad('Jour passé : consultation seulement')}</span> : null}
       </div>
 
       {donnees && !donnees.passe ? (
         <div className="gp-copie">
-          <span className="gs-discret">Reprendre le planning du</span>
-          <input className="gs-champ gs-champ--discret" type="date" value={source} onChange={(e) => setSource(e.target.value)} aria-label="Jour à copier" />
+          <span className="gs-discret">{trad('Reprendre le planning du')}</span>
+          <input className="gs-champ gs-champ--discret" type="date" value={source} onChange={(e) => setSource(e.target.value)} aria-label={trad('Jour à copier')} />
           <button
             className="gs-bouton"
             disabled={occupe || !source || source === date}
@@ -300,14 +301,14 @@ export function VuePlanning({ ctx }: { ctx: ContexteGestion }) {
               void agir(async () => {
                 const r = await g<{ copiees: number; ignores: string[] }>(`/planning/${date}/copier`, { methode: 'POST', corps: { depuis: source } });
                 ctx.annoncer(
-                  `${r.copiees} équipe${r.copiees > 1 ? 's' : ''} reprise${r.copiees > 1 ? 's' : ''} depuis le ${dateFr(source)}.${r.ignores.length ? ` À revoir : ${r.ignores.join(' ; ')}.` : ''}`,
+                  tradf('{0} équipe{1} reprise{2} depuis le {3}.{4}', r.copiees, r.copiees > 1 ? 's' : '', r.copiees > 1 ? 's' : '', dateFr(source), r.ignores.length ? tradf(' À revoir : {0}.', r.ignores.join(' ; ')) : ''),
                   true,
                 );
                 recharger();
               }, '')
             }
           >
-            Copier
+            {trad('Copier')}
           </button>
         </div>
       ) : null}
@@ -315,48 +316,48 @@ export function VuePlanning({ ctx }: { ctx: ContexteGestion }) {
       {!donnees ? (
         <Chargement erreur={erreur} onReessayer={recharger} />
       ) : equipes.length === 0 ? (
-        <p className="gs-vide">Aucune équipe n’existe encore. Créez-les dans « Tournées ».</p>
+        <p className="gs-vide">{trad('Aucune équipe n’existe encore. Créez-les dans « Tournées ».')}</p>
       ) : (
         <>
           <Onglets
-            etiquette="Présentation du planning"
+            etiquette={trad('Présentation du planning')}
             actif={vue}
             onChange={changerVue}
             onglets={[
-              { id: 'tableau', libelle: 'Tableau' },
-              { id: 'cartes', libelle: 'Cartes' },
+              { id: 'tableau', libelle: trad('Tableau') },
+              { id: 'cartes', libelle: trad('Cartes') },
             ]}
           />
-          <div className="gs-filtres gt-filtres-passages" aria-label="Filtrer les équipes du planning">
+          <div className="gs-filtres gt-filtres-passages" aria-label={trad('Filtrer les équipes du planning')}>
             <label className="gs-etiquette gt-filtres-passages__recherche">
-              Recherche
-              <input className="gs-champ" type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Équipe, personne ou véhicule" />
+              {trad('Recherche')}
+              <input className="gs-champ" type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder={trad('Équipe, personne ou véhicule')} />
             </label>
             <label className="gs-etiquette">
-              État
+              {trad('État')}
               <select className="gs-champ" value={filtreEtat} onChange={(e) => setFiltreEtat(e.target.value)}>
-                <option value="">Toutes ({ordonnees.length})</option>
-                <option value="NON_PLANIFIEE">Non planifiées ({nEtat('NON_PLANIFIEE')})</option>
-                <option value="BROUILLON">Brouillons ({nEtat('BROUILLON')})</option>
-                <option value="A_PREVENIR">À reprévenir ({nEtat('A_PREVENIR')})</option>
-                <option value="PUBLIEE">Publiées ({nEtat('PUBLIEE')})</option>
-                <option value="ALERTES">Avec une alerte ({nEtat('ALERTES')})</option>
+                <option value="">{trad('Toutes (')}{ordonnees.length})</option>
+                <option value="NON_PLANIFIEE">{trad('Non planifiées (')}{nEtat('NON_PLANIFIEE')})</option>
+                <option value="BROUILLON">{trad('Brouillons (')}{nEtat('BROUILLON')})</option>
+                <option value="A_PREVENIR">{trad('À reprévenir (')}{nEtat('A_PREVENIR')})</option>
+                <option value="PUBLIEE">{trad('Publiées (')}{nEtat('PUBLIEE')})</option>
+                <option value="ALERTES">{trad('Avec une alerte (')}{nEtat('ALERTES')})</option>
               </select>
             </label>
             <label className="gs-etiquette">
-              Ce jour-là
+              {trad('Ce jour-là')}
               <select className="gs-champ" value={filtreJour} onChange={(e) => setFiltreJour(e.target.value)}>
-                <option value="">Toutes les équipes</option>
-                <option value="TRAVAILLE">Jour de travail</option>
-                <option value="REPOS">Repos habituel</option>
+                <option value="">{trad('Toutes les équipes')}</option>
+                <option value="TRAVAILLE">{trad('Jour de travail')}</option>
+                <option value="REPOS">{trad('Repos habituel')}</option>
               </select>
             </label>
             <label className="gs-etiquette">
-              Véhicule habituel
+              {trad('Véhicule habituel')}
               <select className="gs-champ" value={filtreVehicule} onChange={(e) => setFiltreVehicule(e.target.value)}>
-                <option value="">Tous</option>
-                <option value="TRICYCLE">Tricycle</option>
-                <option value="CAMION">Camion</option>
+                <option value="">{trad('Tous')}</option>
+                <option value="TRICYCLE">{trad('Tricycle')}</option>
+                <option value="CAMION">{trad('Camion')}</option>
               </select>
             </label>
             {filtresActifs ? (
@@ -370,14 +371,14 @@ export function VuePlanning({ ctx }: { ctx: ContexteGestion }) {
                   setFiltreVehicule('');
                 }}
               >
-                Effacer les filtres ({filtresActifs})
+                {trad('Effacer les filtres (')}{filtresActifs})
               </button>
             ) : null}
           </div>
           {vue === 'tableau' ? (
             <TableauPlanning planning={donnees} lignes={affichees} ctx={ctx} onEnregistre={recharger} />
           ) : affichees.length === 0 ? (
-            <p className="gs-vide">Aucune équipe ne correspond à ces filtres.</p>
+            <p className="gs-vide">{trad('Aucune équipe ne correspond à ces filtres.')}</p>
           ) : (
             <div className="gp-grille">
               {affichees.map((e) => (
@@ -404,14 +405,14 @@ function lignesPlanning(p: Planning) {
       chauffeur: nom(e, 'CHAUFFEUR'),
       superviseur: nom(e, 'SUPERVISEUR'),
       eboueurs: nom(e, 'EBOUEUR'),
-      etat: e.affectation!.publieLe ? 'Publié' : 'Brouillon',
+      etat: e.affectation!.publieLe ? trad('Publié') : trad('Brouillon'),
     }));
 }
 
 function exporter(p: Planning) {
   telechargerTableur(`planning-${p.date}`, [
-    [`Planning du ${longue(p.date).toLowerCase()}`],
-    ['Équipe', 'Véhicule', 'Chauffeur', 'Superviseur', 'Éboueurs', 'État'],
+    [tradf('Planning du {0}', longue(p.date).toLowerCase())],
+    [trad('Équipe'), trad('Véhicule'), trad('Chauffeur'), trad('Superviseur'), trad('Éboueurs'), trad('État')],
     ...lignesPlanning(p).map((l) => [l.equipe, l.vehicule, l.chauffeur, l.superviseur, l.eboueurs, l.etat]),
   ]);
 }
@@ -421,15 +422,15 @@ function FeuilleImpression({ planning }: { planning: Planning }) {
   const lignes = lignesPlanning(planning);
   return (
     <section className="gp-impression" aria-hidden="true">
-      <h1>BENIME CONGO — Planning du {longue(planning.date).toLowerCase()}</h1>
+      <h1>{trad('BENIME CONGO — Planning du')}{' '}{longue(planning.date).toLowerCase()}</h1>
       <table>
         <thead>
           <tr>
-            <th>Équipe</th>
-            <th>Véhicule</th>
-            <th>Chauffeur</th>
-            <th>Superviseur</th>
-            <th>Éboueurs</th>
+            <th>{trad('Équipe')}</th>
+            <th>{trad('Véhicule')}</th>
+            <th>{trad('Chauffeur')}</th>
+            <th>{trad('Superviseur')}</th>
+            <th>{trad('Éboueurs')}</th>
           </tr>
         </thead>
         <tbody>
@@ -444,12 +445,12 @@ function FeuilleImpression({ planning }: { planning: Planning }) {
           ))}
         </tbody>
       </table>
-      <p>Imprimé le {new Date().toLocaleDateString('fr-FR', { timeZone: 'Africa/Kinshasa' })}</p>
+      <p>{trad('Imprimé le')}{' '}{new Date().toLocaleDateString(localeDates(), { timeZone: 'Africa/Kinshasa' })}</p>
     </section>
   );
 }
 
-const JOURS_SEMAINE = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+const JOURS_SEMAINE = [trad('Lun'), trad('Mar'), trad('Mer'), trad('Jeu'), trad('Ven'), trad('Sam'), trad('Dim')];
 const jourIso = (d: string) => ((new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
 
 /** Applique le planning du jour affiché à une période : seulement les jours de semaine cochés. */
@@ -471,15 +472,15 @@ function ModaleDupliquer({ ctx, date, onFermer }: { ctx: ContexteGestion; date: 
   if (resultat) {
     const total = resultat.reduce((n, j) => n + j.copiees, 0);
     return (
-      <ModaleFormulaire titre="Planning appliqué" libelle="Fermer" onFermer={onFermer} onEnvoyer={onFermer}>
+      <ModaleFormulaire titre={trad('Planning appliqué')} libelle={trad('Fermer')} onFermer={onFermer} onEnvoyer={onFermer}>
         <p>
-          {total} équipe{total > 1 ? 's' : ''} planifiée{total > 1 ? 's' : ''} sur {resultat.length} jour{resultat.length > 1 ? 's' : ''}. Pensez à publier chaque jour pour prévenir les personnes.
+          {total} {trad('équipe')}{total > 1 ? 's' : ''} {trad('planifiée')}{total > 1 ? 's' : ''} {trad('sur')}{' '}{resultat.length} {trad('jour')}{resultat.length > 1 ? 's' : ''}{trad('. Pensez à publier chaque jour pour prévenir les personnes.')}
         </p>
         <ul className="gp-resultats">
           {resultat.map((j) => (
             <li key={j.date}>
-              <strong>{longue(j.date)}</strong> : {j.copiees} équipe{j.copiees > 1 ? 's' : ''}
-              {j.ignores.length ? <span className="gs-discret"> — à revoir : {j.ignores.join(' ; ')}</span> : null}
+              <strong>{longue(j.date)}</strong> : {j.copiees} {trad('équipe')}{j.copiees > 1 ? 's' : ''}
+              {j.ignores.length ? <span className="gs-discret"> {trad('— à revoir :')}{' '}{j.ignores.join(' ; ')}</span> : null}
             </li>
           ))}
         </ul>
@@ -489,9 +490,9 @@ function ModaleDupliquer({ ctx, date, onFermer }: { ctx: ContexteGestion; date: 
 
   return (
     <ModaleFormulaire
-      titre="Appliquer à d’autres jours"
-      aide={`Le planning du ${longue(date).toLowerCase()} est recopié sur les jours choisis. Ce qui n’est plus possible (véhicule en panne, personne inactive) est laissé de côté et signalé.`}
-      libelle={cibles.length ? `Appliquer à ${cibles.length} jour${cibles.length > 1 ? 's' : ''}` : 'Appliquer'}
+      titre={trad('Appliquer à d’autres jours')}
+      aide={tradf('Le planning du {0} est recopié sur les jours choisis. Ce qui n’est plus possible (véhicule en panne, personne inactive) est laissé de côté et signalé.', longue(date).toLowerCase())}
+      libelle={cibles.length ? tradf('Appliquer à {0} jour{1}', cibles.length, cibles.length > 1 ? 's' : '') : trad('Appliquer')}
       occupe={occupe}
       desactive={cibles.length === 0 || trop}
       onFermer={onFermer}
@@ -504,16 +505,16 @@ function ModaleDupliquer({ ctx, date, onFermer }: { ctx: ContexteGestion; date: 
     >
       <div className="gs-modale__deux">
         <label>
-          Du
+          {trad('Du')}
           <input className="gs-champ" type="date" value={du} min={aujourdhui()} onChange={(e) => setDu(e.target.value)} required />
         </label>
         <label>
-          Au
+          {trad('Au')}
           <input className="gs-champ" type="date" value={au} min={du} onChange={(e) => setAu(e.target.value)} required />
         </label>
       </div>
       <fieldset className="gs-jours gs-jours--abonne">
-        <legend>Jours de la semaine</legend>
+        <legend>{trad('Jours de la semaine')}</legend>
         {JOURS_SEMAINE.map((j, i) => (
           <label key={j} className={`gs-jour${jours.includes(i + 1) ? ' gs-jour--actif' : ''}`}>
             <input type="checkbox" checked={jours.includes(i + 1)} onChange={(e) => setJours(e.target.checked ? [...jours, i + 1] : jours.filter((x) => x !== i + 1))} />
@@ -523,14 +524,14 @@ function ModaleDupliquer({ ctx, date, onFermer }: { ctx: ContexteGestion; date: 
       </fieldset>
       <label className="gp-case">
         <input type="checkbox" checked={remplacer} onChange={(e) => setRemplacer(e.target.checked)} />
-        Remplacer ce qui est déjà planifié ces jours-là
+        {trad('Remplacer ce qui est déjà planifié ces jours-là')}
       </label>
       <p className="gs-modale__note">
         {trop
-          ? 'Choisissez une période de deux mois au plus.'
+          ? trad('Choisissez une période de deux mois au plus.')
           : cibles.length === 0
-            ? 'Aucun jour à venir dans cette période.'
-            : `${cibles.length} jour${cibles.length > 1 ? 's' : ''} : ${cibles.slice(0, 6).map((d) => dateFr(d)).join(', ')}${cibles.length > 6 ? '…' : ''}.${remplacer ? ' Leur planning actuel sera remplacé.' : ' Les équipes déjà planifiées ces jours-là sont gardées.'}`}
+            ? trad('Aucun jour à venir dans cette période.')
+            : tradf('{0} jour{1} : {2}{3}.{4}', cibles.length, cibles.length > 1 ? 's' : '', cibles.slice(0, 6).map((d) => dateFr(d)).join(', '), cibles.length > 6 ? '…' : '', remplacer ? trad(' Leur planning actuel sera remplacé.') : trad(' Les équipes déjà planifiées ces jours-là sont gardées.'))}
       </p>
     </ModaleFormulaire>
   );

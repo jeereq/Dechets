@@ -5,6 +5,7 @@ import { g, type CommuneGestion, type ContactGestion, type Page } from '@/lib/ge
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { dateFr, dateHeureFr, STATUT_COMMUNE } from './libelles';
 import { Chargement, Confirmer, EnTete, Etat, Onglets, Pagination, TAILLE_PAGE, Vide, usePageLocale } from './Petits';
+import { trad, tradf } from '@/lib/i18n-gestion';
 
 export function VueZones({ ctx }: { ctx: ContexteGestion }) {
   const { donnees, erreur, recharger } = useCharge<CommuneGestion[]>('/communes', ctx);
@@ -23,17 +24,17 @@ export function VueZones({ ctx }: { ctx: ContexteGestion }) {
   return (
     <>
       <EnTete
-        titre="Zones et contacts"
-        aide="Ouvrir une commune la montre en vert sur le site. Ensuite, prévenez par SMS les personnes qui attendaient."
+        titre={trad('Zones et contacts')}
+        aide={trad('Ouvrir une commune la montre en vert sur le site. Ensuite, prévenez par SMS les personnes qui attendaient.')}
       />
 
       <Onglets
-        etiquette="Zones et messages"
+        etiquette={trad('Zones et messages')}
         actif={onglet}
         onChange={setOnglet}
         onglets={[
-          { id: 'communes', libelle: 'Communes', compte: enAttente },
-          { id: 'messages', libelle: 'Messages du site', compte: aTraiter },
+          { id: 'communes', libelle: trad('Communes'), compte: enAttente },
+          { id: 'messages', libelle: trad('Messages du site'), compte: aTraiter },
         ]}
       />
 
@@ -44,10 +45,10 @@ export function VueZones({ ctx }: { ctx: ContexteGestion }) {
           <table className="gs-tableau">
             <thead>
               <tr>
-                <th>Commune</th>
-                <th>État sur le site</th>
-                <th className="gs-droite">Abonnés</th>
-                <th className="gs-droite">À prévenir</th>
+                <th>{trad('Commune')}</th>
+                <th>{trad('État sur le site')}</th>
+                <th className="gs-droite">{trad('Abonnés')}</th>
+                <th className="gs-droite">{trad('À prévenir')}</th>
                 <th />
               </tr>
             </thead>
@@ -56,15 +57,15 @@ export function VueZones({ ctx }: { ctx: ContexteGestion }) {
                 <tr key={c.slug}>
                   <td>
                     <strong>{c.nom}</strong>
-                    {c.ouverteLe ? <span className="gs-discret">depuis le {dateFr(c.ouverteLe)}</span> : null}
+                    {c.ouverteLe ? <span className="gs-discret">{trad('depuis le')}{' '}{dateFr(c.ouverteLe)}</span> : null}
                   </td>
                   <td>
                     <select
                       className="gs-champ gs-champ--discret"
                       value={c.statut}
                       disabled={occupe || !ctx.peut('zones.gerer')}
-                      aria-label={`État de ${c.nom}`}
-                      onChange={(e) => void agir(() => g(`/communes/${c.slug}`, { methode: 'PATCH', corps: { statut: e.target.value } }), `${c.nom} : état mis à jour.`, recharger)}
+                      aria-label={tradf('État de {0}', c.nom)}
+                      onChange={(e) => void agir(() => g(`/communes/${c.slug}`, { methode: 'PATCH', corps: { statut: e.target.value } }), tradf('{0} : état mis à jour.', c.nom), recharger)}
                     >
                       {Object.entries(STATUT_COMMUNE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                     </select>
@@ -75,14 +76,14 @@ export function VueZones({ ctx }: { ctx: ContexteGestion }) {
                     {ctx.peut('zones.gerer') && c.statut === 'OUVERTE' && c.leadsEnAttente > 0 ? (
                       <Confirmer
                         danger={false}
-                        libelle="Prévenir"
-                        question={`Envoyer un SMS aux ${c.leadsEnAttente} personnes qui attendent ${c.nom} ?`}
+                        libelle={trad('Prévenir')}
+                        question={tradf('Envoyer un SMS aux {0} personnes qui attendent {1} ?', c.leadsEnAttente, c.nom)}
                         occupe={occupe}
                         onConfirme={() =>
                           void agir(
                             async () => {
                               const r = await g<{ envoyes: number; echecs: number }>(`/communes/${c.slug}/prevenir`, { corps: {} });
-                              ctx.annoncer(`${r.envoyes} SMS envoyés${r.echecs ? `, ${r.echecs} échecs` : ''}.`, r.echecs === 0);
+                              ctx.annoncer(tradf('{0} SMS envoyés{1}.', r.envoyes, r.echecs ? tradf(', {0} échecs', r.echecs) : ''), r.echecs === 0);
                             },
                             '',
                             recharger,
@@ -102,7 +103,7 @@ export function VueZones({ ctx }: { ctx: ContexteGestion }) {
       {onglet !== 'messages' ? null : !contacts ? (
         <Chargement />
       ) : contacts.length === 0 ? (
-        <Vide>Aucun message.</Vide>
+        <Vide>{trad('Aucun message.')}</Vide>
       ) : (
         <ul className="gs-cartes-liste">
           {contacts.map((m) => (
@@ -115,13 +116,13 @@ export function VueZones({ ctx }: { ctx: ContexteGestion }) {
                     {m.email ? <> · <a href={`mailto:${m.email}`}>{m.email}</a></> : null} · {dateHeureFr(m.creeLe)}
                   </div>
                 </div>
-                <Etat statut={m.traiteLe ? 'TERMINEE' : 'RECUE'} libelle={m.traiteLe ? 'Traité' : 'À traiter'} />
+                <Etat statut={m.traiteLe ? 'TERMINEE' : 'RECUE'} libelle={m.traiteLe ? trad('Traité') : trad('À traiter')} />
               </div>
               <p className="gs-demande__corps">{m.message}</p>
               {!m.traiteLe ? (
                 <div className="gs-actions-ligne">
-                  <button className="gs-bouton" disabled={occupe} onClick={() => void agir(() => g(`/contacts/${m.id}/traiter`, { corps: {} }), 'Message marqué comme traité.', rechargerContacts)}>
-                    Marquer traité
+                  <button className="gs-bouton" disabled={occupe} onClick={() => void agir(() => g(`/contacts/${m.id}/traiter`, { corps: {} }), trad('Message marqué comme traité.'), rechargerContacts)}>
+                    {trad('Marquer traité')}
                   </button>
                 </div>
               ) : null}

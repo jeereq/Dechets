@@ -5,8 +5,9 @@ import { getTarifs, type TarifPublic } from '@/lib/api';
 import type { DeviseGestion } from '@/lib/gestion-api';
 import { ChampMontant, lireNombre } from './ChampMontant';
 import { ChoixCartes } from './ChampsFormulaire';
+import { langueGestion, localeDates, trad, tradf } from '@/lib/i18n-gestion';
 
-export const JOURS_COURTS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+export const JOURS_COURTS = [trad('Lun'), trad('Mar'), trad('Mer'), trad('Jeu'), trad('Ven'), trad('Sam'), trad('Dim')];
 export const JOURS_LONGS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
 
 export interface SaisieAbonnement {
@@ -44,7 +45,7 @@ export function corpsAbonnement(s: SaisieAbonnement) {
 export function rythme(n: number | null, jours: number[]) {
   if (!n && jours.length === 0) return null;
   const nb = n ?? jours.length;
-  const texte = `${nb} évacuation${nb > 1 ? 's' : ''} par semaine`;
+  const texte = tradf('{0} évacuation{1} par semaine', nb, nb > 1 ? 's' : '');
   return jours.length ? `${texte} : ${jours.map((j) => JOURS_LONGS[j - 1]).join(', ')}` : texte;
 }
 
@@ -76,25 +77,25 @@ export function ChampsAbonnement({
   const types = grille.filter((t) => t.formule === s.formule);
   const type = grille.find((t) => t.id === s.tarifId);
   const n = Number(s.evacuations || 0);
-  const montant = (t: TarifPublic) => `${t.montant.toLocaleString('fr-FR').replace(/ | /g, ' ')} ${t.devise === 'CDF' ? 'FC' : t.devise}`;
+  const montant = (t: TarifPublic) => `${t.montant.toLocaleString(localeDates()).replace(/ | /g, ' ')} ${t.devise === 'CDF' ? 'FC' : t.devise}`;
 
   return (
     <>
       <ChoixCartes
-        legende="Formule"
+        legende={trad('Formule')}
         valeur={s.formule}
         colonnes={2}
         onChange={(f) => maj({ formule: f, tarifId: '', prix: '', jours: f === 'MENSUELLE' ? s.jours : [] })}
         options={[
-          { id: 'MENSUELLE', titre: 'Mensuelle', detail: 'Un prix par mois, des jours de passage fixes' },
-          { id: 'PAR_PASSAGE', titre: 'Par passage', detail: 'Chaque évacuation est payée sur le crédit' },
+          { id: 'MENSUELLE', titre: trad('Mensuelle'), detail: trad('Un prix par mois, des jours de passage fixes') },
+          { id: 'PAR_PASSAGE', titre: trad('Par passage'), detail: trad('Chaque évacuation est payée sur le crédit') },
         ]}
       />
 
       {s.formule === 'MENSUELLE' ? (
         <div className="gs-modale__deux">
           <label>
-            Nombre d’évacuations par semaine
+            {trad('Nombre d’évacuations par semaine')}
             <select
               className="gs-champ"
               value={s.evacuations}
@@ -105,13 +106,13 @@ export function ChampsAbonnement({
             >
               {[1, 2, 3, 4, 5, 6, 7].map((x) => (
                 <option key={x} value={x}>
-                  {x} {x > 1 ? 'évacuations' : 'évacuation'}
+                  {x} {x > 1 ? trad('évacuations') : trad('évacuation')}
                 </option>
               ))}
             </select>
           </label>
           <fieldset className="gs-jours gs-jours--abonne">
-            <legend>Jours de passage {n ? <span className="gs-discret">({s.jours.length}/{n})</span> : null}</legend>
+            <legend>{trad('Jours de passage')}{' '}{n ? <span className="gs-discret">({s.jours.length}/{n})</span> : null}</legend>
             {JOURS_COURTS.map((j, i) => {
               const choisi = s.jours.includes(i + 1);
               const plein = !choisi && s.jours.length >= n;
@@ -133,7 +134,7 @@ export function ChampsAbonnement({
 
       <div className="gs-modale__deux">
         <label>
-          Type d’abonné
+          {trad('Type d’abonné')}
           <select
             className="gs-champ"
             value={s.tarifId}
@@ -142,23 +143,23 @@ export function ChampsAbonnement({
               maj(t ? { tarifId: t.id, prix: String(t.montant).replace('.', ','), prixDevise: t.devise } : { tarifId: '' });
             }}
           >
-            <option value="">Choisir…</option>
+            <option value="">{trad('Choisir…')}</option>
             {types.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.nomFr} · {montant(t)}
+                {langueGestion() === 'en' && t.nomEn ? t.nomEn : t.nomFr} · {montant(t)}
               </option>
             ))}
           </select>
-          <span className="gs-discret">Un type manque (Bureau…) ? Ajoutez-le dans Réglages › Tarifs.</span>
+          <span className="gs-discret">{trad('Un type manque (Bureau…) ? Ajoutez-le dans Réglages › Tarifs.')}</span>
         </label>
         <ChampMontant
-          libelle={s.formule === 'MENSUELLE' ? 'Prix à payer par mois' : 'Prix à payer par passage'}
+          libelle={s.formule === 'MENSUELLE' ? trad('Prix à payer par mois') : trad('Prix à payer par passage')}
           montant={s.prix}
           devise={s.prixDevise}
           devises={devises}
           onMontant={(v) => maj({ prix: v })}
           onDevise={(v) => maj({ prixDevise: v })}
-          aide={type ? `Prix de la grille : ${montant(type)}. Modifiable s’il est négocié.` : 'Prérempli par le type d’abonné.'}
+          aide={type ? tradf('Prix de la grille : {0}. Modifiable s’il est négocié.', montant(type)) : trad('Prérempli par le type d’abonné.')}
         />
       </div>
     </>
@@ -169,5 +170,5 @@ export function ChampsAbonnement({
 export function erreurAbonnement(s: SaisieAbonnement): string | null {
   if (s.formule !== 'MENSUELLE' || s.jours.length === 0) return null;
   const n = Number(s.evacuations || 0);
-  return s.jours.length !== n ? `Choisissez ${n} jour${n > 1 ? 's' : ''} de passage (${s.jours.length} choisi${s.jours.length > 1 ? 's' : ''}).` : null;
+  return s.jours.length !== n ? tradf('Choisissez {0} jour{1} de passage ({2} choisi{3}).', n, n > 1 ? 's' : '', s.jours.length, s.jours.length > 1 ? 's' : '') : null;
 }

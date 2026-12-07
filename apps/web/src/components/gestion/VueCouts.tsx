@@ -9,25 +9,26 @@ import { dateFr, moisFr, TYPE_VEHICULE } from './libelles';
 import { BoutonAjout, Chargement, Confirmer, ModaleFormulaire, Pagination, TAILLE_PAGE, Vide } from './Petits';
 import { ChampMontant, lireNombre, useDevises, versFrancs } from './ChampMontant';
 import { Apercu, ChampUnite } from './ChampsFormulaire';
+import { localeDates, trad, tradf } from '@/lib/i18n-gestion';
 
 const aujourdhui = () => new Date(Date.now() + 3600 * 1000).toISOString().slice(0, 10);
-const nombre = (n: number) => n.toLocaleString('fr-FR').replace(/ | /g, ' ');
+const nombre = (n: number) => n.toLocaleString(localeDates()).replace(/ | /g, ' ');
 
 /** Variation du coût total par rapport au mois précédent. */
 function variation(total: TotalRapport, avant: TotalRapport, mois: string): string {
-  if (avant.total === 0) return total.total === 0 ? 'Aucune dépense ce mois-ci ni le précédent.' : `Aucune dépense en ${moisFr(mois)}.`;
+  if (avant.total === 0) return total.total === 0 ? trad('Aucune dépense ce mois-ci ni le précédent.') : tradf('Aucune dépense en {0}.', moisFr(mois));
   const pct = Math.round(((total.total - avant.total) / avant.total) * 100);
-  if (pct === 0) return `Identique à ${moisFr(mois)}.`;
-  return `${pct > 0 ? '+' : '−'} ${Math.abs(pct)} % par rapport à ${moisFr(mois)}.`;
+  if (pct === 0) return tradf('Identique à {0}.', moisFr(mois));
+  return tradf('{0} {1} % par rapport à {2}.', pct > 0 ? '+' : '−', Math.abs(pct), moisFr(mois));
 }
 
 /** Le rapport en CSV (séparateur « ; » et virgule décimale, pour s'ouvrir directement dans Excel en français). */
 function telecharger(r: RapportParc) {
   const m = (f: number) => (f / (r.devise.taux || 1)).toFixed(r.devise.decimales).replace('.', ',');
   telechargerTableur(`parc-${r.mois}`, [
-    ['Véhicule', 'Plaque', 'Jours sortis', 'Km parcourus', 'Litres', `Carburant (${r.devise.code})`, `Entretien (${r.devise.code})`, `Total (${r.devise.code})`, `Coût au km (${r.devise.code})`, 'Problèmes signalés'],
+    [trad('Véhicule'), trad('Plaque'), trad('Jours sortis'), trad('Km parcourus'), trad('Litres'), tradf('Carburant ({0})', r.devise.code), tradf('Entretien ({0})', r.devise.code), tradf('Total ({0})', r.devise.code), tradf('Coût au km ({0})', r.devise.code), trad('Problèmes signalés')],
     ...r.vehicules.map((v) => [v.nom, v.plaque ?? '', v.jours, v.km, String(v.litres).replace('.', ','), m(v.coutCarburant), m(v.coutEntretien), m(v.total), v.coutParKm !== null ? m(v.coutParKm) : '', v.incidents]),
-    ['Total', '', r.total.jours, r.total.km, String(r.total.litres).replace('.', ','), m(r.total.coutCarburant), m(r.total.coutEntretien), m(r.total.total), r.total.coutParKm !== null ? m(r.total.coutParKm) : '', r.total.incidents],
+    [trad('Total'), '', r.total.jours, r.total.km, String(r.total.litres).replace('.', ','), m(r.total.coutCarburant), m(r.total.coutEntretien), m(r.total.total), r.total.coutParKm !== null ? m(r.total.coutParKm) : '', r.total.incidents],
   ]);
 }
 
@@ -38,17 +39,17 @@ function Rapport({ ctx }: { ctx: ContexteGestion }) {
   return (
     <section className="gs-panneau gs-theme">
       <header className="gs-theme__tete">
-        <h2>Rapport du mois</h2>
-        <p className="gs-discret">Kilomètres relevés au départ et au retour, carburant acheté, entretiens et réparations.</p>
+        <h2>{trad('Rapport du mois')}</h2>
+        <p className="gs-discret">{trad('Kilomètres relevés au départ et au retour, carburant acheté, entretiens et réparations.')}</p>
       </header>
       <div className="gp-mois">
         <label>
-          Mois
+          {trad('Mois')}
           <input className="gs-champ" type="month" value={mois} max={aujourdhui().slice(0, 7)} onChange={(e) => e.target.value && setMois(e.target.value)} />
         </label>
         {donnees ? (
           <button className="gs-bouton" onClick={() => telecharger(donnees)}>
-            Télécharger (Excel)
+            {trad('Télécharger (Excel)')}
           </button>
         ) : null}
       </div>
@@ -58,21 +59,21 @@ function Rapport({ ctx }: { ctx: ContexteGestion }) {
       ) : (
         <>
           <div className="gp-bilan">
-            <div><span className="gs-discret">Coût total</span><strong>{formaterMontant(donnees.total.total, donnees.devise)}</strong></div>
-            <div><span className="gs-discret">Carburant</span><strong>{formaterMontant(donnees.total.coutCarburant, donnees.devise)}</strong></div>
-            <div><span className="gs-discret">Entretien</span><strong>{formaterMontant(donnees.total.coutEntretien, donnees.devise)}</strong></div>
-            <div><span className="gs-discret">Coût au km</span><strong>{donnees.total.coutParKm !== null ? formaterMontant(donnees.total.coutParKm, donnees.devise) : '—'}</strong></div>
+            <div><span className="gs-discret">{trad('Coût total')}</span><strong>{formaterMontant(donnees.total.total, donnees.devise)}</strong></div>
+            <div><span className="gs-discret">{trad('Carburant')}</span><strong>{formaterMontant(donnees.total.coutCarburant, donnees.devise)}</strong></div>
+            <div><span className="gs-discret">{trad('Entretien')}</span><strong>{formaterMontant(donnees.total.coutEntretien, donnees.devise)}</strong></div>
+            <div><span className="gs-discret">{trad('Coût au km')}</span><strong>{donnees.total.coutParKm !== null ? formaterMontant(donnees.total.coutParKm, donnees.devise) : '—'}</strong></div>
           </div>
           <p className="gs-discret">{variation(donnees.total, donnees.precedent.total, donnees.precedent.mois)}</p>
           {donnees.vehicules.length === 0 ? (
-            <Vide>Aucun véhicule dans le parc.</Vide>
+            <Vide>{trad('Aucun véhicule dans le parc.')}</Vide>
           ) : (
             <div className="gs-tableau-boite">
               <table className="gs-tableau">
                 <thead>
                   <tr>
-                    <th>Véhicule</th><th className="gs-droite">Jours</th><th className="gs-droite">Km</th><th className="gs-droite">Litres</th>
-                    <th className="gs-droite">Carburant</th><th className="gs-droite">Entretien</th><th className="gs-droite">Total</th><th className="gs-droite">Au km</th><th className="gs-droite">Pannes</th>
+                    <th>{trad('Véhicule')}</th><th className="gs-droite">{trad('Jours')}</th><th className="gs-droite">{trad('Km')}</th><th className="gs-droite">{trad('Litres')}</th>
+                    <th className="gs-droite">{trad('Carburant')}</th><th className="gs-droite">{trad('Entretien')}</th><th className="gs-droite">{trad('Total')}</th><th className="gs-droite">{trad('Au km')}</th><th className="gs-droite">{trad('Pannes')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -92,7 +93,7 @@ function Rapport({ ctx }: { ctx: ContexteGestion }) {
                 </tbody>
                 <tfoot>
                   <tr className="gp-total">
-                    <td>Total</td>
+                    <td>{trad('Total')}</td>
                     <td className="gs-droite">{donnees.total.jours}</td>
                     <td className="gs-droite">{nombre(donnees.total.km)}</td>
                     <td className="gs-droite">{donnees.total.litres ? nombre(donnees.total.litres) : '—'}</td>
@@ -131,9 +132,9 @@ function FormulairePlein({ ctx, achat, vehicules, onFermer, onFini }: { ctx: Con
 
   return (
     <ModaleFormulaire
-      titre={achat ? `Modifier le plein du ${dateFr(achat.faitLe)}` : 'Ajouter un plein'}
-      aide="Chaque plein noté affine le coût au kilomètre du rapport mensuel."
-      libelle={achat ? 'Enregistrer' : 'Ajouter le plein'}
+      titre={achat ? tradf('Modifier le plein du {0}', dateFr(achat.faitLe)) : trad('Ajouter un plein')}
+      aide={trad('Chaque plein noté affine le coût au kilomètre du rapport mensuel.')}
+      libelle={achat ? trad('Enregistrer') : trad('Ajouter le plein')}
       occupe={occupe}
       desactive={!s.vehiculeId || !(litres > 0) || !(francs > 0)}
       onFermer={onFermer}
@@ -141,42 +142,42 @@ function FormulairePlein({ ctx, achat, vehicules, onFermer, onFini }: { ctx: Con
         const corps = { vehiculeId: s.vehiculeId, faitLe: s.faitLe, litres, cout: francs, kilometrage: s.kilometrage ? Number(s.kilometrage) : null };
         void agir(
           () => (achat ? g(`/carburant/${achat.id}`, { methode: 'PATCH', corps }) : g('/carburant', { corps })),
-          achat ? 'Plein modifié.' : 'Plein enregistré.',
+          achat ? trad('Plein modifié.') : trad('Plein enregistré.'),
           onFini,
         );
       }}
     >
       <div className="gs-modale__deux">
         <label>
-          Véhicule
+          {trad('Véhicule')}
           <select className="gs-champ" value={s.vehiculeId} onChange={(e) => maj('vehiculeId', e.target.value)} required autoFocus={!achat}>
-            <option value="">Choisir…</option>
+            <option value="">{trad('Choisir…')}</option>
             {vehicules.filter((v) => v.statut !== 'HORS_SERVICE' || v.id === achat?.vehiculeId).map((v) => <option key={v.id} value={v.id}>{v.nom}</option>)}
           </select>
         </label>
         <label>
-          Date
+          {trad('Date')}
           <input className="gs-champ" type="date" value={s.faitLe} max={aujourdhui()} onChange={(e) => maj('faitLe', e.target.value)} required />
         </label>
-        <ChampUnite libelle="Quantité" unite="L" decimal valeur={s.litres} onChange={(x) => maj('litres', x)} requis max={7} />
+        <ChampUnite libelle={trad('Quantité')} unite="L" decimal valeur={s.litres} onChange={(x) => maj('litres', x)} requis max={7} />
         <ChampUnite
-          libelle="Compteur (facultatif)"
+          libelle={trad('Compteur (facultatif)')}
           unite="km"
           valeur={s.kilometrage}
           onChange={(x) => maj('kilometrage', x)}
-          aide={vehicule?.kilometrage != null ? `Dernier relevé : ${nombre(vehicule.kilometrage)} km` : 'Met à jour le compteur du véhicule.'}
+          aide={vehicule?.kilometrage != null ? tradf('Dernier relevé : {0} km', nombre(vehicule.kilometrage)) : trad('Met à jour le compteur du véhicule.')}
         />
       </div>
-      <ChampMontant libelle="Montant payé" montant={s.cout} devise={s.devise} devises={devises} onMontant={(x) => maj('cout', x)} onDevise={(x) => maj('devise', x)} requis />
+      <ChampMontant libelle={trad('Montant payé')} montant={s.cout} devise={s.devise} devises={devises} onMontant={(x) => maj('cout', x)} onDevise={(x) => maj('devise', x)} requis />
       <Apercu>
         {litres > 0 && francs > 0 ? (
           <>
-            Prix du litre : <strong>{nombre(Math.round(francs / litres))} FC</strong>
-            {d && d.code !== 'CDF' ? ` (${(lireNombre(s.cout) / litres).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} ${d.symbole})` : ''}
+            {trad('Prix du litre :')}{' '}<strong>{nombre(Math.round(francs / litres))} FC</strong>
+            {d && d.code !== 'CDF' ? ` (${(lireNombre(s.cout) / litres).toLocaleString(localeDates(), { maximumFractionDigits: 2 })} ${d.symbole})` : ''}
             {vehicule ? ` · ${vehicule.nom}` : ''}
           </>
         ) : (
-          'Saisissez la quantité et le montant : le prix du litre s’affiche ici.'
+          trad('Saisissez la quantité et le montant : le prix du litre s’affiche ici.')
         )}
       </Apercu>
     </ModaleFormulaire>
@@ -197,10 +198,10 @@ function Achats({ ctx }: { ctx: ContexteGestion }) {
     <section className="gs-panneau gs-theme">
       <header className="gs-theme__tete gs-theme__tete--actions">
         <div>
-          <h2>Achats de carburant</h2>
-          <p className="gs-discret">Notez chaque plein : le rapport en déduit le coût au kilomètre de chaque véhicule.</p>
+          <h2>{trad('Achats de carburant')}</h2>
+          <p className="gs-discret">{trad('Notez chaque plein : le rapport en déduit le coût au kilomètre de chaque véhicule.')}</p>
         </div>
-        <BoutonAjout onClick={() => setEdition('nouveau')}>Ajouter un plein</BoutonAjout>
+        <BoutonAjout onClick={() => setEdition('nouveau')}>{trad('Ajouter un plein')}</BoutonAjout>
       </header>
       {edition ? (
         <FormulairePlein
@@ -215,29 +216,29 @@ function Achats({ ctx }: { ctx: ContexteGestion }) {
         />
       ) : null}
       {achats.length === 0 ? (
-        <Vide icone="paiements">Aucun achat de carburant enregistré.</Vide>
+        <Vide icone="paiements">{trad('Aucun achat de carburant enregistré.')}</Vide>
       ) : (
         <div className="gs-tableau-boite">
           <table className="gs-tableau">
             <thead>
-              <tr><th>Date</th><th>Véhicule</th><th className="gs-droite">Litres</th><th className="gs-droite">Montant</th><th className="gs-droite">Prix du litre</th><th /></tr>
+              <tr><th>{trad('Date')}</th><th>{trad('Véhicule')}</th><th className="gs-droite">{trad('Litres')}</th><th className="gs-droite">{trad('Montant')}</th><th className="gs-droite">{trad('Prix du litre')}</th><th /></tr>
             </thead>
             <tbody>
               {achats.map((a) => (
                 <tr key={a.id}>
                   <td>{dateFr(a.faitLe)}</td>
-                  <td><strong>{a.vehicule}</strong>{a.kilometrage !== null ? <span className="gs-discret">{nombre(a.kilometrage)} km</span> : null}</td>
+                  <td><strong>{a.vehicule}</strong>{a.kilometrage !== null ? <span className="gs-discret">{nombre(a.kilometrage)} {trad('km')}</span> : null}</td>
                   <td className="gs-droite">{nombre(a.litres)} L</td>
                   <td className="gs-droite gs-montant">{formaterMontant(a.cout, devise)}</td>
                   <td className="gs-droite">{formaterMontant(a.cout / a.litres, devise)}</td>
                   <td className="gs-droite">
                     <div className="gs-devise__actions">
-                      <button className="gs-bouton gs-bouton--petit" onClick={() => setEdition(a)}>Modifier</button>
+                      <button className="gs-bouton gs-bouton--petit" onClick={() => setEdition(a)}>{trad('Modifier')}</button>
                       <Confirmer
-                        libelle="Supprimer"
-                        question="Supprimer cet achat ? Les coûts du rapport seront recalculés."
+                        libelle={trad('Supprimer')}
+                        question={trad('Supprimer cet achat ? Les coûts du rapport seront recalculés.')}
                         occupe={occupe}
-                        onConfirme={() => void agir(() => g(`/carburant/${a.id}`, { methode: 'DELETE' }), 'Achat supprimé.', recharger)}
+                        onConfirme={() => void agir(() => g(`/carburant/${a.id}`, { methode: 'DELETE' }), trad('Achat supprimé.'), recharger)}
                       />
                     </div>
                   </td>

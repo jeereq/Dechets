@@ -3,6 +3,7 @@
 import { useId } from 'react';
 import type { DeviseGestion } from '@/lib/gestion-api';
 import { useCharge, type ContexteGestion } from './contexte';
+import { localeDates, trad, tradf } from '@/lib/i18n-gestion';
 
 /** Les devises actives de la liste du back-office (Réglages > Devises), la devise par défaut d'abord. */
 export function useDevises(ctx: ContexteGestion) {
@@ -17,7 +18,7 @@ export const lireNombre = (saisie: string) => {
   return Number.isFinite(n) ? n : 0;
 };
 
-const francs = (n: number) => `${Math.round(n).toLocaleString('fr-FR').replace(/ | /g, ' ')} FC`;
+const francs = (n: number) => `${Math.round(n).toLocaleString(localeDates()).replace(/ | /g, ' ')} FC`;
 
 /**
  * Un montant et sa devise, choisie dans la liste des devises du back-office. Hors francs, la
@@ -59,7 +60,7 @@ export function ChampMontant({
           maxLength={14}
           placeholder="0"
         />
-        <select className="gs-champ" value={devise} onChange={(e) => onDevise(e.target.value)} aria-label={`Devise : ${libelle}`}>
+        <select className="gs-champ" value={devise} onChange={(e) => onDevise(e.target.value)} aria-label={tradf('Devise : {0}', libelle)}>
           {devises.map((x) => (
             <option key={x.code} value={x.code}>
               {x.code} ({x.symbole})
@@ -68,7 +69,7 @@ export function ChampMontant({
         </select>
       </div>
       {d && d.code !== 'CDF' && valeur > 0 ? (
-        <span className="gs-discret">≈ {francs(valeur * d.taux)} au taux du jour (1 {d.code} = {francs(d.taux)})</span>
+        <span className="gs-discret">≈ {francs(valeur * d.taux)} {trad('au taux du jour (1')}{' '}{d.code} = {francs(d.taux)})</span>
       ) : aide ? (
         <span className="gs-discret">{aide}</span>
       ) : null}

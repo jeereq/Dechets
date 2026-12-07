@@ -4,6 +4,7 @@ import { IconeGestion, type NomIconeGestion } from './IconesGestion';
 import { formaterPrix } from '@/lib/format';
 import { Chargeur, SqueletteListe, SqueletteTableau, SqueletteTableauDeBord } from '@/components/Squelette';
 import { ton } from './libelles';
+import { trad } from '@/lib/i18n-gestion';
 
 export function Etat({ statut, libelle }: { statut: string; libelle: string }) {
   return <span className={`gs-etat gs-etat--${ton(statut)}`}>{libelle}</span>;
@@ -27,7 +28,7 @@ export function Chargement({
         {erreur}{' '}
         {onReessayer ? (
           <button className="app-lien" onClick={onReessayer}>
-            Réessayer
+            {trad('Réessayer')}
           </button>
         ) : null}
       </p>
@@ -114,7 +115,7 @@ export function ModaleFormulaire({
   aide,
   onFermer,
   onEnvoyer,
-  libelle = 'Enregistrer',
+  libelle = trad('Enregistrer'),
   occupe,
   desactive,
   large,
@@ -172,15 +173,15 @@ export function ModaleFormulaire({
             <h2 id={`${id}-titre`}>{titre}</h2>
             {aide ? <p className="gs-discret">{aide}</p> : null}
           </div>
-          <button type="button" className="gs-modale__fermer" onClick={onFermer} aria-label="Fermer">
+          <button type="button" className="gs-modale__fermer" onClick={onFermer} aria-label={trad('Fermer')}>
             <IconeGestion nom="fermer" taille={20} />
           </button>
         </header>
         <div className="gs-modale__corps">{children}</div>
         <footer className="gs-modale__pied">
-          <button type="button" className="gs-bouton" onClick={onFermer}>Annuler</button>
+          <button type="button" className="gs-bouton" onClick={onFermer}>{trad('Annuler')}</button>
           <button className="gs-bouton gs-bouton--plein" disabled={occupe || desactive}>
-            {occupe ? 'Enregistrement…' : libelle}
+            {occupe ? trad('Enregistrement…') : libelle}
           </button>
         </footer>
       </form>
@@ -195,7 +196,7 @@ export function BoutonGuide() {
   return (
     <button type="button" className="gs-guide" onClick={lancer} data-visite="guide-page">
       <span aria-hidden="true">?</span>
-      Guide de la page
+      {trad('Guide de la page')}
     </button>
   );
 }
@@ -250,18 +251,18 @@ export function Pagination({
   onChange: (page: number) => void;
 }) {
   const pages = Math.max(Math.ceil(total / taille), 1);
-  if (pages <= 1) return <p className="gs-pagination">{total} résultat{total > 1 ? 's' : ''}</p>;
+  if (pages <= 1) return <p className="gs-pagination">{total} {trad('résultat')}{total > 1 ? 's' : ''}</p>;
   return (
     <div className="gs-pagination">
       <span>
-        {total} résultats · page {page} sur {pages}
+        {total} {trad('résultats · page')}{' '}{page} {trad('sur')}{' '}{pages}
       </span>
       <span className="gs-pagination__boutons">
         <button className="gs-bouton" disabled={page <= 1} onClick={() => onChange(page - 1)}>
-          Précédent
+          {trad('Précédent')}
         </button>
         <button className="gs-bouton" disabled={page >= pages} onClick={() => onChange(page + 1)}>
-          Suivant
+          {trad('Suivant')}
         </button>
       </span>
     </div>
@@ -288,7 +289,7 @@ export function Confirmer({
       <div className="gs-confirmer__corps">
         <p>{question}</p>
         <button className={`gs-bouton ${danger ? 'gs-bouton--danger-plein' : 'gs-bouton--plein'}`} disabled={occupe} onClick={onConfirme}>
-          Oui, {libelle.toLowerCase()}
+          {trad('Oui,')}{' '}{libelle.toLowerCase()}
         </button>
       </div>
     </details>
