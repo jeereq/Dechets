@@ -1,5 +1,6 @@
 import cors from '@fastify/cors';
 import sensible from '@fastify/sensible';
+import { prisma } from './prisma.js';
 import Fastify from 'fastify';
 import { corsOrigins, env } from './env.js';
 import { gestionnaireErreurs } from './lib/erreurs.js';
@@ -36,9 +37,16 @@ export async function construireApp() {
   await app.register(sensible);
   await app.register(cors, { origin: corsOrigins, credentials: true, methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'] });
 
-  app.get('/health', async () => ({
-    data: { statut: 'ok', service: 'benime-api', heure: new Date().toISOString() },
-  }));
+  // Santé : l'API répond et la base aussi (Render redémarre le service si ce n'est pas le cas).
+  app.get('/health', async (_request, reply) => {
+    const base = await Promise.race([
+      prisma.$queryRaw`SELECT 1`.then(() => 'ok' as const),
+      new Promise<'injoignable'>((r) => setTimeout(() => r('injoignable'), 3000)),
+    ]).catch(() => 'injoignable' as const);
+    return reply.status(base === 'ok' ? 200 : 503).send({
+      data: { statut: base === 'ok' ? 'ok' : 'degrade', base, service: 'benime-api', heure: new Date().toISOString() },
+    });
+  });
 
   await app.register(communesRoutes);
   await app.register(leadsRoutes);

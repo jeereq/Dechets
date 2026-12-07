@@ -1,0 +1,95 @@
+# Vérifications à chaque envoi sur main et à chaque demande de fusion :
+# types, construction du site et de l'API, et tous les tests de bout en bout contre un vrai PostgreSQL.
+name: Vérifications
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: benime
+          POSTGRES_PASSWORD: benime
+          POSTGRES_DB: benime
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U benime"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      NODE_ENV: development
+      JWT_SECRET: cle-de-test-ci-0123456789-0123456789-0123456789
+      BASE: postgresql://benime:benime@localhost:5432
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Installation
+        run: pnpm install --frozen-lockfile
+
+      - name: Types
+        run: pnpm typecheck
+
+      - name: Contrôle avant ouverture (logique)
+        run: pnpm --filter @benime/api test:controle
+
+      - name: Construction de l'API et du site
+        run: pnpm build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:4000
+
+      # Les migrations doivent s'appliquer sur une base vide, comme au premier déploiement.
+      - name: Base de travail (migrations + amorçage avec un administrateur)
+        working-directory: apps/api
+        env:
+          DATABASE_URL: ${{ env.BASE }}/benime?schema=public
+          ADMIN_TELEPHONE: "+243812345678"
+        run: |
+          pnpm exec prisma migrate deploy
+          pnpm prisma:seed
+
+      - name: Tests sur la base de travail
+        working-directory: apps/api
+        env:
+          DATABASE_URL: ${{ env.BASE }}/benime?schema=public
+          ADMIN_TELEPHONE: "+243812345678"
+        run: |
+          for t in auth medias inscription devises parc exploitation entretien tableau abonnes; do
+            echo "::group::$t"
+            psql "$BASE/benime" -qc 'delete from "CodeConnexion"'
+            pnpm test:e2e:$t
+            echo "::endgroup::"
+          done
+
+      # Les parcours complets demandent une base neuve, sans administrateur.
+      - name: Parcours complets sur une base neuve
+        working-directory: apps/api
+        env:
+          DATABASE_URL: ${{ env.BASE }}/benime_neuve?schema=public
+        run: |
+          for t in e2e e2e:terrain; do
+            echo "::group::$t"
+            pnpm exec prisma db push --force-reset --skip-generate --accept-data-loss
+            pnpm prisma:seed
+            pnpm test:$t
+            echo "::endgroup::"
+          done

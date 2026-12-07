@@ -1,0 +1,90 @@
+# Blueprint Render : l'API BENIME et sa base PostgreSQL, créées et reliées en une fois.
+# Render > New > Blueprint > choisir ce dépôt. Les valeurs marquées « sync: false » sont demandées
+# à la création (secrets et adresses) : rien de secret n'est écrit ici.
+# Après le premier déploiement : lancer `pnpm --filter @benime/api verifier:production` dans le Shell
+# du service, et corriger chaque point bloquant avant d'ouvrir au public.
+
+databases:
+  - name: benime-db
+    databaseName: benime
+    user: benime
+    region: frankfurt # la région Render la plus proche de Kinshasa
+    plan: basic-256mb # l'offre gratuite est supprimée au bout de 30 jours : à éviter pour la production
+    postgresMajorVersion: "16"
+
+services:
+  - type: web
+    name: benime-api
+    runtime: node
+    region: frankfurt
+    plan: starter # l'offre gratuite s'endort : les codes SMS et les rappels FlexPay arriveraient en retard
+    branch: main
+    # NODE_ENV=production est aussi posé pendant la construction : sans « NODE_ENV=development »,
+    # pnpm sauterait TypeScript et Prisma (dépendances de développement) et le build échouerait.
+    buildCommand: corepack enable && NODE_ENV=development pnpm install --frozen-lockfile && pnpm --filter @benime/api build
+    # `start` applique les migrations (prisma migrate deploy) puis lance le serveur.
+    startCommand: pnpm --filter @benime/api start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: benime-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true # 256 bits aléatoires, générés par Render
+      - key: SESSION_JOURS
+        value: "30"
+
+      # Adresses : le site (Vercel) et l'API elle-même.
+      - key: CORS_ORIGINS # ex. https://benime.cd,https://www.benime.cd
+        sync: false
+      - key: SITE_URL # ex. https://benime.cd
+        sync: false
+
+      # Premier administrateur (direction), créé au démarrage s'il n'existe pas.
+      - key: ADMIN_TELEPHONE # +243XXXXXXXXX
+        sync: false
+      - key: ADMIN_NOM
+        sync: false
+      - key: ADMIN_MOT_DE_PASSE # facultatif, appliqué une seule fois
+        sync: false
+
+      # SMS (Dream Digital) : sans lui, personne ne reçoit de code de connexion.
+      - key: SMS_PROVIDER
+        value: dream-digital
+      - key: SMS_API_URL
+        value: https://papi.dream-digital.info/api/SendSms
+      - key: SMS_API_ID
+        sync: false
+      - key: SMS_API_KEY
+        sync: false
+      - key: SMS_SENDER_ID
+        value: BENIMECONGO
+
+      # FlexPay (mobile money et carte).
+      - key: FLEXPAY_MERCHANT
+        sync: false
+      - key: FLEXPAY_TOKEN
+        sync: false
+      - key: FLEXPAY_CALLBACK_URL # https://<adresse de l'API>/webhooks/flexpay
+        sync: false
+      - key: FLEXPAY_CALLBACK_SECRET
+        generateValue: true
+
+      # Images du site (Cloudinary).
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: CLOUDINARY_FOLDER
+        value: benime
+
+      - key: WHATSAPP_PROVIDER
+        value: mock

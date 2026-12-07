@@ -62,6 +62,20 @@ packages/
   distincte du personnel de terrain (« Équipe terrain »). Les changements
   apparaissent sur le site en moins d'une minute. Pendant les chargements, des
   squelettes remplacent les « Chargement… ».
+- **Exploitation du parc** (back-office « Planning du jour » et « Parc et équipements ») :
+  véhicules et leur état, planning quotidien (équipe, véhicule, chauffeur, éboueurs) publié par
+  SMS, départ et retour du véhicule depuis le téléphone (compteur, carburant, contrôles),
+  problèmes signalés du terrain (SMS aux superviseurs, véhicule mis en panne), équipements remis
+  nominativement et confirmés par la personne, entretien préventif avec échéances (kilométrage,
+  date, assurance, contrôle technique), achats de carburant et rapport mensuel des coûts
+  (coût au kilomètre, export Excel).
+- **Devises** : plusieurs devises avec un taux, une devise par défaut utilisée par le tableau de
+  bord et les rapports ; les montants restent stockés en francs congolais.
+- **Inscription par l'équipe** : un abonné peut être ajouté depuis la page Abonnés (compte actif
+  tout de suite, SMS de bienvenue), en plus de l'inscription libre validée par l'équipe.
+- **Accès par poste** : le tableau de bord et les listes sont filtrés côté serveur ; l'agent de
+  recouvrement ne reçoit que les abonnés et les paiements, le chauffeur et l'éboueur n'utilisent
+  que l'application de terrain.
 - **Couches d'intégration** FlexPay (mobile money et carte) et notifications
   (SMS, WhatsApp), en mode simulé tant que les identifiants ne sont pas
   fournis.
@@ -70,8 +84,8 @@ packages/
 
 - Application de terrain : photos avant/après d'un passage (le stockage de
   fichiers n'existe pas encore), alerte à l'abonné quand son passage est fait.
-- Back-office : envoi de photos pour les réalisations (aujourd'hui, un chemin
-  d'image à renseigner), rappels automatiques de la veille d'un passage.
+- Back-office : rappels automatiques de la veille d'un passage, SMS aux superviseurs quand un
+  entretien passe en retard (il faut une tâche planifiée quotidienne).
 - Branchement réel de FlexPay, de la passerelle SMS et de WhatsApp.
 - Carte interactive des communes (OpenStreetMap ou Google Maps) à la place du
   cadre actuel.
@@ -131,9 +145,20 @@ garde-fous le construisent, quelle que soit la commande lancée :
 - un `postinstall` à la racine, juste après `pnpm install` ;
 - le `build` de `apps/web` et de `apps/api`, qui le recompile avant le sien.
 
-### L'API
+### L'API (Render)
 
-Elle se déploie à part, sur une machine qui accepte un serveur Node :
+`render.yaml` à la racine est un **Blueprint** : sur Render, *New → Blueprint*, choisir ce
+dépôt. Il crée la base PostgreSQL (`benime-db`, Francfort) et le service `benime-api`, les relie
+(`DATABASE_URL`), génère `JWT_SECRET` et `FLEXPAY_CALLBACK_SECRET`, et demande à la création les
+valeurs à fournir (adresses du site, premier administrateur, identifiants SMS, FlexPay,
+Cloudinary). Rien de secret n'est écrit dans le fichier. À chaque démarrage, `start` applique
+les migrations (`prisma migrate deploy`) ; `/health` vérifie l'API et la base.
+
+Deux réglages du Blueprint sont volontaires : l'offre **starter** du service (l'offre gratuite
+s'endort et les codes SMS arriveraient en retard) et l'offre **basic** de la base (la base
+gratuite est supprimée au bout de 30 jours).
+
+Sur une autre machine qui accepte un serveur Node :
 
 ```bash
 pnpm install
@@ -145,6 +170,17 @@ Avec `DATABASE_URL` vers votre PostgreSQL et `CORS_ORIGINS` contenant
 l'adresse du site. Le site reste consultable si l'API est arrêtée.
 
 ## Mise en service
+
+**Contrôle avant ouverture.** Sur le serveur (Render : onglet *Shell* du service) :
+
+```bash
+pnpm --filter @benime/api verifier:production
+```
+
+Il liste chaque réglage : « BLOQUANT » (mode, secret de session, SMS, adresses du site), « à voir »
+(FlexPay, Cloudinary, WhatsApp, administrateur) ou « ok », sans jamais afficher un secret, et sort en
+erreur tant qu'un point bloque. Les mêmes avertissements s'écrivent dans le journal au démarrage
+en production.
 
 Ce qui est vérifié : l'API contre une vraie base PostgreSQL (parcours des
 ménages, back-office et application de terrain, y compris les envois en double
@@ -188,6 +224,21 @@ pnpm --filter @benime/api test:e2e:auth      # rôles, mots de passe, réinitial
 pnpm --filter @benime/api test:e2e:medias    # images : signature Cloudinary, adresses acceptées
 pnpm --filter @benime/api test:e2e:inscription  # inscription libre, validation par l’équipe, ouverture de commune
 ```
+
+Sur la base de travail (migrations + `pnpm db:seed` avec `ADMIN_TELEPHONE`) :
+
+```bash
+pnpm --filter @benime/api test:e2e:devises     # devises et devise par défaut
+pnpm --filter @benime/api test:e2e:parc        # véhicules et planning du jour
+pnpm --filter @benime/api test:e2e:exploitation  # départs, retours, problèmes signalés, équipements
+pnpm --filter @benime/api test:e2e:entretien   # échéances d’entretien, carburant, rapport des coûts
+pnpm --filter @benime/api test:e2e:tableau     # ce que chaque poste reçoit
+pnpm --filter @benime/api test:e2e:abonnes     # inscription d’un abonné par l’équipe
+pnpm --filter @benime/api test:controle        # contrôle avant ouverture (sans base)
+```
+
+GitHub lance tout cela à chaque envoi sur `main` (`.github/workflows/ci.yml`) : types,
+construction, puis chaque suite contre un vrai PostgreSQL.
 
 ## Points de vigilance
 

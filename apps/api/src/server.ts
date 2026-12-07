@@ -1,5 +1,6 @@
 import { construireApp } from './app.js';
 import { env } from './env.js';
+import { controlerConfiguration } from './lib/controle-production.js';
 import { prisma } from './prisma.js';
 import { amorcer } from './services/amorcage.js';
 
@@ -12,6 +13,14 @@ async function demarrer() {
     await amorcer(app.log);
   } catch (erreur) {
     app.log.error({ err: erreur }, "L'amorcage de la base a echoue");
+  }
+
+  // En production, le journal dit tout de suite ce qui reste simulé ou mal réglé.
+  if (env.NODE_ENV === 'production') {
+    for (const p of controlerConfiguration({ ...env, JWT_SECRET: process.env.JWT_SECRET })) {
+      if (p.niveau === 'bloquant') app.log.error(`Configuration — ${p.sujet} : ${p.message}`);
+      else if (p.niveau === 'attention') app.log.warn(`Configuration — ${p.sujet} : ${p.message}`);
+    }
   }
 
   try {
