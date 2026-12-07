@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
-import { exigerPoste } from '../../lib/acces.js';
+import { exigerDroit } from '../../lib/acces.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
 import { imageFacultative } from '../../lib/medias.js';
 import { prisma } from '../../prisma.js';
@@ -29,7 +29,7 @@ const corps = z.object({
 
 /** Equipe presentee sur le site public : une liste a part, sans lien avec le personnel de terrain. */
 export async function equipeSiteGestion(app: FastifyInstance) {
-  const chef = { preHandler: exigerPoste('SUPERVISEUR') };
+  const chef = { preHandler: exigerDroit('site.gerer') };
 
   app.get('/equipe-site', chef, async (_request, reply) => {
     const membres = await prisma.membreSite.findMany({ orderBy: [{ ordre: 'asc' }, { creeLe: 'asc' }] });

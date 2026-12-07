@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { CarteRoles } from './VueRoles';
 import { g } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { Chargement, EnTete, Onglets } from './Petits';
@@ -163,26 +164,46 @@ function CarteTheme({
 }
 
 export function VueReglages({ ctx }: { ctx: ContexteGestion }) {
-  const { donnees, erreur, recharger } = useCharge<Valeurs>('/reglages', ctx);
-  const [theme, setTheme] = useState('tarifs');
-  if (!donnees) return <Chargement erreur={erreur} onReessayer={recharger} />;
+  const reglages = ctx.peut('reglages.gerer');
+  const roles = ctx.peut('roles.gerer');
+  const { donnees, erreur, recharger } = useCharge<Valeurs>(reglages ? '/reglages' : null, ctx);
+  const [theme, setTheme] = useState(() => (!reglages || ctx.filtre?.valeur === 'roles' ? 'roles' : 'tarifs'));
+  useEffect(() => {
+    if (ctx.filtre?.valeur === 'roles' && roles) setTheme('roles');
+  }, [ctx.filtre, roles]);
+  if (reglages && !donnees) return <Chargement erreur={erreur} onReessayer={recharger} />;
 
+  const onglets = [
+    ...(reglages ? [{ id: 'tarifs', libelle: 'Tarifs' }, ...THEMES.map((t) => ({ id: t.id, libelle: t.titre })), { id: 'devises', libelle: 'Devises' }] : []),
+    ...(roles ? [{ id: 'roles', libelle: 'Rôles' }] : []),
+  ];
   return (
     <>
-      <EnTete titre="Réglages" aide="Réservés à l’administrateur. Le site public lit ces valeurs : pas besoin de le republier." />
-      <Onglets etiquette="Thèmes des réglages" actif={theme} onChange={setTheme} onglets={[{ id: 'tarifs', libelle: 'Tarifs' }, ...THEMES.map((t) => ({ id: t.id, libelle: t.titre })), { id: 'devises', libelle: 'Devises' }]} />
+      <EnTete titre="Réglages" aide="Réservés à la direction. Le site public lit ces valeurs : pas besoin de le republier." />
+      <Onglets etiquette="Thèmes des réglages" actif={theme} onChange={setTheme} onglets={onglets} />
       {/* Tous les thèmes restent montés : changer d'onglet ne perd pas une saisie non enregistrée. */}
-      {THEMES.map((t) => (
-        <div key={t.id} hidden={t.id !== theme} role="tabpanel" aria-labelledby={`onglet-${t.id}`}>
-          <CarteTheme theme={t} initial={donnees} ctx={ctx} onEnregistre={recharger} />
+      {reglages && donnees
+        ? THEMES.map((t) => (
+            <div key={t.id} hidden={t.id !== theme} role="tabpanel" aria-labelledby={`onglet-${t.id}`}>
+              <CarteTheme theme={t} initial={donnees} ctx={ctx} onEnregistre={recharger} />
+            </div>
+          ))
+        : null}
+      {reglages ? (
+        <>
+          <div hidden={theme !== 'tarifs'} role="tabpanel" aria-labelledby="onglet-tarifs" className="gs-pile">
+            <CarteTarifs ctx={ctx} />
+          </div>
+          <div hidden={theme !== 'devises'} role="tabpanel" aria-labelledby="onglet-devises">
+            <CarteDevises ctx={ctx} />
+          </div>
+        </>
+      ) : null}
+      {roles && theme === 'roles' ? (
+        <div role="tabpanel" aria-labelledby="onglet-roles">
+          <CarteRoles ctx={ctx} />
         </div>
-      ))}
-      <div hidden={theme !== 'tarifs'} role="tabpanel" aria-labelledby="onglet-tarifs" className="gs-pile">
-        <CarteTarifs ctx={ctx} />
-      </div>
-      <div hidden={theme !== 'devises'} role="tabpanel" aria-labelledby="onglet-devises">
-        <CarteDevises ctx={ctx} />
-      </div>
+      ) : null}
     </>
   );
 }

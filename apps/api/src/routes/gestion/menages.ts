@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
-import { agentDe, estChef, exigerPoste, pagination } from '../../lib/acces.js';
+import { aDroit, agentDe, exigerDroit, pagination } from '../../lib/acces.js';
 import { prochaineReference } from '../../lib/references.js';
 import { telephoneSchema } from '../../lib/telephone.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
@@ -111,10 +111,10 @@ export async function menagesGestion(app: FastifyInstance) {
    * enregistre : le compte est actif tout de suite, sans passer par la validation. L'abonne recoit un SMS
    * de bienvenue avec son numero. Seuls les chefs choisissent l'equipe de passage.
    */
-  app.post('/menages', async (request, reply) => {
+  app.post('/menages', { preHandler: exigerDroit('abonnes.inscrire') }, async (request, reply) => {
     const agent = agentDe(request);
     const c = lire(corpsCreation, request.body);
-    if (c.equipeId && !estChef(agent.poste)) throw new ErreurMetier(403, 'Seul un superviseur choisit l’équipe de passage.');
+    if (c.equipeId && !aDroit(request, 'abonnes.gerer')) throw new ErreurMetier(403, 'Seul un superviseur choisit l’équipe de passage.');
 
     const commune = await prisma.commune.findUnique({ where: { slug: c.communeSlug } });
     if (!commune) throw new ErreurMetier(404, 'Commune inconnue.');
@@ -166,7 +166,7 @@ export async function menagesGestion(app: FastifyInstance) {
     });
   });
 
-  app.get('/menages', async (request, reply) => {
+  app.get('/menages', { preHandler: exigerDroit('abonnes.voir') }, async (request, reply) => {
     const f = lire(filtres, request.query);
     const { take, skip, page, taille } = pagination(request.query);
 
@@ -231,7 +231,7 @@ export async function menagesGestion(app: FastifyInstance) {
   });
 
   /** Combien d'abonnés par commune (même filtre d'état) : pour choisir une zone. */
-  app.get('/menages/zones', async (request, reply) => {
+  app.get('/menages/zones', { preHandler: exigerDroit('abonnes.voir') }, async (request, reply) => {
     const { statut } = lire(filtres.pick({ statut: true }), request.query);
     const groupes = await prisma.menage.groupBy({ by: ['communeId'], where: statut ? { statut } : {}, _count: { _all: true } });
     const communes = await prisma.commune.findMany({ where: { id: { in: groupes.map((g) => g.communeId) } }, select: { id: true, slug: true, nom: true } });
@@ -241,7 +241,7 @@ export async function menagesGestion(app: FastifyInstance) {
     });
   });
 
-  app.get('/menages/:id', async (request, reply) => {
+  app.get('/menages/:id', { preHandler: exigerDroit('abonnes.voir') }, async (request, reply) => {
     const { id } = lire(z.object({ id: z.string().min(1) }), request.params);
     const m = await prisma.menage.findUnique({
       where: { id },
@@ -258,7 +258,7 @@ export async function menagesGestion(app: FastifyInstance) {
     return reply.send({ data: m });
   });
 
-  app.patch('/menages/:id', { preHandler: exigerPoste('SUPERVISEUR') }, async (request, reply) => {
+  app.patch('/menages/:id', { preHandler: exigerDroit('abonnes.gerer') }, async (request, reply) => {
     const { id } = lire(z.object({ id: z.string().min(1) }), request.params);
     const corps = lire(corpsMaj, request.body);
     if (corps.equipeId) {
@@ -309,7 +309,7 @@ export async function menagesGestion(app: FastifyInstance) {
    * la direction. Dans une commune pas encore desservie le compte est valide quand meme : le service
    * demarrera a l'ouverture de la commune, et l'abonne en est prevenu.
    */
-  app.post('/menages/:id/valider', { preHandler: exigerPoste('SUPERVISEUR') }, async (request, reply) => {
+  app.post('/menages/:id/valider', { preHandler: exigerDroit('abonnes.gerer') }, async (request, reply) => {
     const { id } = lire(z.object({ id: z.string().min(1) }), request.params);
     const { equipeId } = lire(z.object({ equipeId: z.string().min(1).nullable().optional() }), request.body ?? {});
 
@@ -333,7 +333,7 @@ export async function menagesGestion(app: FastifyInstance) {
   });
 
   /** Refus : l'adresse est introuvable ou fausse. Le compte est clos et l'abonne est prevenu, avec le motif. */
-  app.post('/menages/:id/refuser', { preHandler: exigerPoste('SUPERVISEUR') }, async (request, reply) => {
+  app.post('/menages/:id/refuser', { preHandler: exigerDroit('abonnes.gerer') }, async (request, reply) => {
     const { id } = lire(z.object({ id: z.string().min(1) }), request.params);
     const { motif } = lire(z.object({ motif: z.string().trim().max(160).optional() }), request.body ?? {});
 

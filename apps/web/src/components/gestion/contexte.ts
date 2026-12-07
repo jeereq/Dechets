@@ -1,4 +1,5 @@
 import { createContext, useCallback, useEffect, useState } from 'react';
+import type { Droit } from '@benime/shared';
 import { g, sessionExpiree, texteErreurGestion, type Agent } from '@/lib/gestion-api';
 
 /** Lance le guide de la page affichée (bouton « Guide de la page » des en-têtes). */
@@ -28,9 +29,12 @@ export interface ContexteGestion {
   expirer: () => void;
   /** Message affiché en haut : succès (vert) ou problème (rouge). */
   annoncer: (texte: string, ok?: boolean) => void;
-  estChef: boolean;
-  /** Direction : réglages, tarifs et comptes de direction. */
+  /** Ce que le rôle de la personne lui permet (voir Réglages › Rôles). */
+  peut: (droit: Droit) => boolean;
+  /** Administrateur : passe partout, gère les comptes de direction. */
   estAdmin: boolean;
+  /** Relit le compte connecté (après un changement de photo, par exemple). */
+  rafraichirAgent?: () => void;
   /** Relance la visite guidée du back-office. */
   lancerVisite?: () => void;
 }

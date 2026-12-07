@@ -1,3 +1,4 @@
+import { droitsDe } from '../lib/acces.js';
 import { timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -239,9 +240,10 @@ export async function paiementsRoutes(app: FastifyInstance) {
 
     const agent = await prisma.personnel.findFirst({
       where: { id: session.id as string, actif: true },
+      include: { role: true },
     });
-    if (!agent || !['RECOUVREMENT', 'SUPERVISEUR', 'ADMIN'].includes(agent.poste)) {
-      throw new ErreurMetier(403, "Seuls les agents de recouvrement et les superviseurs encaissent.");
+    if (!agent || !(await droitsDe(agent)).includes('paiements.encaisser')) {
+      throw new ErreurMetier(403, "Votre rôle ne permet pas d'encaisser.");
     }
 
     const menage = await prisma.menage.findUnique({ where: { code: corps.menageCode.toUpperCase() } });

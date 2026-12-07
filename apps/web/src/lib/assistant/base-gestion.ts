@@ -1,7 +1,5 @@
 import type { Fiche } from './moteur';
 
-const CHEFS = ['ADMIN', 'SUPERVISEUR'];
-const ADMIN = ['ADMIN'];
 
 /**
  * Back-office. `cible` : « page:<page> » ou « page:<page>:<filtre> » ouvre une page du back-office,
@@ -31,13 +29,13 @@ export const BASE_GESTION: Fiche[] = [
   {
     id: 'roles',
     titre: 'Qui a accès à quoi ?',
-    mots: ['role', 'roles', 'poste', 'acces', 'droits', 'permission', 'administrateur', 'superviseur', 'recouvrement', 'chauffeur', 'eboueur'],
+    mots: ['role', 'roles', 'poste', 'acces', 'droits', 'permission', 'administrateur', 'superviseur', 'recouvrement', 'chauffeur', 'eboueur', 'commercial', 'creer role', 'nouveau role'],
     reponse: [
-      '• Administrateur (direction) : tout, et lui seul modifie les tarifs, les devises, les réglages et les comptes de direction.',
-      '• Superviseur : toute l’activité (demandes, tournées, planning, parc, équipe terrain), sans les réglages.',
-      '• Agent de recouvrement : tableau de bord réduit, abonnés et paiements ; il peut inscrire un abonné et encaisser.',
-      '• Chauffeur et éboueur : pas de back-office ; ils utilisent l’application terrain (/terrain) sur leur téléphone.',
+      'Chaque personne a un rôle. Un rôle a une fonction (bureau, chauffeur, éboueur, recouvrement, superviseur) et des droits : les pages qu’il voit et les actions qu’il peut faire.',
+      'Rôles de départ : Administrateur (tout), Superviseur, Chauffeur, Éboueur, Agent de recouvrement et Agent commercial (abonnés, demandes, zones, paiements). Tous se modifient, sauf l’Administrateur.',
+      'Réglages › Rôles : « Nouveau rôle » pour en créer un, « Modifier » pour changer ses droits. Le changement s’applique tout de suite. Le rôle de chaque personne se choisit dans Équipe terrain.',
     ],
+    action: { libelle: 'Ouvrir les rôles', cible: 'page:reglages:roles' },
   },
   {
     id: 'tableau',
@@ -70,7 +68,7 @@ export const BASE_GESTION: Fiche[] = [
       'L’abonné est prévenu par SMS dans les deux cas.',
     ],
     action: { libelle: 'Voir les inscriptions à valider', cible: 'page:abonnes:A_VALIDER' },
-    pour: CHEFS,
+    pour: ['abonnes.gerer'],
   },
   {
     id: 'chercher-abonne',
@@ -91,7 +89,7 @@ export const BASE_GESTION: Fiche[] = [
       'Le choix « Zone » montre les demandes d’une commune, avec leur nombre par commune.',
     ],
     action: { libelle: 'Ouvrir les demandes', cible: 'page:demandes' },
-    pour: CHEFS,
+    pour: ['demandes.voir'],
   },
   {
     id: 'tournees',
@@ -103,7 +101,7 @@ export const BASE_GESTION: Fiche[] = [
       'Le lien « Planning de ce jour » ouvre le planning à la même date.',
     ],
     action: { libelle: 'Ouvrir les tournées', cible: 'page:tournees' },
-    pour: CHEFS,
+    pour: ['tournees.gerer'],
   },
   {
     id: 'planning',
@@ -115,7 +113,7 @@ export const BASE_GESTION: Fiche[] = [
       'Chaque équipe a un lien « Voir ses passages » vers sa tournée du même jour. Le départ et le retour du véhicule s’affichent ici dès que le chauffeur les note.',
     ],
     action: { libelle: 'Ouvrir le planning', cible: 'page:planning' },
-    pour: CHEFS,
+    pour: ['planning.gerer'],
   },
   {
     id: 'planning-vs-tournees',
@@ -126,7 +124,7 @@ export const BASE_GESTION: Fiche[] = [
       '• Tournées : chez qui l’équipe passe ce jour-là, le résultat de chaque passage et sa validation.',
       'Les deux pages sont reliées par un lien, à la même date.',
     ],
-    pour: CHEFS,
+    pour: ['planning.gerer', 'tournees.gerer'],
   },
   {
     id: 'encaisser',
@@ -146,7 +144,7 @@ export const BASE_GESTION: Fiche[] = [
     mots: ['rapprocher', 'rapprochement', 'virement', 'releve', 'a rapprocher', 'confirmer paiement'],
     reponse: ['Paiements › onglet « À rapprocher » : quand vous voyez le virement sur le relevé bancaire, confirmez-le ; le crédit est alors ajouté à l’abonné. Un virement introuvable peut être refusé.'],
     action: { libelle: 'Voir les virements à rapprocher', cible: 'page:paiements:A_RAPPROCHER' },
-    pour: CHEFS,
+    pour: ['paiements.rapprocher'],
   },
   {
     id: 'mobile-money',
@@ -166,7 +164,7 @@ export const BASE_GESTION: Fiche[] = [
       'La même page reçoit les messages du formulaire de contact du site, à traiter.',
     ],
     action: { libelle: 'Ouvrir les zones', cible: 'page:zones' },
-    pour: CHEFS,
+    pour: ['zones.voir'],
   },
   {
     id: 'realisations',
@@ -174,7 +172,7 @@ export const BASE_GESTION: Fiche[] = [
     mots: ['realisation', 'realisations', 'avant apres', 'photos', 'chantier', 'publier site', 'nos travaux'],
     reponse: ['Réalisations › « + Ajouter une réalisation » : lieu, date, légende et deux photos (avant, après). Elle est créée en brouillon ; « Publier » l’affiche sur la page « Nos travaux » du site.'],
     action: { libelle: 'Ouvrir les réalisations', cible: 'page:realisations' },
-    pour: CHEFS,
+    pour: ['site.gerer'],
   },
   {
     id: 'equipe-site',
@@ -182,7 +180,7 @@ export const BASE_GESTION: Fiche[] = [
     mots: ['equipe du site', 'notre equipe', 'photo equipe', 'membres site', 'afficher sur le site'],
     reponse: ['Équipe du site : ajoutez une personne (nom, fonction en français et en anglais, photo avec son accord), réordonnez avec les flèches, masquez ou affichez-la. C’est distinct du personnel de terrain.'],
     action: { libelle: 'Ouvrir l’équipe du site', cible: 'page:equipeSite' },
-    pour: CHEFS,
+    pour: ['site.gerer'],
   },
   {
     id: 'personnel',
@@ -193,7 +191,7 @@ export const BASE_GESTION: Fiche[] = [
       'Une personne qui part se désactive : elle ne peut plus se connecter, son historique reste.',
     ],
     action: { libelle: 'Ouvrir l’équipe terrain', cible: 'page:equipe' },
-    pour: CHEFS,
+    pour: ['personnel.gerer'],
   },
   {
     id: 'vehicules',
@@ -204,7 +202,7 @@ export const BASE_GESTION: Fiche[] = [
       'Un véhicule en panne ou en entretien ne peut pas être affecté dans le planning. Le compteur se met à jour avec les départs et retours des chauffeurs.',
     ],
     action: { libelle: 'Ouvrir le parc', cible: 'page:parc:vehicules' },
-    pour: CHEFS,
+    pour: ['parc.gerer'],
   },
   {
     id: 'incidents',
@@ -215,7 +213,7 @@ export const BASE_GESTION: Fiche[] = [
       'Marquez un problème résolu ; si le véhicule avait été mis en panne, vous pouvez le remettre en service en même temps.',
     ],
     action: { libelle: 'Voir les problèmes signalés', cible: 'page:parc:incidents' },
-    pour: CHEFS,
+    pour: ['parc.gerer'],
   },
   {
     id: 'entretien',
@@ -226,7 +224,7 @@ export const BASE_GESTION: Fiche[] = [
       '« Enregistrer un entretien » : véhicule, sorte, compteur, coût (dans la devise de votre choix) et prochaine échéance — proposée selon la sorte (vidange : +5 000 km ou 3 mois). L’alerte part au premier atteint.',
     ],
     action: { libelle: 'Ouvrir l’entretien', cible: 'page:parc:entretien' },
-    pour: CHEFS,
+    pour: ['parc.gerer'],
   },
   {
     id: 'couts',
@@ -237,7 +235,7 @@ export const BASE_GESTION: Fiche[] = [
       'Notez chaque plein avec « Ajouter un plein » : le prix du litre se calcule tout seul.',
     ],
     action: { libelle: 'Ouvrir les coûts', cible: 'page:parc:couts' },
-    pour: CHEFS,
+    pour: ['parc.gerer'],
   },
   {
     id: 'equipements',
@@ -248,7 +246,7 @@ export const BASE_GESTION: Fiche[] = [
       'Une remise se clôt en « Rendu » (retour en stock), « Perdu » ou « Abîmé » (sortie du stock).',
     ],
     action: { libelle: 'Ouvrir les équipements', cible: 'page:parc:equipements' },
-    pour: CHEFS,
+    pour: ['parc.gerer'],
   },
   {
     id: 'tarifs',
@@ -259,7 +257,7 @@ export const BASE_GESTION: Fiche[] = [
       'Dans chaque formule, le tarif « Référence » fixe le prix appliqué aux abonnés de l’application ; le prix d’un passage est débité en francs, au taux du jour. Le site affiche la grille en moins d’une minute.',
     ],
     action: { libelle: 'Ouvrir les tarifs', cible: 'page:reglages' },
-    pour: CHEFS,
+    pour: ['reglages.gerer'],
   },
   {
     id: 'devises',
@@ -270,7 +268,7 @@ export const BASE_GESTION: Fiche[] = [
       'Toutes les listes de devises de la plateforme (tarifs, encaissements, coûts) viennent de là. Les montants restent stockés en francs.',
     ],
     action: { libelle: 'Ouvrir les réglages', cible: 'page:reglages' },
-    pour: ADMIN,
+    pour: ['reglages.gerer'],
   },
   {
     id: 'reglages',
@@ -278,7 +276,7 @@ export const BASE_GESTION: Fiche[] = [
     mots: ['reglages', 'parametres', 'configuration', 'canaux', 'sms', 'whatsapp', 'chiffres du site', 'passages par semaine'],
     reponse: ['Réglages (direction) : Tarifs, Abonnement (passages par semaine), Messages aux abonnés (SMS, WhatsApp), Chiffres du site public, Devises. Chaque carte s’enregistre seule ; le site lit ces valeurs sans être republié.'],
     action: { libelle: 'Ouvrir les réglages', cible: 'page:reglages' },
-    pour: ADMIN,
+    pour: ['reglages.gerer'],
   },
   {
     id: 'compte',

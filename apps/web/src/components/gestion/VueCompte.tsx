@@ -2,14 +2,16 @@
 
 import { FormulaireMotDePasse } from '@/components/auth/FormulaireMotDePasse';
 import { TEXTES_PERSONNEL } from '@/components/auth/textes';
-import { appelerSimple, texteErreurGestion } from '@/lib/gestion-api';
-import type { ContexteGestion } from './contexte';
+import { appelerSimple, g, texteErreurGestion } from '@/lib/gestion-api';
+import { ChampImage } from './ChampImage';
+import { useAction, type ContexteGestion } from './contexte';
 import { EnTete } from './Petits';
 import { POSTES } from './libelles';
 
 /** Mon compte : qui je suis et mon mot de passe. Ouvert à tout le personnel du back-office. */
 export function VueCompte({ ctx }: { ctx: ContexteGestion }) {
   const { agent } = ctx;
+  const { agir } = useAction(ctx);
   return (
     <>
       <EnTete
@@ -23,15 +25,23 @@ export function VueCompte({ ctx }: { ctx: ContexteGestion }) {
           ) : null
         }
       />
-      <section className="gs-panneau">
+      <section className="gs-panneau gs-compte">
+        <ChampImage
+          libelle="Votre photo"
+          valeur={agent.photo}
+          dossier="personnel"
+          onChange={(adresse) =>
+            void agir(() => g('/moi/photo', { methode: 'PUT', corps: { photo: adresse || null } }), adresse ? 'Photo enregistrée.' : 'Photo retirée.', () => ctx.rafraichirAgent?.())
+          }
+        />
         <dl className="gs-fiche">
           <div>
             <dt>Nom</dt>
             <dd>{agent.nom}</dd>
           </div>
           <div>
-            <dt>Poste</dt>
-            <dd>{POSTES[agent.poste]}</dd>
+            <dt>Rôle</dt>
+            <dd>{agent.role?.nom ?? POSTES[agent.poste]}</dd>
           </div>
           <div>
             <dt>Téléphone</dt>

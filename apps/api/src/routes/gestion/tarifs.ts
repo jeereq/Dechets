@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { exigerPoste } from '../../lib/acces.js';
+import { exigerDroit } from '../../lib/acces.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
 import { presenterTarif, synchroniserReferences } from '../../lib/tarifs.js';
 import { prisma } from '../../prisma.js';
@@ -16,8 +16,8 @@ const corps = z.object({
 
 /** La grille tarifaire : lecture pour les chefs, modification par la direction seulement. */
 export async function tarifsGestion(app: FastifyInstance) {
-  const chef = { preHandler: exigerPoste('SUPERVISEUR') };
-  const direction = { preHandler: exigerPoste('ADMIN') };
+  const chef = { preHandler: exigerDroit('reglages.gerer', 'abonnes.gerer', 'tournees.gerer') };
+  const direction = { preHandler: exigerDroit('reglages.gerer') };
 
   const lireTout = async () =>
     (await prisma.tarif.findMany({ orderBy: [{ formule: 'asc' }, { ordre: 'asc' }], include: { devise: true } })).map(presenterTarif);

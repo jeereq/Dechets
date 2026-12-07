@@ -36,7 +36,7 @@ for (const [q, base, attendu] of cas) {
   const id = r.fiche?.id ?? null;
   if (id !== attendu) { ko++; console.log('KO', q, '->', id, 'attendu', attendu, r.proches.map((f) => f.id)); }
 }
-const rec = pourPoste(BASE_GESTION, 'RECOUVREMENT').map((f) => f.id);
+const rec = pourPoste(BASE_GESTION, 'RECOUVREMENT', ['abonnes.voir', 'paiements.encaisser']).map((f) => f.id);
 if (rec.includes('tarifs') || !rec.includes('encaisser')) { ko++; console.log('KO filtre poste', rec); }
 if (!politesse('Bonjour', 'fr') || politesse('bonjour comment encaisser un paiement', 'fr')) { ko++; console.log('KO politesse'); }
 console.log(ko ? `${ko} échec(s)` : `Moteur de l’assistant : ${cas.length} questions, tout est bon.`);

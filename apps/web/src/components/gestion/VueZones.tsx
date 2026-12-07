@@ -59,7 +59,7 @@ export function VueZones({ ctx }: { ctx: ContexteGestion }) {
                     <select
                       className="gs-champ gs-champ--discret"
                       value={c.statut}
-                      disabled={occupe}
+                      disabled={occupe || !ctx.peut('zones.gerer')}
                       aria-label={`État de ${c.nom}`}
                       onChange={(e) => void agir(() => g(`/communes/${c.slug}`, { methode: 'PATCH', corps: { statut: e.target.value } }), `${c.nom} : état mis à jour.`, recharger)}
                     >
@@ -69,7 +69,7 @@ export function VueZones({ ctx }: { ctx: ContexteGestion }) {
                   <td className="gs-droite">{c.menages}</td>
                   <td className="gs-droite">{c.leadsEnAttente}</td>
                   <td className="gs-droite">
-                    {c.statut === 'OUVERTE' && c.leadsEnAttente > 0 ? (
+                    {ctx.peut('zones.gerer') && c.statut === 'OUVERTE' && c.leadsEnAttente > 0 ? (
                       <Confirmer
                         danger={false}
                         libelle="Prévenir"

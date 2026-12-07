@@ -1,16 +1,17 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { env } from '../../env.js';
-import { exigerPoste } from '../../lib/acces.js';
+import { exigerDroit } from '../../lib/acces.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
 import { prisma } from '../../prisma.js';
 import { alerterMenage } from '../../services/alertes.js';
 import { envoyerSms } from '../../services/notifications.js';
 
 export async function zonesGestion(app: FastifyInstance) {
-  const chef = { preHandler: exigerPoste('SUPERVISEUR') };
+  const voir = { preHandler: exigerDroit('zones.voir') };
+  const chef = { preHandler: exigerDroit('zones.gerer') };
 
-  app.get('/communes', chef, async (_request, reply) => {
+  app.get('/communes', { preHandler: exigerDroit('zones.voir', 'tournees.gerer', 'zones.gerer') }, async (_request, reply) => {
     const [communes, leads, inscrits] = await Promise.all([
       prisma.commune.findMany({ orderBy: { nom: 'asc' }, include: { _count: { select: { menages: true } } } }),
       prisma.lead.groupBy({ by: ['communeId'], where: { prevenuLe: null }, _count: { _all: true } }),
@@ -77,7 +78,7 @@ export async function zonesGestion(app: FastifyInstance) {
     return reply.send({ data: { envoyes, echecs } });
   });
 
-  app.get('/leads', chef, async (_request, reply) => {
+  app.get('/leads', voir, async (_request, reply) => {
     const leads = await prisma.lead.findMany({
       where: { prevenuLe: null },
       orderBy: { creeLe: 'desc' },
@@ -87,12 +88,12 @@ export async function zonesGestion(app: FastifyInstance) {
     return reply.send({ data: leads });
   });
 
-  app.get('/contacts', chef, async (_request, reply) => {
+  app.get('/contacts', voir, async (_request, reply) => {
     const messages = await prisma.messageContact.findMany({ orderBy: [{ traiteLe: 'asc' }, { creeLe: 'desc' }], take: 100 });
     return reply.send({ data: messages });
   });
 
-  app.post('/contacts/:id/traiter', chef, async (request, reply) => {
+  app.post('/contacts/:id/traiter', voir, async (request, reply) => {
     const { id } = lire(z.object({ id: z.string().min(1) }), request.params);
     const change = await prisma.messageContact.updateMany({ where: { id, traiteLe: null }, data: { traiteLe: new Date() } });
     if (change.count === 0) throw new ErreurMetier(409, 'Ce message est deja traite.');

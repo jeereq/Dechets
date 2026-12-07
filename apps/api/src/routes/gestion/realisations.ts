@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
-import { exigerPoste } from '../../lib/acces.js';
+import { exigerDroit } from '../../lib/acces.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
 import { imageFacultative } from '../../lib/medias.js';
 import { prisma } from '../../prisma.js';
@@ -16,7 +16,7 @@ const corps = z.object({
 });
 
 export async function realisationsGestion(app: FastifyInstance) {
-  const chef = { preHandler: exigerPoste('SUPERVISEUR') };
+  const chef = { preHandler: exigerDroit('site.gerer') };
 
   app.get('/realisations', chef, async (_request, reply) => {
     return reply.send({ data: await prisma.realisation.findMany({ orderBy: { date: 'desc' }, take: 100 }) });

@@ -1,8 +1,8 @@
 'use client';
 
+import type { Droit } from '@benime/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  estChefPoste,
   g,
   garderJetonGestion,
   lireJetonGestion,
@@ -39,40 +39,43 @@ interface Entree {
   page: PageGestion;
   libelle: string;
   icone: NomIconeGestion;
-  chef?: boolean;
-  admin?: boolean;
+  /** Il faut l'un de ces droits pour voir la page (aucun : tout le personnel du back-office). */
+  droits?: Droit[];
 }
 
-/** Le menu, par thèmes. « chef » : direction et superviseurs ; « admin » : direction seule. */
+/** Le menu, par thèmes ; chaque page n'apparaît qu'aux rôles qui ont le droit correspondant. */
 const GROUPES: Array<{ titre: string; entrees: Entree[] }> = [
   {
     titre: 'Activité',
     entrees: [
       { page: 'tableau', libelle: 'Tableau de bord', icone: 'tableau' },
-      { page: 'abonnes', libelle: 'Abonnés', icone: 'abonnes' },
-      { page: 'demandes', libelle: 'Demandes', icone: 'demandes', chef: true },
-      { page: 'tournees', libelle: 'Tournées', icone: 'tournees', chef: true },
-      { page: 'planning', libelle: 'Planning du jour', icone: 'planning', chef: true },
-      { page: 'paiements', libelle: 'Paiements', icone: 'paiements' },
+      { page: 'abonnes', libelle: 'Abonnés', icone: 'abonnes', droits: ['abonnes.voir'] },
+      { page: 'demandes', libelle: 'Demandes', icone: 'demandes', droits: ['demandes.voir'] },
+      { page: 'tournees', libelle: 'Tournées', icone: 'tournees', droits: ['tournees.gerer'] },
+      { page: 'planning', libelle: 'Planning du jour', icone: 'planning', droits: ['planning.gerer'] },
+      { page: 'paiements', libelle: 'Paiements', icone: 'paiements', droits: ['paiements.voir'] },
     ],
   },
   {
     titre: 'Site et zones',
     entrees: [
-      { page: 'zones', libelle: 'Zones et contacts', icone: 'zones', chef: true },
-      { page: 'realisations', libelle: 'Réalisations', icone: 'realisations', chef: true },
-      { page: 'equipeSite', libelle: 'Équipe du site', icone: 'equipeSite', chef: true },
+      { page: 'zones', libelle: 'Zones et contacts', icone: 'zones', droits: ['zones.voir'] },
+      { page: 'realisations', libelle: 'Réalisations', icone: 'realisations', droits: ['site.gerer'] },
+      { page: 'equipeSite', libelle: 'Équipe du site', icone: 'equipeSite', droits: ['site.gerer'] },
     ],
   },
   {
     titre: 'Administration',
     entrees: [
-      { page: 'equipe', libelle: 'Équipe terrain', icone: 'equipe', chef: true },
-      { page: 'parc', libelle: 'Parc et équipements', icone: 'parc', chef: true },
-      { page: 'reglages', libelle: 'Réglages', icone: 'reglages', chef: true, admin: true },
+      { page: 'equipe', libelle: 'Équipe terrain', icone: 'equipe', droits: ['personnel.gerer'] },
+      { page: 'parc', libelle: 'Parc et équipements', icone: 'parc', droits: ['parc.gerer'] },
+      { page: 'reglages', libelle: 'Réglages', icone: 'reglages', droits: ['reglages.gerer', 'roles.gerer'] },
     ],
   },
 ];
+
+const AUCUN_DROIT: Droit[] = [];
+const permis = (e: Entree, droits: Droit[]) => !e.droits || e.droits.some((d) => droits.includes(d));
 
 const PAGES: PageGestion[] = [...GROUPES.flatMap((gr) => gr.entrees.map((e) => e.page)), 'compte'];
 
@@ -91,15 +94,14 @@ export function GestionApp({ locale }: { locale: Locale }) {
   // Guide d'une seule page (bouton « Guide de la page ») ; null : c'est la visite complète qui s'ouvre.
   const [guide, setGuide] = useState<PageGestion | null>(null);
   const fermerGuide = useCallback(() => setGuide(null), []);
-  const poste = etat.nom === 'connecte' ? etat.agent.poste : null;
+  const droits = etat.nom === 'connecte' ? etat.agent.droits : AUCUN_DROIT;
   const etapesVisite = useMemo(() => {
     if (guide) return visitePage(guide);
-    const chef = poste ? estChefPoste(poste) : false;
     const permises = GROUPES.flatMap((gr) => gr.entrees)
-      .filter((e) => (!e.chef || chef) && (!e.admin || poste === 'ADMIN'))
+      .filter((e) => permis(e, droits))
       .map((e) => e.page as string);
     return visiteGestion([...permises, 'compte']);
-  }, [guide, poste]);
+  }, [guide, droits]);
   const [page, setPage] = useState<PageGestion>('tableau');
   const [annonce, setAnnonce] = useState<{ texte: string; ok: boolean } | null>(null);
   // Menu réduit à ses icônes : choix mémorisé sur cet appareil.
@@ -171,11 +173,10 @@ export function GestionApp({ locale }: { locale: Locale }) {
   }
 
   const agent = etat.agent;
-  const estChef = estChefPoste(agent.poste);
   const estAdmin = agent.poste === 'ADMIN';
   const groupes = GROUPES.map((gr) => ({
     titre: gr.titre,
-    entrees: gr.entrees.filter((e) => (!e.chef || estChef) && (!e.admin || estAdmin)),
+    entrees: gr.entrees.filter((e) => permis(e, agent.droits)),
   })).filter((gr) => gr.entrees.length > 0);
   // Une page réservée à un autre poste ramène au tableau ; « Mon compte » est ouvert à tous.
   const courante = page === 'compte' || groupes.some((gr) => gr.entrees.some((e) => e.page === page)) ? page : 'tableau';
@@ -186,7 +187,8 @@ export function GestionApp({ locale }: { locale: Locale }) {
     filtre,
     expirer: () => deconnecter('Votre session a expiré. Reconnectez-vous.'),
     annoncer,
-    estChef,
+    peut: (droit) => agent.droits.includes(droit),
+    rafraichirAgent: () => void ouvrir(),
     estAdmin,
     lancerVisite: () => {
       setGuide(null);
@@ -235,10 +237,10 @@ export function GestionApp({ locale }: { locale: Locale }) {
       </main>
       </GuideDeLaPage.Provider>
       <Assistant
-        fiches={pourPoste(BASE_GESTION, agent.poste)}
+        fiches={pourPoste(BASE_GESTION, agent.poste, agent.droits)}
         titre="Assistant BENIME"
         accueil={`Bonjour ${agent.nom.split(' ')[0]} ! Je réponds à vos questions sur le back-office. Tapez votre question ou choisissez un sujet.`}
-        suggestions={estChef ? ['presentation', 'planning', 'ajouter-abonne', 'encaisser', 'entretien'] : ['presentation', 'ajouter-abonne', 'encaisser', 'chercher-abonne']}
+        suggestions={agent.droits.includes('planning.gerer') ? ['presentation', 'planning', 'ajouter-abonne', 'encaisser', 'entretien'] : ['presentation', 'ajouter-abonne', 'encaisser', 'chercher-abonne']}
         onAction={agirAssistant}
       />
       <VisiteGuidee

@@ -1,5 +1,6 @@
 'use client';
 
+import { imageOptimisee } from '@/lib/images';
 import { BASE_TERRAIN } from '@/lib/assistant/base-terrain';
 import { pourPoste } from '@/lib/assistant/moteur';
 import { CLE_VISITE, VISITE_TERRAIN } from '@/lib/assistant/visites';
@@ -231,7 +232,7 @@ export function TerrainApp({ locale }: { locale: Locale }) {
       <header className="app-barre">
         <h1 className="app-barre__titre">BENIME Terrain</h1>
         <button className="app-avatar" onClick={() => aller('moi')} aria-label="Mon profil" data-visite="moi">
-          {agent.nom.trim().charAt(0).toUpperCase()}
+          {agent.photo ? <img src={imageOptimisee(agent.photo, 96, 96)} alt="" width={44} height={44} /> : agent.nom.trim().charAt(0).toUpperCase()}
         </button>
       </header>
 

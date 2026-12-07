@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
-import { agentDe, estChef } from '../../lib/acces.js';
+import type { Droit } from '@benime/shared';
+import { aDroit } from '../../lib/acces.js';
 import { prisma } from '../../prisma.js';
 import { echeancesParc } from '../../lib/entretien.js';
 import { deviseParDefaut } from './devises.js';
@@ -10,8 +11,8 @@ export async function tableauGestion(app: FastifyInstance) {
    * concerne les abonnes et les paiements : le reste (demandes, planning, parc, messages) n'est meme pas lu.
    */
   app.get('/tableau', async (request, reply) => {
-    const chef = estChef(agentDe(request).poste);
-    const siChef = <T>(lire: () => Promise<T>, sinon: T): Promise<T> => (chef ? lire() : Promise.resolve(sinon));
+    // Chaque chiffre n'est lu que si le rôle a accès à la page correspondante.
+    const si = <T>(droit: Droit, lire: () => Promise<T>, sinon: T): Promise<T> => (aDroit(request, droit) ? lire() : Promise.resolve(sinon));
     const maintenant = new Date();
     const aujourdhuiMinuit = new Date(`${new Date(Date.now() + 3600 * 1000).toISOString().slice(0, 10)}T00:00:00.000Z`);
     const jourSemaine = aujourdhuiMinuit.getUTCDay() === 0 ? 7 : aujourdhuiMinuit.getUTCDay();
@@ -41,21 +42,22 @@ export async function tableauGestion(app: FastifyInstance) {
       echeances,
     ] = await Promise.all([
       prisma.menage.count({ where: { statut: 'ACTIF' } }),
-      siChef(() => prisma.demandeCollecte.count({ where: { statut: 'RECUE' } }), 0),
-      siChef(() => prisma.demandeCollecte.count({ where: { statut: 'PLANIFIEE' } }), 0),
-      siChef(() => prisma.passage.count({ where: { statut: 'FAIT' } }), 0),
-      prisma.paiement.count({ where: { statut: 'A_RAPPROCHER' } }),
+      si('demandes.voir', () => prisma.demandeCollecte.count({ where: { statut: 'RECUE' } }), 0),
+      si('demandes.voir', () => prisma.demandeCollecte.count({ where: { statut: 'PLANIFIEE' } }), 0),
+      si('tournees.gerer', () => prisma.passage.count({ where: { statut: 'FAIT' } }), 0),
+      si('paiements.rapprocher', () => prisma.paiement.count({ where: { statut: 'A_RAPPROCHER' } }), 0),
       prisma.paiement.aggregate({ _sum: { montant: true }, where: { statut: 'RECU', modifieLe: { gte: debutMois } } }),
       prisma.commune.count({ where: { statut: 'OUVERTE' } }),
-      siChef(() => prisma.lead.count({ where: { prevenuLe: null } }).then(async (n) => n + (await prisma.menage.count({ where: { attendOuverture: true } }))), 0),
-      siChef(() => prisma.messageContact.count({ where: { traiteLe: null } }), 0),
-      siChef(() => prisma.menage.count({ where: { statut: 'A_VALIDER' } }), 0),
+      si('zones.voir', () => prisma.lead.count({ where: { prevenuLe: null } }).then(async (n) => n + (await prisma.menage.count({ where: { attendOuverture: true } }))), 0),
+      si('zones.voir', () => prisma.messageContact.count({ where: { traiteLe: null } }), 0),
+      si('abonnes.gerer', () => prisma.menage.count({ where: { statut: 'A_VALIDER' } }), 0),
       prisma.menage.aggregate({ _sum: { credit: true } }),
       prisma.paiement.findMany({
         where: { statut: 'RECU', modifieLe: { gte: il7Jours } },
         select: { montant: true, modifieLe: true },
       }),
-      siChef(
+      si(
+        'demandes.voir',
         () =>
           prisma.demandeCollecte.findMany({
             where: { statut: 'RECUE' },
@@ -66,8 +68,9 @@ export async function tableauGestion(app: FastifyInstance) {
         [],
       ),
       deviseParDefaut(),
-      siChef(() => prisma.vehiculeParc.count({ where: { statut: { in: ['EN_PANNE', 'EN_ENTRETIEN'] } } }), 0),
-      siChef(
+      si('parc.gerer', () => prisma.vehiculeParc.count({ where: { statut: { in: ['EN_PANNE', 'EN_ENTRETIEN'] } } }), 0),
+      si(
+        'planning.gerer',
         () =>
           prisma.affectation.findMany({
             where: { date: aujourdhuiMinuit },
@@ -75,9 +78,9 @@ export async function tableauGestion(app: FastifyInstance) {
           }),
         [],
       ),
-      siChef(() => prisma.equipe.findMany({ where: { jours: { has: jourSemaine } }, select: { id: true } }), []),
-      siChef(() => prisma.incident.count({ where: { statut: 'OUVERT' } }), 0),
-      siChef(() => echeancesParc(), []),
+      si('planning.gerer', () => prisma.equipe.findMany({ where: { jours: { has: jourSemaine } }, select: { id: true } }), []),
+      si('parc.gerer', () => prisma.incident.count({ where: { statut: 'OUVERT' } }), 0),
+      si('parc.gerer', () => echeancesParc(), []),
     ]);
 
     // Les equipes qui travaillent aujourd'hui sans planning complet (vehicule, chauffeur, au moins un eboueur).

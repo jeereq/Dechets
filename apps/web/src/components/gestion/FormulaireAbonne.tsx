@@ -21,7 +21,7 @@ export function FormulaireAbonne({ ctx, onFermer, onCree }: { ctx: ContexteGesti
   const { occupe, agir } = useAction(ctx);
   const { devises } = useDevises(ctx);
   const grille = useGrille();
-  const { donnees: equipes } = useCharge<EquipeGestion[]>(ctx.estChef ? '/equipes' : null, ctx);
+  const { donnees: equipes } = useCharge<EquipeGestion[]>(ctx.peut('abonnes.gerer') ? '/equipes' : null, ctx);
   const [communes, setCommunes] = useState<CommunePublique[]>([]);
   const [s, setS] = useState({ nom: '', telephone: '', communeSlug: '', quartier: '', avenue: '', parcelle: '', repere: '', equipeId: '', langue: 'FR', alerteSms: true, alerteWa: true });
   const [abo, setAbo] = useState<SaisieAbonnement>(abonnementVide());
@@ -134,7 +134,7 @@ export function FormulaireAbonne({ ctx, onFermer, onCree }: { ctx: ContexteGesti
       <Section titre="Abonnement">
         <ChampsAbonnement s={abo} onChange={setAbo} devises={devises} grille={grille} />
         <div className="gs-modale__deux">
-          {ctx.estChef ? (
+          {ctx.peut('abonnes.gerer') ? (
             <label>
               Équipe de passage
               <select className="gs-champ" value={s.equipeId} onChange={(e) => choisirEquipe(e.target.value)}>

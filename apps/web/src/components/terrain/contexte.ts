@@ -28,6 +28,7 @@ export const POSTES = {
   CHAUFFEUR: 'Chauffeur',
   EBOUEUR: 'Éboueur',
   RECOUVREMENT: 'Agent de recouvrement',
+  BUREAU: 'Bureau',
 } as const;
 
 /** « 2026-11-25 » -> « mercredi 25 novembre ». */

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { exigerPoste } from '../../lib/acces.js';
+import { exigerDroit } from '../../lib/acces.js';
 import { echeancesParc } from '../../lib/entretien.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
 import { aujourdhuiKinshasa, minuitUtc } from '../../lib/journee.js';
@@ -126,7 +126,7 @@ async function agregerMois(mois: string) {
 
 /** Entretien preventif, carburant et rapport de couts du parc. */
 export async function entretienGestion(app: FastifyInstance) {
-  const chef = { preHandler: exigerPoste('SUPERVISEUR') };
+  const chef = { preHandler: exigerDroit('parc.gerer') };
   const enDevise = async () => {
     const d = await deviseParDefaut();
     return { code: d.code, symbole: d.symbole, taux: d.taux, decimales: d.decimales };

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { exigerPoste } from '../../lib/acces.js';
+import { exigerDroit } from '../../lib/acces.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
 import { prisma } from '../../prisma.js';
 
@@ -18,7 +18,7 @@ const REGLES: Record<string, 'nombre' | 'texte' | 'booleen' | 'statistique'> = {
 };
 
 export async function reglagesGestion(app: FastifyInstance) {
-  const chef = { preHandler: exigerPoste('SUPERVISEUR') };
+  const chef = { preHandler: exigerDroit('reglages.gerer', 'tournees.gerer', 'planning.gerer') };
 
   const lireTous = async () => {
     const lignes = await prisma.reglage.findMany({ where: { cle: { in: Object.keys(REGLES) } } });
@@ -28,7 +28,7 @@ export async function reglagesGestion(app: FastifyInstance) {
   app.get('/reglages', chef, async (_request, reply) => reply.send({ data: await lireTous() }));
 
   // Tarifs et canaux : seule la direction les modifie.
-  app.put('/reglages', { preHandler: exigerPoste('ADMIN') }, async (request, reply) => {
+  app.put('/reglages', { preHandler: exigerDroit('reglages.gerer') }, async (request, reply) => {
     const corps = lire(z.record(z.string(), z.string().trim().max(40)), request.body);
     for (const [cle, valeur] of Object.entries(corps)) {
       const regle = REGLES[cle];

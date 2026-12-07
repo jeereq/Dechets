@@ -1,5 +1,6 @@
 'use client';
 
+import { imageOptimisee } from '@/lib/images';
 import Link from 'next/link';
 import { useState } from 'react';
 import { FormulaireMotDePasse } from '@/components/auth/FormulaireMotDePasse';
@@ -22,13 +23,18 @@ export function VueMoi({ ctx, locale }: { ctx: ContexteTerrain; locale: Locale }
 
   return (
     <div className="app-page">
-      <h1 className="app-page__titre">{agent.nom}</h1>
+      <div className="tr-profil">
+        <span className="tr-profil__photo" aria-hidden="true">
+          {agent.photo ? <img src={imageOptimisee(agent.photo, 192, 192)} alt="" width={84} height={84} /> : agent.nom.trim().charAt(0).toUpperCase()}
+        </span>
+        <h1 className="app-page__titre">{agent.nom}</h1>
+      </div>
 
       <section className="app-carte">
         <dl className="app-recap">
           <div>
-            <dt>Poste</dt>
-            <dd>{POSTES[agent.poste]}</dd>
+            <dt>Rôle</dt>
+            <dd>{agent.role ?? POSTES[agent.poste]}</dd>
           </div>
           <div>
             <dt>Équipe</dt>

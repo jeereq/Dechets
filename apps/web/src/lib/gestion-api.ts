@@ -42,13 +42,19 @@ export const sessionExpiree = (e: unknown) => e instanceof ErreurApi && e.statut
 
 // --- formes renvoyées par l'API ---------------------------------------------
 
-export type Poste = 'ADMIN' | 'SUPERVISEUR' | 'CHAUFFEUR' | 'EBOUEUR' | 'RECOUVREMENT';
+import type { Droit } from '@benime/shared';
+
+export type Poste = 'ADMIN' | 'SUPERVISEUR' | 'CHAUFFEUR' | 'EBOUEUR' | 'RECOUVREMENT' | 'BUREAU';
 
 export interface Agent {
   id: string;
   nom: string;
   telephone: string;
   poste: Poste;
+  photo: string | null;
+  role: { id: string; nom: string } | null;
+  /** Ce que son rôle permet dans le back-office. */
+  droits: Droit[];
   equipe: { id: string; nom: string } | null;
   motDePasseDefini?: boolean;
 }
@@ -284,8 +290,22 @@ export interface MembrePersonnel {
   nom: string;
   telephone: string;
   poste: Poste;
+  role: { id: string; nom: string } | null;
+  photo: string | null;
   actif: boolean;
   equipe: { id: string; nom: string } | null;
+}
+
+/** Un rôle : un nom, une fonction de base et des droits (Réglages › Rôles). */
+export interface RoleGestion {
+  id: string;
+  code: string | null;
+  nom: string;
+  description: string | null;
+  base: Poste;
+  droits: Droit[];
+  verrouille: boolean;
+  personnes: number;
 }
 
 /** Membre de l'équipe affichée sur le site public (liste à part du personnel de terrain). */

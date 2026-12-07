@@ -1,5 +1,6 @@
 'use client';
 
+import { imageOptimisee } from '@/lib/images';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -135,10 +136,12 @@ export function Barre({
           onMouseLeave={cacher}
           onBlur={cacher}
         >
-          <span className="gs-menu__avatar" aria-hidden="true">{initiales(agent.nom)}</span>
+          <span className="gs-menu__avatar" aria-hidden="true">
+            {agent.photo ? <img src={imageOptimisee(agent.photo, 96, 96)} alt="" width={42} height={42} /> : initiales(agent.nom)}
+          </span>
           <span className="gs-menu__texte">
             <strong>{agent.nom}</strong>
-            <small>{POSTES[agent.poste]}</small>
+            <small>{agent.role?.nom ?? POSTES[agent.poste]}</small>
           </span>
         </button>
         {bouton('tableau', 'Se déconnecter', 'sortie', false, onSortie, 'gs-menu__lien--sortie')}

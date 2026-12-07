@@ -22,7 +22,7 @@ export function signerParametres(parametres: Record<string, string | number>, se
   return createHash('sha1').update(aSigner + secret).digest('hex');
 }
 
-export type DossierMedia = 'equipe' | 'realisations';
+export type DossierMedia = 'equipe' | 'realisations' | 'personnel';
 
 /** Tout ce dont le navigateur a besoin pour envoyer une image, signe pour une minute. */
 export function preparerEnvoi(dossier: DossierMedia) {

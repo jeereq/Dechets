@@ -1,5 +1,9 @@
 import type { FastifyInstance } from 'fastify';
-import { exigerPoste, agentDe } from '../../lib/acces.js';
+import { agentDe, exigerDroit } from '../../lib/acces.js';
+import { z } from 'zod';
+import { lire } from '../../lib/erreurs.js';
+import { imageSchema } from '../../lib/medias.js';
+import { rolesGestion } from './roles.js';
 import { prisma } from '../../prisma.js';
 import { entretienGestion } from './entretien.js';
 import { tarifsGestion } from './tarifs.js';
@@ -27,7 +31,8 @@ import { zonesGestion } from './zones.js';
  * les paiements. Les chauffeurs et eboueurs auront leur propre application.
  */
 export async function gestionRoutes(app: FastifyInstance) {
-  app.addHook('preHandler', exigerPoste('SUPERVISEUR', 'RECOUVREMENT')); // l'administrateur passe aussi
+  // Il faut au moins un droit sur le back-office (le rôle de la personne en décide).
+  app.addHook('preHandler', exigerDroit());
 
   app.get('/moi', async (request, reply) => {
     const agent = agentDe(request);
@@ -40,13 +45,24 @@ export async function gestionRoutes(app: FastifyInstance) {
         nom: agent.nom,
         telephone: agent.telephone,
         poste: agent.poste,
+        photo: agent.photo,
+        role: agent.roleId ? await prisma.role.findUnique({ where: { id: agent.roleId }, select: { id: true, nom: true } }) : null,
+        droits: request.droits ?? [],
         equipe,
         motDePasseDefini: (await prisma.identifiant.count({ where: { telephone: agent.telephone } })) > 0,
       },
     });
   });
 
+  /** Sa propre photo de profil : chacun peut la changer. */
+  app.put('/moi/photo', async (request, reply) => {
+    const { photo } = lire(z.object({ photo: imageSchema.nullable() }), request.body);
+    await prisma.personnel.update({ where: { id: agentDe(request).id }, data: { photo } });
+    return reply.send({ data: { photo } });
+  });
+
   await app.register(tableauGestion);
+  await app.register(rolesGestion);
   await app.register(menagesGestion);
   await app.register(demandesGestion);
   await app.register(tourneesGestion);

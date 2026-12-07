@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { exigerPoste } from '../../lib/acces.js';
+import { exigerDroit } from '../../lib/acces.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
 import { prisma } from '../../prisma.js';
 
@@ -15,7 +15,7 @@ const type = z.object({
  * Perdu ou abime, un equipement sort du stock ; rendu, il y retourne.
  */
 export async function equipementsGestion(app: FastifyInstance) {
-  const chef = { preHandler: exigerPoste('SUPERVISEUR') };
+  const chef = { preHandler: exigerDroit('parc.gerer') };
 
   async function etat() {
     const [types, ouvertes] = await Promise.all([

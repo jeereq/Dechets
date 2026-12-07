@@ -129,9 +129,9 @@ export const PAGES_VISITE_GESTION: PageVisite[] = [
     titre: 'Équipe terrain',
     etapes: [
       { cible: 'menu-equipe', titre: 'Équipe terrain', texte: 'Les personnes qui travaillent pour BENIME et utilisent le back-office ou l’application terrain.' },
-      { selecteur: 'main .gs-entete__actions', titre: 'Ajouter une personne', texte: 'Nom, téléphone et poste : superviseur, chauffeur, éboueur ou agent de recouvrement. Elle se connecte avec son téléphone.' },
+      { selecteur: 'main .gs-entete__actions', titre: 'Ajouter une personne', texte: 'Photo, nom, téléphone, rôle et équipe. Elle se connecte avec son téléphone. « Gérer les rôles » ouvre la liste des rôles et de leurs droits.' },
       { selecteur: 'main .gs-chiffres', titre: 'L’effectif', texte: 'Personnes actives, chauffeurs, éboueurs, et personnes qui n’ont pas encore d’équipe.' },
-      { selecteur: 'main .gs-tableau-boite' + OU_VIDE, titre: 'La liste', texte: 'Changez le poste ou l’équipe de chacun. « Désactiver » coupe l’accès de quelqu’un qui part ; son historique est gardé.' },
+      { selecteur: 'main .gs-tableau-boite' + OU_VIDE, titre: 'La liste', texte: 'Chacun avec sa photo, son rôle et son équipe. « Modifier » change sa photo, son rôle ou son équipe ; « Désactiver » coupe l’accès de quelqu’un qui part, son historique est gardé.' },
     ],
   },
   {
@@ -155,11 +155,12 @@ export const PAGES_VISITE_GESTION: PageVisite[] = [
     titre: 'Réglages',
     etapes: [
       { cible: 'menu-reglages', titre: 'Réglages', texte: 'Réservés à la direction : ce qui s’applique à toute la plateforme.' },
-      { selecteur: 'main .gs-onglets', titre: 'Les thèmes', texte: 'Tarifs, abonnement, messages aux abonnés, chiffres du site public et devises.' },
+      { selecteur: 'main .gs-onglets', titre: 'Les thèmes', texte: 'Tarifs, abonnement, messages aux abonnés, chiffres du site public, devises et rôles.' },
       { onglet: 'Tarifs', selecteur: 'main .gs-pile .gs-theme, main .gs-tableau-boite', titre: 'La grille tarifaire', texte: 'Le prix par passage et le prix mensuel, par type d’abonné (Ménage, Appartement, Bureau…). La référence est le prix affiché sur le site ; les types sont proposés à l’inscription d’un abonné.' },
       { onglet: 'Abonnement', selecteur: 'main form.gs-theme', titre: 'Formule mensuelle', texte: 'Les règles de l’abonnement mensuel. « Enregistrer » les applique tout de suite.' },
       { onglet: 'Messages', selecteur: 'main form.gs-theme', titre: 'Messages aux abonnés', texte: 'SMS, WhatsApp, et le rappel envoyé la veille d’un passage.' },
       { onglet: 'Chiffres', selecteur: 'main form.gs-theme', titre: 'Chiffres du site public', texte: 'Les chiffres affichés sur la page d’accueil du site : tonnes collectées, part valorisée.' },
+      { onglet: 'Rôles', selecteur: 'main .gs-roles', titre: 'Rôles', texte: 'Chaque rôle : sa fonction, ce qu’il ouvre et combien de personnes l’ont. « Nouveau rôle » en crée un ; « Modifier » coche ou décoche ses droits, et l’accès change tout de suite.' },
       { onglet: 'Devises', selecteur: 'main .gs-tableau-boite', titre: 'Devises', texte: 'Les devises acceptées et leur taux du jour. La devise par défaut sert à l’affichage ; le crédit des abonnés reste tenu en francs.' },
     ],
   },
@@ -167,7 +168,8 @@ export const PAGES_VISITE_GESTION: PageVisite[] = [
     page: 'compte',
     titre: 'Mon compte',
     etapes: [
-      { cible: 'moi', titre: 'Mon compte', texte: 'Votre nom et votre poste. Cliquez dessus pour ouvrir votre compte ; la flèche à côté vous déconnecte.' },
+      { cible: 'moi', titre: 'Mon compte', texte: 'Votre photo, votre nom et votre rôle. Cliquez dessus pour ouvrir votre compte ; la flèche à côté vous déconnecte.' },
+      { selecteur: 'main .gs-compte', titre: 'Votre photo', texte: 'Ajoutez ou changez votre photo : elle apparaît dans le menu et pour vos collègues.' },
       { selecteur: 'main .gs-panneau:last-of-type', titre: 'Mot de passe', texte: 'Changez votre mot de passe ici.' },
       { selecteur: 'main .gs-entete__actions', titre: 'Revoir la visite', texte: 'Relance cette visite complète à tout moment.' },
     ],

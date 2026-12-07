@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { exigerPoste } from '../../lib/acces.js';
+import { exigerDroit } from '../../lib/acces.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
 import { prisma } from '../../prisma.js';
 
@@ -35,7 +35,7 @@ const aujourdhui = () => new Date(Date.now() + 3600 * 1000).toISOString().slice(
 
 /** Le parc de vehicules : les superviseurs et la direction le tiennent a jour. */
 export async function parcGestion(app: FastifyInstance) {
-  const chef = { preHandler: exigerPoste('SUPERVISEUR') };
+  const chef = { preHandler: exigerDroit('parc.gerer') };
 
   app.get('/vehicules', chef, async (_request, reply) => {
     const jour = new Date(`${aujourdhui()}T00:00:00.000Z`);

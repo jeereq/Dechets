@@ -110,8 +110,9 @@ export function chercher(question: string, fiches: Fiche[]): Resultat {
   return { fiche: premier.f, proches: classees.slice(1, 4).filter((x) => x.s >= 3).map((x) => x.f) };
 }
 
-/** Les fiches visibles pour un poste. */
-export const pourPoste = (fiches: Fiche[], poste?: string) => fiches.filter((f) => !f.pour || (poste && f.pour.includes(poste)));
+/** Les fiches visibles : `pour` liste des postes (terrain) ou des droits (back-office) ; il en faut un. */
+export const pourPoste = (fiches: Fiche[], poste?: string, droits: readonly string[] = []) =>
+  fiches.filter((f) => !f.pour || f.pour.some((x) => x === poste || droits.includes(x)));
 
 const SALUTS = /^(bonjour|bonsoir|salut|hello|hi|hey|coucou|mbote)\b/;
 const MERCIS = /^(merci|thanks|thank you|super|parfait|ok|d accord)\b/;

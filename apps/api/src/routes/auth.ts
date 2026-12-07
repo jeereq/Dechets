@@ -300,7 +300,7 @@ export async function authRoutes(app: FastifyInstance) {
     if (session.typ === 'PERSONNEL' && session.id) {
       const personnel = await prisma.personnel.findUnique({
         where: { id: session.id },
-        select: { id: true, nom: true, poste: true, telephone: true, equipe: { select: { id: true, nom: true } } },
+        select: { id: true, nom: true, poste: true, telephone: true, photo: true, equipe: { select: { id: true, nom: true } } },
       });
       if (!personnel) throw new ErreurMetier(401, 'Compte introuvable.');
       const defini = (await prisma.identifiant.count({ where: { telephone: session.tel } })) > 0;

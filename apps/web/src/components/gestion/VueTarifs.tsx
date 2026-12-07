@@ -101,7 +101,7 @@ export function CarteTarifs({ ctx }: { ctx: ContexteGestion }) {
   const [edition, setEdition] = useState<{ tarif: TarifGestion | null; formule: Formule } | null>(null);
   const { occupe, agir } = useAction(ctx);
   const tarifs = liste ?? donnees;
-  const modifiable = ctx.estAdmin;
+  const modifiable = ctx.peut('reglages.gerer');
 
   if (!tarifs) return <Chargement erreur={erreur} onReessayer={recharger} forme="tableau" />;
 

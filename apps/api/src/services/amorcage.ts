@@ -1,3 +1,4 @@
+import { assurerRoles, roleDuCode } from '../lib/roles.js';
 import { COMMUNES_KINSHASA } from '@benime/shared';
 import { hacherMotDePasse, motDePasseSchema } from '../lib/motdepasse.js';
 import { amorcerTarifs } from '../lib/tarifs.js';
@@ -60,6 +61,9 @@ export async function amorcer(journal: Journal = console) {
   // Grille tarifaire de départ (une seule fois) ; ses tarifs de référence fixent les prix ci-dessus.
   await amorcerTarifs();
 
+  // Rôles de départ, et un rôle pour chaque personne qui n'en a pas.
+  await assurerRoles();
+
   const telephone = process.env.ADMIN_TELEPHONE?.replace(/[\s.-]/g, '');
   if (telephone && /^\+243\d{9}$/.test(telephone)) {
     const existant = await prisma.personnel.findUnique({
@@ -68,11 +72,11 @@ export async function amorcer(journal: Journal = console) {
     });
     if (!existant) {
       await prisma.personnel.create({
-        data: { telephone, nom: process.env.ADMIN_NOM?.trim() || 'Administrateur', poste: 'ADMIN' },
+        data: { telephone, nom: process.env.ADMIN_NOM?.trim() || 'Administrateur', poste: 'ADMIN', roleId: (await roleDuCode('ADMIN'))?.id ?? null },
       });
       journal.info(`Administrateur cree : ${telephone}`);
     } else if (existant.poste === 'SUPERVISEUR' && (await prisma.personnel.count({ where: { poste: 'ADMIN', actif: true } })) === 0) {
-      await prisma.personnel.update({ where: { id: existant.id }, data: { poste: 'ADMIN' } });
+      await prisma.personnel.update({ where: { id: existant.id }, data: { poste: 'ADMIN', roleId: (await roleDuCode('ADMIN'))?.id ?? null } });
       journal.info(`Compte promu administrateur : ${telephone}`);
     }
 

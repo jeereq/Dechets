@@ -1,4 +1,5 @@
-import type { Personnel, Poste } from '@prisma/client';
+import type { Personnel, Poste, Role } from '@prisma/client';
+import { estDroit, ROLES_DE_DEPART, TOUS_LES_DROITS, type Droit } from '@benime/shared';
 import type { FastifyRequest } from 'fastify';
 import { prisma } from '../prisma.js';
 import { ErreurMetier } from './erreurs.js';
@@ -7,34 +8,63 @@ import { verifierJeton } from './jeton.js';
 declare module 'fastify' {
   interface FastifyRequest {
     agent?: Personnel;
+    /** Droits du back-office de l'agent connecté (tous pour l'administrateur). */
+    droits?: Droit[];
   }
 }
 
 /** Direction et superviseurs : ceux qui pilotent l'activite (le reste du personnel execute). */
 export const estChef = (poste: Poste) => poste === 'ADMIN' || poste === 'SUPERVISEUR';
 
+/** Les droits d'une personne : ceux de son rôle (le rôle de départ de son poste s'il n'en a pas). */
+export async function droitsDe(agent: Personnel & { role?: Role | null }): Promise<Droit[]> {
+  if (agent.poste === 'ADMIN') return TOUS_LES_DROITS;
+  const role =
+    agent.role ??
+    (agent.roleId ? await prisma.role.findUnique({ where: { id: agent.roleId } }) : null) ??
+    (await prisma.role.findUnique({ where: { code: agent.poste } }));
+  if (role) return role.droits.filter(estDroit);
+  return ROLES_DE_DEPART.find((r) => r.code === agent.poste)?.droits ?? [];
+}
+
+/** Session de personnel valide et compte actif ; relu en base à chaque appel (un retrait d'accès prend effet tout de suite). */
+async function authentifier(request: FastifyRequest) {
+  const entete = request.headers.authorization ?? '';
+  const session = entete.startsWith('Bearer ') ? verifierJeton(entete.slice(7)) : null;
+  if (!session) throw new ErreurMetier(401, 'Connectez-vous pour continuer.');
+  if (session.typ !== 'PERSONNEL' || !session.id) {
+    throw new ErreurMetier(403, "Cet espace est reserve a l'equipe BENIME.");
+  }
+  const agent = await prisma.personnel.findFirst({ where: { id: session.id, actif: true }, include: { role: true } });
+  if (!agent) throw new ErreurMetier(401, 'Compte introuvable ou desactive.');
+  request.agent = agent;
+  request.droits = await droitsDe(agent);
+  return agent;
+}
+
 /**
- * Garde du back-office : une session de personnel, un compte encore actif et un
- * poste autorise (l'administrateur passe partout : il est au-dessus du superviseur). Le poste est relu en base a chaque appel : retirer un acces
- * prend effet tout de suite, sans attendre l'expiration du jeton.
+ * Garde par fonction de base (application terrain, planning). L'administrateur passe partout.
  */
 export function exigerPoste(...postes: Poste[]) {
   return async (request: FastifyRequest) => {
-    const entete = request.headers.authorization ?? '';
-    const session = entete.startsWith('Bearer ') ? verifierJeton(entete.slice(7)) : null;
-    if (!session) throw new ErreurMetier(401, 'Connectez-vous pour continuer.');
-    if (session.typ !== 'PERSONNEL' || !session.id) {
-      throw new ErreurMetier(403, "Cet espace est reserve a l'equipe BENIME.");
-    }
-
-    const agent = await prisma.personnel.findFirst({ where: { id: session.id, actif: true } });
-    if (!agent) throw new ErreurMetier(401, 'Compte introuvable ou desactive.');
+    const agent = await authentifier(request);
     if (agent.poste !== 'ADMIN' && !postes.includes(agent.poste)) {
       throw new ErreurMetier(403, "Votre poste n'a pas acces a cette page.");
     }
-    request.agent = agent;
   };
 }
+
+/** Garde du back-office : il faut au moins un des droits donnés (sans droit donné : n'importe lequel). */
+export function exigerDroit(...droits: Droit[]) {
+  return async (request: FastifyRequest) => {
+    await authentifier(request);
+    const miens = request.droits ?? [];
+    const ok = droits.length === 0 ? miens.length > 0 : droits.some((d) => miens.includes(d));
+    if (!ok) throw new ErreurMetier(403, "Votre rôle n'a pas accès à cette page ou à cette action.");
+  };
+}
+
+export const aDroit = (request: FastifyRequest, droit: Droit) => (request.droits ?? []).includes(droit);
 
 export function agentDe(request: FastifyRequest): Personnel {
   if (!request.agent) throw new ErreurMetier(401, 'Connectez-vous pour continuer.');

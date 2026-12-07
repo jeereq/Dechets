@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { agentDe, estChef as estChefPoste, exigerPoste, journee } from '../lib/acces.js';
+import { agentDe, estChef as estChefPoste, exigerDroit, exigerPoste, journee } from '../lib/acces.js';
 import { ErreurMetier, lire } from '../lib/erreurs.js';
 import { affectationPubliee, POINTS_DE_CONTROLE, prevenirChefs } from '../lib/journee.js';
 import { prisma } from '../prisma.js';
@@ -40,7 +40,7 @@ export async function terrainRoutes(app: FastifyInstance) {
   app.addHook('preHandler', exigerPoste('SUPERVISEUR', 'CHAUFFEUR', 'EBOUEUR', 'RECOUVREMENT'));
 
   const collecte = { preHandler: exigerPoste('SUPERVISEUR', 'CHAUFFEUR', 'EBOUEUR') };
-  const caisse = { preHandler: exigerPoste('SUPERVISEUR', 'RECOUVREMENT') };
+  const caisse = { preHandler: exigerDroit('paiements.encaisser') };
 
   app.get('/moi', async (request, reply) => {
     const agent = agentDe(request);
@@ -56,10 +56,12 @@ export async function terrainRoutes(app: FastifyInstance) {
         nom: agent.nom,
         telephone: agent.telephone,
         poste: agent.poste,
+        photo: agent.photo,
+        role: agent.roleId ? (await prisma.role.findUnique({ where: { id: agent.roleId }, select: { nom: true } }))?.nom ?? null : null,
         equipe,
         motDePasseDefini: (await prisma.identifiant.count({ where: { telephone: agent.telephone } })) > 0,
         peutCollecter: agent.poste !== 'RECOUVREMENT',
-        peutEncaisser: agent.poste === 'RECOUVREMENT' || estChefPoste(agent.poste),
+        peutEncaisser: (request.droits ?? []).includes('paiements.encaisser'),
         aujourdhui: aujourdhui(),
       },
     });

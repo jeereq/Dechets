@@ -1,0 +1,70 @@
+/**
+ * Droits du back-office. Un rôle est une liste de ces droits plus une fonction de base (ce que la
+ * personne fait sur le terrain). Les rôles se créent et se modifient dans Réglages › Rôles.
+ */
+export const DROITS = [
+  { id: 'abonnes.voir', groupe: 'Abonnés', libelle: 'Voir les abonnés et leur fiche' },
+  { id: 'abonnes.inscrire', groupe: 'Abonnés', libelle: 'Inscrire un abonné' },
+  { id: 'abonnes.gerer', groupe: 'Abonnés', libelle: 'Valider les inscriptions, modifier l’abonnement, l’état et l’équipe' },
+  { id: 'demandes.voir', groupe: 'Demandes', libelle: 'Voir les demandes de passage' },
+  { id: 'demandes.traiter', groupe: 'Demandes', libelle: 'Planifier, terminer ou annuler une demande' },
+  { id: 'tournees.gerer', groupe: 'Exploitation', libelle: 'Tournées : équipes, préparation et validation des passages' },
+  { id: 'planning.gerer', groupe: 'Exploitation', libelle: 'Planning du jour : composer et publier' },
+  { id: 'paiements.voir', groupe: 'Paiements', libelle: 'Voir les paiements' },
+  { id: 'paiements.encaisser', groupe: 'Paiements', libelle: 'Encaisser en espèces ou par virement' },
+  { id: 'paiements.rapprocher', groupe: 'Paiements', libelle: 'Confirmer ou rejeter les virements' },
+  { id: 'zones.voir', groupe: 'Site et zones', libelle: 'Voir les communes et les messages du site' },
+  { id: 'zones.gerer', groupe: 'Site et zones', libelle: 'Ouvrir une commune et prévenir ceux qui l’attendent' },
+  { id: 'site.gerer', groupe: 'Site et zones', libelle: 'Réalisations et équipe affichées sur le site' },
+  { id: 'personnel.gerer', groupe: 'Administration', libelle: 'Équipe terrain : ajouter et modifier le personnel' },
+  { id: 'parc.gerer', groupe: 'Administration', libelle: 'Parc : véhicules, pannes, entretien, carburant, équipements' },
+  { id: 'reglages.gerer', groupe: 'Administration', libelle: 'Réglages : tarifs, devises, messages, chiffres du site' },
+  { id: 'roles.gerer', groupe: 'Administration', libelle: 'Créer et modifier les rôles (droit de direction)' },
+] as const;
+
+export type Droit = (typeof DROITS)[number]['id'];
+export const TOUS_LES_DROITS: Droit[] = DROITS.map((d) => d.id);
+export const estDroit = (x: string): x is Droit => (TOUS_LES_DROITS as string[]).includes(x);
+
+/**
+ * Fonction de base d'un rôle : ce qu'elle implique hors du back-office.
+ * ADMIN a tous les droits ; SUPERVISEUR, CHAUFFEUR et EBOUEUR comptent dans le planning ;
+ * les fonctions de terrain ouvrent l'application terrain ; BUREAU ne travaille qu'au back-office.
+ */
+export const FONCTIONS = {
+  ADMIN: 'Direction (tous les droits)',
+  SUPERVISEUR: 'Superviseur de terrain',
+  CHAUFFEUR: 'Chauffeur',
+  EBOUEUR: 'Éboueur',
+  RECOUVREMENT: 'Recouvrement sur le terrain',
+  BUREAU: 'Bureau (pas d’application terrain)',
+} as const;
+export type Fonction = keyof typeof FONCTIONS;
+
+/** Rôles de départ : ils reprennent les accès d'avant les rôles, et restent modifiables. */
+export const ROLES_DE_DEPART: Array<{ code: Fonction | 'COMMERCIAL'; nom: string; base: Fonction; droits: Droit[]; description: string }> = [
+  { code: 'ADMIN', nom: 'Administrateur', base: 'ADMIN', droits: TOUS_LES_DROITS, description: 'La direction : tous les droits.' },
+  {
+    code: 'SUPERVISEUR',
+    nom: 'Superviseur',
+    base: 'SUPERVISEUR',
+    droits: TOUS_LES_DROITS.filter((d) => d !== 'reglages.gerer' && d !== 'roles.gerer'),
+    description: 'Pilote l’activité : abonnés, demandes, tournées, planning, paiements, parc.',
+  },
+  { code: 'CHAUFFEUR', nom: 'Chauffeur', base: 'CHAUFFEUR', droits: [], description: 'Conduit le véhicule de son équipe ; application terrain.' },
+  { code: 'EBOUEUR', nom: 'Éboueur', base: 'EBOUEUR', droits: [], description: 'Collecte chez les abonnés ; application terrain.' },
+  {
+    code: 'RECOUVREMENT',
+    nom: 'Agent de recouvrement',
+    base: 'RECOUVREMENT',
+    droits: ['abonnes.voir', 'abonnes.inscrire', 'paiements.voir', 'paiements.encaisser'],
+    description: 'Encaisse chez les abonnés et au bureau.',
+  },
+  {
+    code: 'COMMERCIAL',
+    nom: 'Agent commercial',
+    base: 'BUREAU',
+    droits: ['abonnes.voir', 'abonnes.inscrire', 'demandes.voir', 'zones.voir', 'paiements.voir', 'paiements.encaisser'],
+    description: 'Trouve et inscrit les abonnés, suit leurs demandes et les zones, encaisse.',
+  },
+];

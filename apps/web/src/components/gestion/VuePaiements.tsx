@@ -102,7 +102,7 @@ export function VuePaiements({ ctx }: { ctx: ContexteGestion }) {
                     </td>
                     <td><Etat statut={p.statut} libelle={STATUT_PAIEMENT[p.statut]} /></td>
                     <td className="gs-droite">
-                      {ctx.estChef && ['VIREMENT', 'CASH'].includes(p.mode) && p.statut !== 'RECU' && p.statut !== 'ECHEC' ? (
+                      {ctx.peut('paiements.rapprocher') && ['VIREMENT', 'CASH'].includes(p.mode) && p.statut !== 'RECU' && p.statut !== 'ECHEC' ? (
                         <span className="gs-actions-ligne">
                           <button
                             className="gs-bouton gs-bouton--plein"

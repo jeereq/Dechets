@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { exigerPoste } from '../../lib/acces.js';
+import { exigerDroit } from '../../lib/acces.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
 import { synchroniserReferences } from '../../lib/tarifs.js';
 import { prisma } from '../../prisma.js';
@@ -47,7 +47,7 @@ export async function deviseParDefaut() {
 }
 
 export async function devisesGestion(app: FastifyInstance) {
-  const direction = { preHandler: exigerPoste('ADMIN') };
+  const direction = { preHandler: exigerDroit('reglages.gerer') };
   const lireTout = () => prisma.devise.findMany({ orderBy: [{ parDefaut: 'desc' }, { code: 'asc' }] });
 
   // Lecture pour tout le personnel : le tableau de bord en a besoin pour s'afficher.

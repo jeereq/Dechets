@@ -6,6 +6,7 @@ export const POSTES: Record<Poste, string> = {
   CHAUFFEUR: 'Chauffeur',
   EBOUEUR: 'Éboueur',
   RECOUVREMENT: 'Agent de recouvrement',
+  BUREAU: 'Bureau',
 };
 
 export const MODES: Record<string, string> = {

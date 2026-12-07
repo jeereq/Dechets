@@ -1,12 +1,12 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { exigerPoste, agentDe } from '../../lib/acces.js';
+import { agentDe, exigerDroit } from '../../lib/acces.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
 import { prisma } from '../../prisma.js';
 
 /** Les problemes signales depuis le terrain : le superviseur les suit et les clot. */
 export async function incidentsGestion(app: FastifyInstance) {
-  const chef = { preHandler: exigerPoste('SUPERVISEUR') };
+  const chef = { preHandler: exigerDroit('parc.gerer') };
 
   app.get('/incidents', chef, async (request, reply) => {
     const { statut } = lire(z.object({ statut: z.enum(['OUVERT', 'RESOLU']).optional() }), request.query);

@@ -179,7 +179,7 @@ function FicheAbonne({
   onMaj: () => void;
 }) {
   const { donnees: m, erreur, recharger } = useCharge<DetailMenage>(`/menages/${id}`, ctx);
-  const { donnees: equipes } = useCharge<EquipeGestion[]>(ctx.estChef ? '/equipes' : null, ctx);
+  const { donnees: equipes } = useCharge<EquipeGestion[]>(ctx.peut('abonnes.gerer') ? '/equipes' : null, ctx);
   const { occupe, agir } = useAction(ctx);
   const [statut, setStatut] = useState<string | null>(null);
   const [equipeId, setEquipeId] = useState<string | null>(null);
@@ -222,7 +222,7 @@ function FicheAbonne({
                 m={m}
                 equipes={equipes ?? []}
                 occupe={occupe}
-                peut={ctx.estChef}
+                peut={ctx.peut('abonnes.gerer')}
                 onValider={(equipe) =>
                   void agir(
                     () => g(`/menages/${m.id}/valider`, { corps: equipe ? { equipeId: equipe } : {} }),
@@ -244,7 +244,7 @@ function FicheAbonne({
                   )
                 }
               />
-            ) : ctx.estChef ? (
+            ) : ctx.peut('abonnes.gerer') ? (
               <form
                 className="gs-formulaire gs-formulaire--ligne"
                 onSubmit={(e) => {
@@ -284,7 +284,7 @@ function FicheAbonne({
               </form>
             ) : null}
 
-            {ctx.estChef && m.statut !== 'A_VALIDER' ? (
+            {ctx.peut('abonnes.gerer') && m.statut !== 'A_VALIDER' ? (
               <button type="button" className="gs-bouton" onClick={() => setAbonnement(true)}>
                 Modifier l’abonnement
               </button>

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { exigerPoste } from '../../lib/acces.js';
+import { exigerDroit } from '../../lib/acces.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
 import { prisma } from '../../prisma.js';
 import { envoyerSms } from '../../services/notifications.js';
@@ -36,7 +36,7 @@ const corpsAffectation = z.object({
  * Un jour passe ne se modifie plus : c'est l'historique de ce qui s'est vraiment passe.
  */
 export async function planningGestion(app: FastifyInstance) {
-  const chef = { preHandler: exigerPoste('SUPERVISEUR') };
+  const chef = { preHandler: exigerDroit('planning.gerer') };
 
   const exigerJourModifiable = (date: string) => {
     if (date < aujourdhui()) throw new ErreurMetier(409, 'Un jour passé ne se modifie plus.');

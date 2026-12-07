@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { exigerPoste } from '../../lib/acces.js';
+import { exigerDroit } from '../../lib/acces.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
 import { compterParCommune } from '../../lib/zones.js';
 import { prisma } from '../../prisma.js';
@@ -9,13 +9,14 @@ import { alerterMenage } from '../../services/alertes.js';
 const STATUTS = ['RECUE', 'PLANIFIEE', 'TERMINEE', 'ANNULEE'] as const;
 
 export async function demandesGestion(app: FastifyInstance) {
-  const chef = { preHandler: exigerPoste('SUPERVISEUR') };
+  const voir = { preHandler: exigerDroit('demandes.voir') };
+  const chef = { preHandler: exigerDroit('demandes.traiter') };
   const id = (request: unknown) => lire(z.object({ id: z.string().min(1) }), (request as { params: unknown }).params).id;
 
   const filtreDemandes = z.object({ statut: z.enum(STATUTS).optional(), communeSlug: z.string().trim().min(1).optional() });
   const statutDemandes = (statut?: (typeof STATUTS)[number]) => (statut ? { statut } : { statut: { in: ['RECUE' as const, 'PLANIFIEE' as const] } });
 
-  app.get('/demandes', chef, async (request, reply) => {
+  app.get('/demandes', voir, async (request, reply) => {
     const { statut, communeSlug } = lire(filtreDemandes, request.query);
     const demandes = await prisma.demandeCollecte.findMany({
       where: { ...statutDemandes(statut), ...(communeSlug ? { menage: { commune: { slug: communeSlug } } } : {}) },
@@ -32,7 +33,7 @@ export async function demandesGestion(app: FastifyInstance) {
   });
 
   /** Combien de demandes par commune (même filtre d'état) : pour choisir une zone. */
-  app.get('/demandes/zones', chef, async (request, reply) => {
+  app.get('/demandes/zones', voir, async (request, reply) => {
     const { statut } = lire(filtreDemandes, request.query);
     const lignes = await prisma.demandeCollecte.findMany({
       where: statutDemandes(statut),

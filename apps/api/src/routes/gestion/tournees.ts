@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { agentDe, exigerPoste, journee } from '../../lib/acces.js';
+import { agentDe, exigerDroit, journee } from '../../lib/acces.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
 import { prisma } from '../../prisma.js';
 
@@ -20,11 +20,11 @@ const jourIso = (date: string) => {
 };
 
 export async function tourneesGestion(app: FastifyInstance) {
-  const chef = { preHandler: exigerPoste('SUPERVISEUR') };
+  const chef = { preHandler: exigerDroit('tournees.gerer') };
 
   // --- equipes ---------------------------------------------------------------
 
-  app.get('/equipes', chef, async (_request, reply) => {
+  app.get('/equipes', { preHandler: exigerDroit('tournees.gerer', 'abonnes.gerer', 'planning.gerer', 'personnel.gerer', 'demandes.traiter') }, async (_request, reply) => {
     const equipes = await prisma.equipe.findMany({
       orderBy: { nom: 'asc' },
       include: {

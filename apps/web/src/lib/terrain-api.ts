@@ -15,7 +15,7 @@ export function appelerPersonnel<T>(chemin: string, options: { methode?: string;
 
 // --- formes renvoyées par l'API ---------------------------------------------
 
-export type Poste = 'ADMIN' | 'SUPERVISEUR' | 'CHAUFFEUR' | 'EBOUEUR' | 'RECOUVREMENT';
+export type Poste = 'ADMIN' | 'SUPERVISEUR' | 'CHAUFFEUR' | 'EBOUEUR' | 'RECOUVREMENT' | 'BUREAU';
 
 /** Direction et superviseurs : ceux qui pilotent l'activité. */
 export const estChefPoste = (poste: Poste) => poste === 'ADMIN' || poste === 'SUPERVISEUR';
@@ -27,6 +27,8 @@ export interface AgentTerrain {
   nom: string;
   telephone: string;
   poste: Poste;
+  photo: string | null;
+  role: string | null;
   equipe: { id: string; nom: string; vehicule: 'CAMION' | 'TRICYCLE' } | null;
   motDePasseDefini?: boolean;
   peutCollecter: boolean;

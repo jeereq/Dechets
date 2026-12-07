@@ -27,7 +27,7 @@ export function VueDemandes({ ctx }: { ctx: ContexteGestion }) {
   const [zone, setZone] = useState('');
   const parametres = new URLSearchParams({ ...(statut ? { statut } : {}), ...(zone ? { communeSlug: zone } : {}) }).toString();
   const { donnees, erreur, recharger } = useCharge<DemandeGestion[]>(`/demandes${parametres ? `?${parametres}` : ''}`, ctx);
-  const { donnees: equipes } = useCharge<EquipeGestion[]>('/equipes', ctx);
+  const { donnees: equipes } = useCharge<EquipeGestion[]>(ctx.peut('demandes.traiter') ? '/equipes' : null, ctx);
   const { occupe, agir } = useAction(ctx);
   const [planif, setPlanif] = useState<string | null>(null);
   const [date, setDate] = useState(demain());
@@ -87,7 +87,7 @@ export function VueDemandes({ ctx }: { ctx: ContexteGestion }) {
                 {d.equipe ? ` · ${d.equipe.nom}` : ''}
               </p>
 
-              {d.statut === 'RECUE' || d.statut === 'PLANIFIEE' ? (
+              {ctx.peut('demandes.traiter') && (d.statut === 'RECUE' || d.statut === 'PLANIFIEE') ? (
                 <div className="gs-actions-ligne">
                   <button className="gs-bouton gs-bouton--plein" onClick={() => ouvrirPlanification(d)}>
                     {d.statut === 'RECUE' ? 'Planifier' : 'Changer le jour'}

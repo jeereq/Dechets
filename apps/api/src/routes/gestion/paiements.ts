@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
-import { exigerPoste, pagination } from '../../lib/acces.js';
+import { exigerDroit, pagination } from '../../lib/acces.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
 import { prisma } from '../../prisma.js';
 import { confirmerPaiement, echouerPaiement } from '../../services/paiements.js';
@@ -13,9 +13,9 @@ const filtres = z.object({
 });
 
 export async function paiementsGestion(app: FastifyInstance) {
-  const chef = { preHandler: exigerPoste('SUPERVISEUR') };
+  const chef = { preHandler: exigerDroit('paiements.rapprocher') };
 
-  app.get('/paiements', async (request, reply) => {
+  app.get('/paiements', { preHandler: exigerDroit('paiements.voir') }, async (request, reply) => {
     const f = lire(filtres, request.query);
     const { take, skip, page, taille } = pagination(request.query);
     const where: Prisma.PaiementWhereInput = {

@@ -1,5 +1,6 @@
 'use client';
 
+import type { Droit } from '@benime/shared';
 import type { Tableau } from '@/lib/gestion-api';
 import { formaterMontant } from '@/lib/format';
 import { useCharge, type ContexteGestion, type PageGestion } from './contexte';
@@ -20,7 +21,8 @@ interface Action {
   libelle: string;
   page: PageGestion;
   icone: NomIconeGestion;
-  chef?: boolean;
+  /** Droit qu'il faut pour voir la carte. */
+  droit?: Droit;
   /** Onglet à ouvrir dans la page cible. */
   filtre?: string;
 }
@@ -31,18 +33,18 @@ export function VueTableau({ ctx }: { ctx: ContexteGestion }) {
 
   // Ce qui attend une action en premier ; les chiffres de fond ensuite.
   const toutes: Action[] = [
-    { valeur: d.comptesAValider, libelle: 'comptes à valider', page: 'abonnes', icone: 'abonnes', chef: true, filtre: 'A_VALIDER' },
-    { valeur: d.demandesARecevoir, libelle: 'demandes à planifier', page: 'demandes', icone: 'demandes', chef: true },
-    { valeur: d.passagesAValider, libelle: 'passages à valider', page: 'tournees', icone: 'tournees', chef: true },
-    { valeur: d.equipesIncompletes, libelle: 'équipes à planifier aujourd’hui', page: 'planning', icone: 'planning', chef: true },
-    { valeur: d.incidentsOuverts, libelle: 'problèmes signalés', page: 'parc', icone: 'message', chef: true, filtre: 'incidents' },
-    { valeur: d.entretiensAPrevoir, libelle: 'entretiens ou papiers à prévoir', page: 'parc', icone: 'parc', chef: true, filtre: 'entretien' },
-    { valeur: d.vehiculesEnPanne, libelle: 'véhicules indisponibles', page: 'parc', icone: 'parc', chef: true, filtre: 'vehicules' },
-    { valeur: d.paiementsARapprocher, libelle: 'virements à rapprocher', page: 'paiements', icone: 'paiements' },
-    { valeur: d.contactsATraiter, libelle: 'messages du site à traiter', page: 'zones', icone: 'message', chef: true },
-    { valeur: d.leadsEnAttente, libelle: 'personnes à prévenir', page: 'zones', icone: 'cloche', chef: true },
+    { valeur: d.comptesAValider, libelle: 'comptes à valider', page: 'abonnes', icone: 'abonnes', droit: 'abonnes.gerer', filtre: 'A_VALIDER' },
+    { valeur: d.demandesARecevoir, libelle: 'demandes à planifier', page: 'demandes', icone: 'demandes', droit: 'demandes.voir' },
+    { valeur: d.passagesAValider, libelle: 'passages à valider', page: 'tournees', icone: 'tournees', droit: 'tournees.gerer' },
+    { valeur: d.equipesIncompletes, libelle: 'équipes à planifier aujourd’hui', page: 'planning', icone: 'planning', droit: 'planning.gerer' },
+    { valeur: d.incidentsOuverts, libelle: 'problèmes signalés', page: 'parc', icone: 'message', droit: 'parc.gerer', filtre: 'incidents' },
+    { valeur: d.entretiensAPrevoir, libelle: 'entretiens ou papiers à prévoir', page: 'parc', icone: 'parc', droit: 'parc.gerer', filtre: 'entretien' },
+    { valeur: d.vehiculesEnPanne, libelle: 'véhicules indisponibles', page: 'parc', icone: 'parc', droit: 'parc.gerer', filtre: 'vehicules' },
+    { valeur: d.paiementsARapprocher, libelle: 'virements à rapprocher', page: 'paiements', icone: 'paiements', droit: 'paiements.rapprocher' },
+    { valeur: d.contactsATraiter, libelle: 'messages du site à traiter', page: 'zones', icone: 'message', droit: 'zones.voir' },
+    { valeur: d.leadsEnAttente, libelle: 'personnes à prévenir', page: 'zones', icone: 'cloche', droit: 'zones.voir' },
   ];
-  const actions = toutes.filter((a) => !a.chef || ctx.estChef);
+  const actions = toutes.filter((a) => !a.droit || ctx.peut(a.droit));
   const enAttente = actions.filter((a) => a.valeur > 0);
   const total = enAttente.reduce((n, a) => n + a.valeur, 0);
   const premiere = enAttente[0];
@@ -152,7 +154,7 @@ export function VueTableau({ ctx }: { ctx: ContexteGestion }) {
           </div>
         </section>
 
-        {ctx.estChef ? (
+        {ctx.peut('demandes.voir') ? (
           <section className="gs-panneau gt-recentes">
             <div className="gs-panneau__tete">
               <h2>Demandes les plus anciennes</h2>

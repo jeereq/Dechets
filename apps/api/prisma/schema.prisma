@@ -88,40 +88,40 @@ enum StatutMenage {
 }
 
 model Menage {
-  id              String       @id @default(cuid())
-  code            String       @unique // MN-0001
-  nom             String
-  telephone       String       @unique
-  communeId       String
-  commune         Commune      @relation(fields: [communeId], references: [id])
+  id                    String       @id @default(cuid())
+  code                  String       @unique // MN-0001
+  nom                   String
+  telephone             String       @unique
+  communeId             String
+  commune               Commune      @relation(fields: [communeId], references: [id])
   /// Quartier, entre la commune et l'avenue.
-  quartier        String?
-  avenue          String
-  parcelle        String
-  repere          String?
-  formule         Formule      @default(MENSUELLE)
+  quartier              String?
+  avenue                String
+  parcelle              String
+  repere                String?
+  formule               Formule      @default(MENSUELLE)
   /// Type d'abonné : une ligne de la grille tarifaire (Ménage simple, Appartement, École / Église…).
-  tarifId         String?
-  tarif           Tarif?       @relation(fields: [tarifId], references: [id], onDelete: SetNull)
+  tarifId               String?
+  tarif                 Tarif?       @relation(fields: [tarifId], references: [id], onDelete: SetNull)
   /// Libellé du type au moment de l'inscription (reste lisible si la ligne de la grille est supprimée).
-  typeAbonne      String?
+  typeAbonne            String?
   /// Prix convenu, dans sa devise (prérempli depuis la grille, modifiable s'il est négocié).
-  prix            Float?
-  prixDevise      String?
+  prix                  Float?
+  prixDevise            String?
   /// Formule mensuelle : nombre d'évacuations par semaine et jours de passage (1 = lundi … 7 = dimanche).
   evacuationsParSemaine Int?
-  joursPassage    Int[]        @default([])
-  langue          Langue       @default(FR)
-  alerteSms       Boolean      @default(true)
-  alerteWa        Boolean      @default(true)
-  credit          Int          @default(0) // en francs congolais
-  statut          StatutMenage @default(ACTIF)
-  equipeId        String?
-  equipe          Equipe?      @relation(fields: [equipeId], references: [id])
+  joursPassage          Int[]        @default([])
+  langue                Langue       @default(FR)
+  alerteSms             Boolean      @default(true)
+  alerteWa              Boolean      @default(true)
+  credit                Int          @default(0) // en francs congolais
+  statut                StatutMenage @default(ACTIF)
+  equipeId              String?
+  equipe                Equipe?      @relation(fields: [equipeId], references: [id])
   /// Quand l'equipe a verifie l'adresse (vide pour les comptes anterieurs a la validation).
-  valideLe        DateTime?
+  valideLe              DateTime?
   /// Inscrit alors que sa commune n'etait pas desservie : a prevenir le jour de l'ouverture.
-  attendOuverture Boolean      @default(false)
+  attendOuverture       Boolean      @default(false)
 
   demandes      DemandeCollecte[]
   passages      Passage[]
@@ -147,6 +147,22 @@ enum Poste {
   CHAUFFEUR
   EBOUEUR
   RECOUVREMENT
+  /// Travail de bureau seulement (agent commercial…) : pas d'application terrain.
+  BUREAU
+}
+
+/// Un rôle : un nom, une fonction de base (le poste) et des droits sur le back-office.
+/// Créés et modifiés dans Réglages › Rôles ; `code` marque les rôles de départ.
+model Role {
+  id          String      @id @default(cuid())
+  code        String?     @unique
+  nom         String      @unique
+  description String?
+  base        Poste
+  droits      String[]    @default([])
+  personnel   Personnel[]
+  creeLe      DateTime    @default(now())
+  modifieLe   DateTime    @updatedAt
 }
 
 enum Vehicule {
@@ -177,7 +193,12 @@ model Personnel {
   id        String  @id @default(cuid())
   nom       String
   telephone String  @unique
+  /// Fonction de base, recopiée du rôle (planning, application terrain).
   poste     Poste
+  roleId    String?
+  role      Role?   @relation(fields: [roleId], references: [id])
+  /// Photo de profil (Cloudinary).
+  photo     String?
   actif     Boolean @default(true)
   equipeId  String?
   equipe    Equipe? @relation(fields: [equipeId], references: [id])
@@ -285,10 +306,10 @@ model VehiculeParc {
   assuranceLe  DateTime?      @db.Date // fin de validite de l'assurance
   controleLe   DateTime?      @db.Date // fin de validite du controle technique
 
-  kilometrage  Int? // dernier releve du compteur
-  affectations Affectation[]
-  incidents    Incident[]
-  entretiens   Entretien[]
+  kilometrage     Int? // dernier releve du compteur
+  affectations    Affectation[]
+  incidents       Incident[]
+  entretiens      Entretien[]
   achatsCarburant AchatCarburant[]
 
   creeLe    DateTime @default(now())
@@ -510,19 +531,19 @@ enum ObjetPaiement {
 }
 
 model Paiement {
-  id        String         @id @default(cuid())
-  reference String         @unique // PM-0001
-  menageId  String
-  menage    Menage         @relation(fields: [menageId], references: [id])
-  montant   Int // en francs congolais
+  id            String         @id @default(cuid())
+  reference     String         @unique // PM-0001
+  menageId      String
+  menage        Menage         @relation(fields: [menageId], references: [id])
+  montant       Int // en francs congolais
   /// Encaissement dans une autre devise : le montant recu et sa devise (montant converti au taux du jour).
   montantDevise Float?
   deviseCode    String?
-  mode      ModePaiement
-  objet     ObjetPaiement  @default(PASSAGE)
+  mode          ModePaiement
+  objet         ObjetPaiement  @default(PASSAGE)
   /// Abonnement : le mois que le paiement couvre, « 2026-11 ».
-  moisCouvert String?
-  statut    StatutPaiement @default(EN_ATTENTE)
+  moisCouvert   String?
+  statut        StatutPaiement @default(EN_ATTENTE)
 
   // Rempli par FlexPay pour le mobile money et la carte.
   flexpayOrderNumber String?
