@@ -74,6 +74,16 @@ export const BASE_SITE: Record<'fr' | 'en', Fiche[]> = {
       action: { libelle: 'Voir nos réalisations', cible: 'lien:travaux' },
     },
     {
+      id: 'energie',
+      titre: 'Faites-vous des travaux d’électricité ?',
+      mots: ['electricite', 'electrique', 'energie', 'solaire', 'photovoltaique', 'backup', 'groupe electrogene', 'onduleur', 'climatisation', 'plomberie', 'techniques speciales', 'forage', 'pompage'],
+      reponse: [
+        'Oui. Notre activité Énergie couvre l’étude de projets électriques du début jusqu’à la fin, le suivi et le contrôle des travaux, les installations électriques et solaires, les systèmes de backup (groupes électrogènes, onduleurs, batteries) et le pompage d’eau.',
+        'Nous réalisons aussi les techniques spéciales des bâtiments : électricité, climatisation, plomberie… Écrivez-nous pour une étude et un devis.',
+      ],
+      action: { libelle: 'Voir nos services', cible: 'lien:services' },
+    },
+    {
       id: 'contact',
       titre: 'Comment vous contacter ?',
       mots: ['contact', 'contacter', 'telephone', 'appeler', 'email', 'adresse', 'bureau', 'joindre', 'whatsapp'],
@@ -150,6 +160,16 @@ export const BASE_SITE: Record<'fr' | 'en', Fiche[]> = {
       mots: ['work', 'examples', 'before after', 'photos', 'projects', 'references'],
       reponse: ['The “Our achievements” page shows our projects in photos, before and after.'],
       action: { libelle: 'See our work', cible: 'lien:travaux' },
+    },
+    {
+      id: 'energie',
+      titre: 'Do you do electrical work?',
+      mots: ['electricity', 'electrical', 'energy', 'solar', 'photovoltaic', 'backup', 'generator', 'inverter', 'air conditioning', 'plumbing', 'building services', 'borehole', 'pumping'],
+      reponse: [
+        'Yes. Our Energy activity covers electrical project studies from start to finish, monitoring and inspection of the work, electrical and solar installations, backup systems (generators, inverters, batteries) and water pumping.',
+        'We also handle building services: electricity, air conditioning, plumbing… Write to us for a study and a quote.',
+      ],
+      action: { libelle: 'Our services', cible: 'lien:services' },
     },
     {
       id: 'contact',

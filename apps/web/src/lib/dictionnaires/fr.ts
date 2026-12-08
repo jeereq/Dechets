@@ -104,17 +104,25 @@ export const fr = {
       {
         id: "energie",
         titre: "Énergie",
-        accroche: "Installations électriques et photovoltaïques (solaire). Systèmes de pompage d'eau (forages).",
+        accroche: "Études, installations électriques et photovoltaïques (solaire), systèmes de backup et techniques spéciales des bâtiments.",
         texte: "Nous accompagnons les ménages et entreprises pour une alimentation en électricité et eau plus fiable et disponible.",
         points: [
           "Installations électriques (basse, moyenne et haute tension ; moteurs électriques)",
           "Installations photovoltaïques (panneaux solaires)",
           "Systèmes de pompage d'eau par photovoltaïque (forages)",
+          "Étude de projets électriques, du début jusqu'à la fin",
+          "Suivi et contrôle des travaux électriques",
+          "Installation des systèmes de backup (secours électrique)",
+          "Techniques spéciales des bâtiments : électricité, climatisation, plomberie…",
         ],
         details: [
           "Câblage, tableaux électriques et mise en sécurité, en basse, moyenne et haute tension, ainsi que les moteurs électriques.",
           "Panneaux, batteries et onduleurs solaires pour alimenter une maison, un commerce ou une entreprise.",
           "Forages et pompage d'eau alimenté par des panneaux solaires.",
+          "De l'étude des besoins aux plans, au dimensionnement et au devis, puis jusqu'à la mise en service : nous suivons votre projet électrique du début jusqu'à la fin.",
+          "Suivi et contrôle de vos travaux électriques : vérification de la conformité, des essais et de la sécurité à chaque étape.",
+          "Groupes électrogènes, onduleurs et batteries pour que le courant ne s'arrête pas pendant les coupures.",
+          "Électricité, climatisation, plomberie et autres équipements techniques des bâtiments, conçus et installés ensemble.",
         ],
         etapes: [
           { titre: "Vous nous contactez", texte: "Par téléphone, par e-mail ou depuis le formulaire. Dites-nous simplement ce dont vous avez besoin." },

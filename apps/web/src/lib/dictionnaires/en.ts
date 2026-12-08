@@ -98,17 +98,25 @@ export const en: DeepPartial<Dictionnaire> = {
       {
         id: "energie",
         titre: "Energy",
-        accroche: "Electrical and photovoltaic (solar) installations. Water pumping systems (boreholes).",
+        accroche: "Studies, electrical and photovoltaic (solar) installations, backup systems and building services.",
         texte: "We support households and businesses with a more reliable and available supply of electricity and water.",
         points: [
           "Electrical installations (low, medium and high voltage; electric motors)",
           "Photovoltaic installations (solar panels)",
           "Solar-powered water pumping systems (boreholes)",
+          "Electrical project studies, from start to finish",
+          "Monitoring and inspection of electrical work",
+          "Installation of backup power systems",
+          "Building services: electricity, air conditioning, plumbing…",
         ],
         details: [
           "Wiring, electrical boards and safety work, in low, medium and high voltage, plus electric motors.",
           "Solar panels, batteries and inverters to power a home, a shop or a business.",
           "Boreholes and water pumping powered by solar panels.",
+          "From assessing your needs to drawings, sizing and quote, then through to commissioning: we follow your electrical project from start to finish.",
+          "Monitoring and inspection of your electrical work: compliance, testing and safety checked at every stage.",
+          "Generators, inverters and batteries so the power stays on during outages.",
+          "Electricity, air conditioning, plumbing and other building services, designed and installed together.",
         ],
         etapes: [
           { titre: "You contact us", texte: "By phone, by email or through the form. Simply tell us what you need." },
