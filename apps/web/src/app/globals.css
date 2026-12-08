@@ -3333,6 +3333,18 @@ figcaption {
   color: var(--vert);
 }
 
+.gs-menu__lien--entantque {
+  flex: none;
+  justify-content: center;
+  width: 46px;
+  padding: 0;
+  color: var(--vert-fonce);
+}
+
+.gs-menu__lien--entantque .gs-menu__texte {
+  display: none;
+}
+
 .gs-menu__lien--sortie {
   flex: none;
   justify-content: center;
@@ -3471,7 +3483,8 @@ figcaption {
     width: 100%;
   }
 
-  .gs--reduit .gs-menu__lien--sortie {
+  .gs--reduit .gs-menu__lien--sortie,
+  .gs--reduit .gs-menu__lien--entantque {
     width: 100%;
   }
 
@@ -8748,4 +8761,90 @@ html.gs-sans-defilement {
   body:has(.ast) .gs-corps {
     padding-bottom: 84px;
   }
+}
+
+/* Connexion « en tant que » : bandeau collé en haut de l'écran, avec le retour au compte. */
+.incarne {
+  position: sticky;
+  top: 0;
+  z-index: 70;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+  padding: 8px 16px;
+  background: #fff4d6;
+  color: var(--ambre);
+  border-bottom: 1px solid #f0d58c;
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.incarne__par {
+  opacity: 0.85;
+}
+
+.incarne__revenir {
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--ambre);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ambre);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.incarne__revenir:hover,
+.incarne__revenir:focus-visible {
+  background: var(--ambre);
+  color: #fff;
+}
+
+/* Fenêtre « Se connecter en tant que » (back-office) */
+.et-roles,
+.et-abonnes {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.et-role {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--ligne);
+  border-radius: 14px;
+}
+
+.et-role__tete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.et-role__tete h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.et-membres {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.et-membres li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }

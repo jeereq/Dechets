@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { env } from '../env.js';
 import { ErreurMetier, lire } from '../lib/erreurs.js';
 import { signerJeton } from '../lib/jeton.js';
+import { bandeauIncarnation } from './gestion/incarner.js';
 import { hacherMotDePasse, motDePasseSchema, verifierMotDePasse } from '../lib/motdepasse.js';
 import { exiger, sessionDe } from '../lib/session.js';
 import { telephoneSchema } from '../lib/telephone.js';
@@ -222,6 +223,7 @@ export async function authRoutes(app: FastifyInstance) {
   /** Definit ou change son mot de passe (session ouverte). Le mot de passe actuel est demande s'il y en a un. */
   app.put('/auth/mot-de-passe', { preHandler: exiger('MENAGE', 'PERSONNEL') }, async (request, reply) => {
     const session = sessionDe(request);
+    if (session.ori) throw new ErreurMetier(403, 'Pendant une connexion « en tant que », le mot de passe ne peut pas être changé.');
     const { motDePasse, ancien } = lire(
       z.object({ motDePasse: motDePasseSchema, ancien: z.string().max(128).optional() }),
       request.body,
@@ -294,7 +296,7 @@ export async function authRoutes(app: FastifyInstance) {
       const menage = await profilMenage(session.id);
       if (!menage) throw new ErreurMetier(401, 'Compte introuvable.');
       const defini = (await prisma.identifiant.count({ where: { telephone: session.tel } })) > 0;
-      return reply.send({ data: { type: 'MENAGE', menage, motDePasseDefini: defini } });
+      return reply.send({ data: { type: 'MENAGE', menage, motDePasseDefini: defini, incarnation: await bandeauIncarnation(session) } });
     }
 
     if (session.typ === 'PERSONNEL' && session.id) {

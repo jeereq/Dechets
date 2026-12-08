@@ -31,6 +31,9 @@ import { VueTournees } from './VueTournees';
 import { VueZones } from './VueZones';
 import { Assistant } from '../aide/Assistant';
 import { useVisite, VisiteGuidee } from '../aide/VisiteGuidee';
+import { BandeauIncarnation } from '../aide/BandeauIncarnation';
+import { estIncarne, revenirAMonCompte } from '@/lib/incarnation';
+import { ModaleEnTantQue } from './ModaleEnTantQue';
 import { BASE_GESTION } from '@/lib/assistant/base-gestion';
 import { BASE_GESTION_EN } from '@/lib/assistant/base-gestion-en';
 import { pourPoste } from '@/lib/assistant/moteur';
@@ -97,6 +100,7 @@ export function GestionApp({ locale }: { locale: Locale }) {
   const visite = useVisite(CLE_VISITE.gestion, etat.nom === 'connecte');
   // Guide d'une seule page (bouton « Guide de la page ») ; null : c'est la visite complète qui s'ouvre.
   const [guide, setGuide] = useState<PageGestion | null>(null);
+  const [enTantQue, setEnTantQue] = useState(false);
   const fermerGuide = useCallback(() => setGuide(null), []);
   const droits = etat.nom === 'connecte' ? etat.agent.droits : AUCUN_DROIT;
   const etapesVisite = useMemo(() => {
@@ -135,9 +139,11 @@ export function GestionApp({ locale }: { locale: Locale }) {
   }, []);
 
   const deconnecter = useCallback((message?: string) => {
+    // Une connexion « en tant que » qui se termine ramène au compte de l'administrateur.
+    if (estIncarne()) return revenirAMonCompte(locale === 'en' ? 'en' : 'fr');
     garderJetonGestion(null);
     setEtat({ nom: 'connexion', message });
-  }, []);
+  }, [locale]);
 
   const ouvrir = useCallback(async () => {
     if (!lireJetonGestion()) return setEtat({ nom: 'connexion' });
@@ -210,6 +216,8 @@ export function GestionApp({ locale }: { locale: Locale }) {
   };
 
   return (
+    <>
+    <BandeauIncarnation incarnation={agent.incarnation} nom={agent.nom} langue={locale === 'en' ? 'en' : 'fr'} />
     <div className={`gs${reduite ? ' gs--reduit' : ''}`}>
       <Barre
         groupes={groupes}
@@ -219,6 +227,7 @@ export function GestionApp({ locale }: { locale: Locale }) {
         reduite={reduite}
         onBasculer={basculerMenu}
         onSortie={() => deconnecter()}
+        onEnTantQue={estAdmin && !agent.incarnation ? () => setEnTantQue(true) : undefined}
         locale={locale}
       />
 
@@ -255,7 +264,9 @@ export function GestionApp({ locale }: { locale: Locale }) {
         allerA={allerVisite}
         langue={locale === 'en' ? 'en' : 'fr'}
       />
+      {enTantQue ? <ModaleEnTantQue ctx={ctx} onFermer={() => setEnTantQue(false)} /> : null}
     </div>
+    </>
   );
 }
 

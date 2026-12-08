@@ -15,6 +15,10 @@ export interface Session {
   typ: TypeSession;
   /** Identifiant du menage ou du membre du personnel. */
   id?: string;
+  /** Connexion « en tant que » : l'administrateur qui l'a ouverte. */
+  ori?: string;
+  /** Aperçu d'un rôle : l'administrateur voit l'application avec les droits de ce rôle. */
+  rv?: string;
 }
 
 interface Charge extends Session {
@@ -47,7 +51,13 @@ export function verifierJeton(jeton: string): Session | null {
     const charge = JSON.parse(Buffer.from(parties[1] ?? '', 'base64url').toString()) as Charge;
     if (typeof charge.exp !== 'number' || charge.exp < Math.floor(Date.now() / 1000)) return null;
     if (!['VISITEUR', 'MENAGE', 'PERSONNEL'].includes(charge.typ)) return null;
-    return { tel: charge.tel, typ: charge.typ, id: charge.id };
+    return {
+      tel: charge.tel,
+      typ: charge.typ,
+      id: charge.id,
+      ...(typeof charge.ori === 'string' ? { ori: charge.ori } : {}),
+      ...(typeof charge.rv === 'string' ? { rv: charge.rv } : {}),
+    };
   } catch {
     return null;
   }

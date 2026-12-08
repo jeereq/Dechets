@@ -1,3 +1,4 @@
+import type { Incarnation } from './incarnation';
 import { appeler, ErreurApi, HORS_RESEAU } from './espace-api';
 import { lireJetonGestion } from './gestion-api';
 
@@ -34,6 +35,8 @@ export interface AgentTerrain {
   peutCollecter: boolean;
   peutEncaisser: boolean;
   aujourdhui: string;
+  /** Connexion « en tant que » ouverte par un administrateur. */
+  incarnation?: Incarnation | null;
 }
 
 export interface PassageTerrain {

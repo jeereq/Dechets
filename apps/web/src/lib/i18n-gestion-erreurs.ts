@@ -2,6 +2,13 @@
 
 /** Messages fixes. */
 export const EN_API: Record<string, string> = {
+  "Seul un administrateur, connecté avec son propre compte, peut se connecter en tant qu’un autre.": "Only an administrator, signed in with their own account, can sign in as someone else.",
+  "Vous avez déjà tous les droits de l’administrateur.": "You already have all the administrator’s permissions.",
+  "On ne peut pas se connecter en tant qu’un autre administrateur.": "You cannot sign in as another administrator.",
+  "La connexion « en tant que » est terminée. Reconnectez-vous.": "The “sign in as” session has ended. Please sign in again.",
+  "Pendant une connexion « en tant que », le mot de passe ne peut pas être changé.": "During a “sign in as” session, the password cannot be changed.",
+  "Ce rôle n’existe plus. Reconnectez-vous.": "This role no longer exists. Please sign in again.",
+  "Personne introuvable ou désactivée.": "Person not found or deactivated.",
   "Abonné introuvable.": "Subscriber not found.",
   "Abonné introuvable. Vérifiez le numéro.": "Subscriber not found. Check the number.",
   "Achat introuvable.": "Purchase not found.",

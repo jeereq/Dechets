@@ -119,6 +119,7 @@ export function ModaleFormulaire({
   occupe,
   desactive,
   large,
+  sansPied,
   children,
 }: {
   titre: string;
@@ -129,6 +130,8 @@ export function ModaleFormulaire({
   occupe?: boolean;
   desactive?: boolean;
   large?: boolean;
+  /** Fenêtre sans bouton d'envoi (choix direct dans la liste). */
+  sansPied?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -178,12 +181,12 @@ export function ModaleFormulaire({
           </button>
         </header>
         <div className="gs-modale__corps">{children}</div>
-        <footer className="gs-modale__pied">
+        {sansPied ? null : <footer className="gs-modale__pied">
           <button type="button" className="gs-bouton" onClick={onFermer}>{trad('Annuler')}</button>
           <button className="gs-bouton gs-bouton--plein" disabled={occupe || desactive}>
             {occupe ? trad('Enregistrement…') : libelle}
           </button>
-        </footer>
+        </footer>}
       </form>
     </dialog>
   );

@@ -1,6 +1,8 @@
 'use client';
 
 import Image from 'next/image';
+import { BandeauIncarnation } from '@/components/aide/BandeauIncarnation';
+import { estIncarne, revenirAMonCompte, type Incarnation } from '@/lib/incarnation';
 import { Chargeur, Squelette, SqueletteListe } from '@/components/Squelette';
 import { useCallback, useEffect, useState } from 'react';
 import { BASE_ABONNE } from '@/lib/assistant/base-abonne';
@@ -80,15 +82,18 @@ export function EspaceApp({
     window.scrollTo({ top: 0 });
   }, []);
 
+  const [incarnation, setIncarnation] = useState<Incarnation | null>(null);
   const deconnecter = useCallback((message?: string) => {
+    if (estIncarne()) return revenirAMonCompte(locale === 'en' ? 'en' : 'fr');
     garderJeton(null);
     setEtat({ nom: 'connexion', message });
-  }, []);
+  }, [locale]);
 
   const ouvrirSession = useCallback(async () => {
     if (!lireJeton()) return setEtat({ nom: 'connexion' });
     try {
-      const moi = await appeler<{ type: string; menage?: Menage }>('/moi');
+      const moi = await appeler<{ type: string; menage?: Menage; incarnation?: Incarnation | null }>('/moi');
+      setIncarnation(moi.incarnation ?? null);
       if (moi.type === 'MENAGE' && moi.menage) setEtat({ nom: 'connecte', menage: moi.menage });
       else if (moi.type === 'VISITEUR') setEtat({ nom: 'inscription' });
       else deconnecter();
@@ -164,6 +169,8 @@ export function EspaceApp({
   const initiale = etat.menage.nom.trim().charAt(0).toUpperCase() || '·';
 
   return (
+    <>
+    <BandeauIncarnation incarnation={incarnation} nom={etat.menage.nom} langue={langue} />
     <div className="app">
       <header className="app-barre">
         <Image src="/logo-benime-mark.png" alt="" width={34} height={34} />
@@ -221,5 +228,6 @@ export function EspaceApp({
       />
       <VisiteGuidee etapes={VISITE_ABONNE[langue]} ouverte={visite.ouverte} onFermer={visite.fermer} langue={langue} />
     </div>
+    </>
   );
 }

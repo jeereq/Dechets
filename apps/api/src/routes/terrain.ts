@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { agentDe, estChef as estChefPoste, exigerDroit, exigerPoste, journee } from '../lib/acces.js';
 import { ErreurMetier, lire } from '../lib/erreurs.js';
 import { affectationPubliee, POINTS_DE_CONTROLE, prevenirChefs } from '../lib/journee.js';
+import { bandeauIncarnation } from './gestion/incarner.js';
 import { prisma } from '../prisma.js';
 
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date invalide (AAAA-MM-JJ)');
@@ -63,6 +64,7 @@ export async function terrainRoutes(app: FastifyInstance) {
         peutCollecter: agent.poste !== 'RECOUVREMENT',
         peutEncaisser: (request.droits ?? []).includes('paiements.encaisser'),
         aujourdhui: aujourdhui(),
+        incarnation: await bandeauIncarnation(request.incarnation),
       },
     });
   });

@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { prisma } from '../prisma.js';
 import { ErreurMetier } from './erreurs.js';
 import { verifierJeton, type Session, type TypeSession } from './jeton.js';
 
@@ -24,8 +25,19 @@ export function exiger(...types: TypeSession[]) {
     if (!types.includes(session.typ)) {
       throw new ErreurMetier(403, "Cet espace n'est pas ouvert avec votre compte.");
     }
+    await verifierOrigine(session);
     request.session = session;
   };
+}
+
+/**
+ * Une connexion « en tant que » ne vaut que tant que l'administrateur qui l'a ouverte
+ * est actif et toujours administrateur.
+ */
+export async function verifierOrigine(session: Session) {
+  if (!session.ori) return;
+  const admin = await prisma.personnel.findFirst({ where: { id: session.ori, actif: true, poste: 'ADMIN' }, select: { id: true } });
+  if (!admin) throw new ErreurMetier(401, 'La connexion « en tant que » est terminée. Reconnectez-vous.');
 }
 
 /** Session deja validee par `exiger`. */

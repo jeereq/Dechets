@@ -1,5 +1,7 @@
 'use client';
 
+import { BandeauIncarnation } from '@/components/aide/BandeauIncarnation';
+import { estIncarne, revenirAMonCompte } from '@/lib/incarnation';
 import { imageOptimisee } from '@/lib/images';
 import { BASE_TERRAIN } from '@/lib/assistant/base-terrain';
 import { pourPoste } from '@/lib/assistant/moteur';
@@ -38,6 +40,12 @@ const pageDepuisHash = (): PageTerrain | null => {
   return PAGES.includes(h) ? h : null;
 };
 
+/** Fin d'une connexion « en tant que » : on oublie les données de terrain de la personne vue. */
+function quitterEnTantQue() {
+  viderTerrainLocal();
+  revenirAMonCompte('fr');
+}
+
 export function TerrainApp({ locale }: { locale: Locale }) {
   const [etat, setEtat] = useState<Etat>({ nom: 'chargement' });
   const visite = useVisite(CLE_VISITE.terrain, etat.nom === 'connecte');
@@ -58,11 +66,13 @@ export function TerrainApp({ locale }: { locale: Locale }) {
 
   /** La session a expiré : on garde les résultats non envoyés pour la prochaine connexion. */
   const expirer = useCallback(() => {
+    if (estIncarne()) return quitterEnTantQue();
     garderJetonGestion(null);
     setEtat({ nom: 'connexion', message: 'Votre session a expiré. Reconnectez-vous.' });
   }, []);
 
   const deconnecter = useCallback(() => {
+    if (estIncarne()) return quitterEnTantQue();
     garderJetonGestion(null);
     viderTerrainLocal();
     setEnAttente(0);
@@ -108,6 +118,7 @@ export function TerrainApp({ locale }: { locale: Locale }) {
         if (garde) return setEtat({ nom: 'connecte', agent: garde });
       }
       if (e instanceof ErreurApi && (e.statut === 401 || e.statut === 403)) {
+        if (estIncarne()) return quitterEnTantQue();
         garderJetonGestion(null);
         setEtat({
           nom: 'connexion',
@@ -228,6 +239,8 @@ export function TerrainApp({ locale }: { locale: Locale }) {
   };
 
   return (
+    <>
+    <BandeauIncarnation incarnation={etat.agent.incarnation} nom={etat.agent.nom} avantRetour={viderTerrainLocal} />
     <div className="app tr">
       <header className="app-barre">
         <h1 className="app-barre__titre">BENIME Terrain</h1>
@@ -288,5 +301,6 @@ export function TerrainApp({ locale }: { locale: Locale }) {
       />
       <VisiteGuidee etapes={VISITE_TERRAIN} ouverte={visite.ouverte} onFermer={visite.fermer} />
     </div>
+    </>
   );
 }

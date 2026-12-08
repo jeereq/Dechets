@@ -173,6 +173,16 @@ export const BASE_GESTION_EN: Fiche[] = [
     pour: ['site.gerer'],
   },
   {
+    id: 'en-tant-que',
+    titre: 'How do I sign in as a role or a subscriber?',
+    mots: ['sign in as', 'log in as', 'impersonate', 'preview role', 'test role', 'subscriber space'],
+    reponse: [
+      'At the bottom of the menu, the “Sign in as…” icon (administrators only) opens a window: “Preview the role” shows the app with a role’s permissions, “Sign in” opens a team member’s account, and the “Subscribers” tab opens a subscriber’s space. A subscriber’s record also has “Open their space”.',
+      'A yellow banner reminds you who you are viewing; “Back to my account” brings you back. The session lasts two hours at most, and the password cannot be changed during it.',
+    ],
+    pour: ['ADMIN'],
+  },
+  {
     id: 'equipe-site',
     titre: 'How do I change the team shown on the site?',
     mots: ['site team', 'our team', 'leadership team', 'team photo', 'site members', 'show on site'],

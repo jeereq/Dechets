@@ -22,6 +22,7 @@ import { realisationsGestion } from './realisations.js';
 import { reglagesGestion } from './reglages.js';
 import { tableauGestion } from './tableau.js';
 import { tourneesGestion } from './tournees.js';
+import { bandeauIncarnation, incarnerGestion } from './incarner.js';
 import { zonesGestion } from './zones.js';
 
 /**
@@ -50,6 +51,7 @@ export async function gestionRoutes(app: FastifyInstance) {
         droits: request.droits ?? [],
         equipe,
         motDePasseDefini: (await prisma.identifiant.count({ where: { telephone: agent.telephone } })) > 0,
+        incarnation: await bandeauIncarnation(request.incarnation),
       },
     });
   });
@@ -80,4 +82,5 @@ export async function gestionRoutes(app: FastifyInstance) {
   await app.register(tarifsGestion);
   await app.register(equipementsGestion);
   await app.register(planningGestion);
+  await app.register(incarnerGestion);
 }

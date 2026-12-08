@@ -27,7 +27,8 @@ import { ChampsAbonnement, corpsAbonnement, erreurAbonnement, rythme, useGrille,
 import { FiltreZone } from './FiltreZone';
 import { FormulaireAbonne } from './FormulaireAbonne';
 import { BoutonAjout, Chargement, Chiffres, EnTete, Etat, ModaleFormulaire, Onglets, Pagination, Personne, Vide } from './Petits';
-import { localeDates, trad, tradf } from '@/lib/i18n-gestion';
+import { langueGestion, localeDates, trad, tradf } from '@/lib/i18n-gestion';
+import { ouvrirEnTantQue, type EspaceIncarne } from '@/lib/incarnation';
 
 export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
   const [q, setQ] = useState('');
@@ -291,6 +292,21 @@ function FicheAbonne({
             {ctx.peut('abonnes.gerer') && m.statut !== 'A_VALIDER' ? (
               <button type="button" className="gs-bouton" onClick={() => setAbonnement(true)}>
                 {trad('Modifier l’abonnement')}
+              </button>
+            ) : null}
+            {ctx.estAdmin && !ctx.agent.incarnation ? (
+              <button
+                type="button"
+                className="gs-bouton"
+                disabled={occupe}
+                onClick={() =>
+                  void agir(async () => {
+                    const r = await g<{ jeton: string; espace: EspaceIncarne }>('/incarner', { corps: { menageId: m.id } });
+                    ouvrirEnTantQue(r.jeton, r.espace, langueGestion());
+                  }, '')
+                }
+              >
+                {trad('Ouvrir son espace')}
               </button>
             ) : null}
             {abonnement ? (

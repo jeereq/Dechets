@@ -1,4 +1,5 @@
 import { appeler, ErreurApi, HORS_RESEAU } from './espace-api';
+import type { Incarnation } from './incarnation';
 
 /** Jeton du personnel : séparé de celui des ménages, un même téléphone peut avoir les deux. */
 const CLE = 'benime_jeton_gestion';
@@ -58,6 +59,8 @@ export interface Agent {
   droits: Droit[];
   equipe: { id: string; nom: string } | null;
   motDePasseDefini?: boolean;
+  /** Connexion « en tant que » ouverte par un administrateur. */
+  incarnation?: Incarnation | null;
 }
 
 /** Direction et superviseurs : ceux qui pilotent l'activité. */

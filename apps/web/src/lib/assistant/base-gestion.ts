@@ -174,6 +174,16 @@ export const BASE_GESTION: Fiche[] = [
     pour: ['site.gerer'],
   },
   {
+    id: 'en-tant-que',
+    titre: 'Comment me connecter en tant qu’un rôle ou un abonné ?',
+    mots: ['en tant que', 'se connecter en tant que', 'apercu role', 'tester role', 'incarner', 'espace abonne', 'impersonation'],
+    reponse: [
+      'En bas du menu, l’icône « Se connecter en tant que… » (administrateur seulement) ouvre une fenêtre : « Aperçu du rôle » montre l’application avec les droits d’un rôle, « Se connecter » ouvre le compte d’une personne de l’équipe, et l’onglet « Abonnés » ouvre l’espace d’un abonné. La fiche d’un abonné a aussi « Ouvrir son espace ».',
+      'Un bandeau jaune rappelle qui vous voyez ; « Revenir à mon compte » vous ramène. La connexion dure deux heures au plus, et le mot de passe ne peut pas y être changé.',
+    ],
+    pour: ['ADMIN'],
+  },
+  {
     id: 'equipe-site',
     titre: 'Comment modifier l’équipe affichée sur le site ?',
     mots: ['equipe du site', 'notre equipe', 'photo equipe', 'membres site', 'afficher sur le site'],

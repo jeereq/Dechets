@@ -41,6 +41,7 @@ export function Barre({
   reduite,
   onBasculer,
   onSortie,
+  onEnTantQue,
   locale,
 }: {
   groupes: GroupeMenu[];
@@ -50,6 +51,8 @@ export function Barre({
   reduite: boolean;
   onBasculer: () => void;
   onSortie: () => void;
+  /** Administrateur sous son propre compte : ouvre « Se connecter en tant que ». */
+  onEnTantQue?: () => void;
   locale: Locale;
 }) {
   // En mode réduit, un libellé flottant (position fixe : la liste défile, elle couperait une bulle normale).
@@ -72,8 +75,8 @@ export function Barre({
         cacher();
         action();
       }}
-      onMouseEnter={montrer(libelle, variante === 'gs-menu__lien--sortie')}
-      onFocus={montrer(libelle, variante === 'gs-menu__lien--sortie')}
+      onMouseEnter={montrer(libelle, variante === 'gs-menu__lien--sortie' || variante === 'gs-menu__lien--entantque')}
+      onFocus={montrer(libelle, variante === 'gs-menu__lien--sortie' || variante === 'gs-menu__lien--entantque')}
       onMouseLeave={cacher}
       onBlur={cacher}
     >
@@ -165,6 +168,7 @@ export function Barre({
             <small>{agent.role ? trad(agent.role.nom) : POSTES[agent.poste]}</small>
           </span>
         </button>
+        {onEnTantQue ? bouton('tableau', trad('Se connecter en tant que…'), 'enTantQue', false, onEnTantQue, 'gs-menu__lien--entantque') : null}
         {bouton('tableau', trad('Se déconnecter'), 'sortie', false, onSortie, 'gs-menu__lien--sortie')}
       </div>
       {bulle ? (
