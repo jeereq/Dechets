@@ -95,21 +95,36 @@ export function VueTableau({ ctx }: { ctx: ContexteGestion }) {
 
       <section aria-label={trad('À traiter')} className="gt-section">
         <h2 className="gt-titre">{trad('À traiter')}</h2>
-        <div className="gt-actions">
-          {actions.map((a) => (
-            <button
-              key={a.libelle}
-              className={`gt-action${a.valeur > 0 ? ' gt-action--active' : ''}`}
-              onClick={() => ctx.aller(a.page, a.filtre)}
-            >
-              <span className="gt-puce" aria-hidden="true">
-                <IconeGestion nom={a.valeur > 0 ? a.icone : 'coche'} taille={22} />
-              </span>
-              <strong>{a.valeur}</strong>
-              <span className="gt-action__libelle">{a.libelle}</span>
-            </button>
-          ))}
-        </div>
+        {enAttente.length > 0 ? (
+          <div className="gt-actions">
+            {enAttente.map((a) => (
+              <button key={a.libelle} className="gt-action gt-action--active" onClick={() => ctx.aller(a.page, a.filtre)}>
+                <span className="gt-puce" aria-hidden="true">
+                  <IconeGestion nom={a.icone} taille={22} />
+                </span>
+                <strong>{a.valeur}</strong>
+                <span className="gt-action__libelle">{a.libelle}</span>
+                <IconeGestion nom="fleche" taille={18} />
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {/* Ce qui est à jour : une ligne de pastilles, pour ne pas remplir l'écran de zéros. */}
+        {actions.length > enAttente.length ? (
+          <div className="gt-ajour">
+            <span className="gt-ajour__titre">
+              <IconeGestion nom="coche" taille={16} />
+              {trad('À jour')}
+            </span>
+            {actions
+              .filter((a) => a.valeur === 0)
+              .map((a) => (
+                <button key={a.libelle} type="button" className="gt-ajour__puce" onClick={() => ctx.aller(a.page, a.filtre)}>
+                  {a.libelle}
+                </button>
+              ))}
+          </div>
+        ) : null}
       </section>
 
       <section aria-label={trad('Chiffres clés')} className="gt-stats">

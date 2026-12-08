@@ -2453,7 +2453,7 @@ figcaption {
 
 .app-barre {
   position: sticky;
-  top: 0;
+  top: var(--bandeau-h);
   z-index: 20;
   display: flex;
   align-items: center;
@@ -3457,7 +3457,7 @@ figcaption {
 }
 
 /* réduite : seulement les icônes */
-@media (min-width: 961px) {
+@media (min-width: 1101px) {
   .gs--reduit .gs-menu__texte,
   .gs--reduit .gs-menu__titre span {
     display: none;
@@ -3497,74 +3497,6 @@ figcaption {
 
   .gs--reduit .gs-menu__groupe:first-child .gs-menu__titre {
     display: none;
-  }
-}
-
-/* tablette et téléphone : bandeau en haut, plus de réduction */
-@media (max-width: 960px) {
-  .gs {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .gs-menu {
-    position: static;
-    height: auto;
-    margin: 0;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px 16px;
-    padding: 12px 14px;
-    border-width: 0 0 1px;
-    border-radius: 0;
-    box-shadow: none;
-  }
-
-  .gs-menu__bascule,
-  .gs-menu__titre {
-    display: none;
-  }
-
-  .gs-menu__liens {
-    flex-direction: row;
-    order: 3;
-    flex-basis: 100%;
-    gap: 4px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding-bottom: 4px;
-  }
-
-  .gs-menu__groupe {
-    flex-direction: row;
-    gap: 4px;
-  }
-
-  .gs-menu__lien {
-    width: auto;
-    min-height: 42px;
-    padding: 0 14px;
-  }
-
-  .gs-menu__pied {
-    flex-direction: row;
-    align-items: center;
-    margin-left: auto;
-    padding: 0;
-    border: 0;
-  }
-
-  /* dans le bandeau, la personne et les deux actions se réduisent à leurs icônes */
-  .gs-menu__pied .gs-menu__texte {
-    display: none;
-  }
-
-  .gs-menu__moi {
-    padding: 0;
-  }
-
-  .gs-menu__pied .gs-menu__lien {
-    padding: 0 10px;
   }
 }
 
@@ -7056,7 +6988,7 @@ html.gs-sans-defilement {
 
   .app > .app-onglets {
     position: sticky;
-    top: 76px;
+    top: calc(76px + var(--bandeau-h));
     left: auto;
     transform: none;
     grid-column: 1;
@@ -9141,4 +9073,564 @@ article.gs-cliquable:hover {
 
 .gs-etiquette .gs-champ {
   font-weight: 400;
+}
+
+
+/* ===================================================================== */
+/* Barre latérale du back-office selon l'écran                            */
+/*   ordinateur (≥ 1101 px) : barre complète, réductible à ses icônes ;   */
+/*   tablette (721–1100 px) : rail d'icônes, le menu complet en tiroir ;  */
+/*   téléphone (≤ 720 px)  : barre compacte en haut, menu en tiroir.      */
+/* ===================================================================== */
+:root {
+  --bandeau-h: 0px;
+}
+
+.gs-menu {
+  top: calc(16px + var(--bandeau-h));
+  height: calc(100dvh - 32px - var(--bandeau-h));
+}
+
+/* La liste défile seule : le logo et le compte restent visibles. */
+.gs-menu__liens {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-inline: -6px;
+  padding-inline: 6px;
+  scrollbar-width: thin;
+}
+
+.gs-menu__pied {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ligne);
+}
+
+.gs-menu__moi {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gs-menu__moi:hover,
+.gs-menu__moi--actif {
+  background: var(--vert-pale);
+}
+
+.gs-menu__moi .gs-menu__texte {
+  display: grid;
+  min-width: 0;
+}
+
+.gs-menu__moi strong,
+.gs-menu__moi small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.gs-menu__moi strong {
+  color: var(--vert-fonce);
+  font-size: 15px;
+}
+
+.gs-menu__moi small {
+  color: var(--gris);
+  font-size: 12.5px;
+}
+
+.gs-menu__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gs-menu__actions .gs-langues {
+  margin-right: auto;
+  padding: 0;
+}
+
+.gs-menu__actions .gs-langue {
+  flex: none;
+  min-width: 40px;
+}
+
+.gs-menu__bascule-tablette,
+.gs-haut,
+.gs-voile {
+  display: none;
+}
+
+.gs-menu__bascule-ordi,
+.gs-menu__bascule-tablette {
+  line-height: 0;
+}
+
+@media (min-width: 1101px) {
+  .gs--reduit .gs-menu__actions {
+    flex-direction: column;
+  }
+
+  .gs--reduit .gs-menu__actions .gs-langues {
+    margin: 0;
+    flex-direction: column;
+  }
+
+  .gs--reduit .gs-menu__pied {
+    align-items: center;
+  }
+}
+
+/* --- tablette : rail d'icônes --- */
+@media (min-width: 721px) and (max-width: 1100px) {
+  .gs {
+    --menu-l: 96px;
+  }
+
+  .gs-menu {
+    margin: 12px 0 12px 12px;
+    top: calc(12px + var(--bandeau-h));
+    height: calc(100dvh - 24px - var(--bandeau-h));
+    padding: 18px 10px 12px;
+  }
+
+  .gs-menu__bascule-ordi {
+    display: none;
+  }
+
+  .gs-menu__bascule-tablette {
+    display: inline;
+  }
+
+  .gs:not(.gs--tiroir) .gs-menu__texte,
+  .gs:not(.gs--tiroir) .gs-menu__titre span {
+    display: none;
+  }
+
+  .gs:not(.gs--tiroir) .gs-menu__logo,
+  .gs:not(.gs--tiroir) .gs-menu__moi,
+  .gs:not(.gs--tiroir) .gs-menu__lien {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .gs:not(.gs--tiroir) .gs-menu__titre {
+    height: 1px;
+    margin: 10px 10px 6px;
+    padding: 0;
+    background: var(--ligne);
+  }
+
+  .gs:not(.gs--tiroir) .gs-menu__groupe:first-child .gs-menu__titre {
+    display: none;
+  }
+
+  .gs:not(.gs--tiroir) .gs-menu__actions,
+  .gs:not(.gs--tiroir) .gs-menu__actions .gs-langues {
+    flex-direction: column;
+    margin: 0;
+  }
+
+  .gs:not(.gs--tiroir) .gs-menu__pied {
+    align-items: center;
+  }
+
+  .gs:not(.gs--tiroir) .gs-menu__lien--sortie,
+  .gs:not(.gs--tiroir) .gs-menu__lien--entantque {
+    width: 46px;
+  }
+
+  /* ouvert : le menu complet par-dessus la page */
+  .gs--tiroir .gs-menu {
+    position: fixed;
+    left: 0;
+    top: var(--bandeau-h);
+    bottom: 0;
+    z-index: 80;
+    width: 300px;
+    height: calc(100dvh - var(--bandeau-h));
+    margin: 0;
+    padding: 22px 16px 16px;
+    border-radius: 0 var(--r-xl) var(--r-xl) 0;
+    box-shadow: 0 30px 80px -20px rgba(6, 30, 17, 0.45);
+  }
+
+  .gs--tiroir .gs-menu__bascule {
+    right: 12px;
+  }
+}
+
+/* --- téléphone : barre compacte + tiroir --- */
+@media (max-width: 720px) {
+  .gs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gs-haut {
+    position: sticky;
+    top: var(--bandeau-h);
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 60px;
+    padding: 8px 12px 8px 14px;
+    border-bottom: 1px solid var(--ligne);
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+  }
+
+  .gs-haut__logo {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    cursor: pointer;
+  }
+
+  .gs-haut__titre {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--vert-fonce);
+    font-size: 17px;
+    font-weight: 800;
+  }
+
+  .gs-haut__menu {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--ligne);
+    border-radius: 999px;
+    background: var(--blanc);
+    color: var(--vert-fonce);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .gs-menu {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 80;
+    width: min(320px, 86vw);
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    padding: 20px 16px calc(16px + env(safe-area-inset-bottom));
+    border-radius: 0 var(--r-xl) var(--r-xl) 0;
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition: transform 0.22s ease, visibility 0.22s;
+  }
+
+  .gs--tiroir .gs-menu {
+    transform: none;
+    visibility: visible;
+    box-shadow: 0 30px 80px -20px rgba(6, 30, 17, 0.5);
+  }
+
+  .gs-menu__bascule {
+    top: 20px;
+    right: 12px;
+  }
+
+  .gs-menu__bascule-ordi {
+    display: none;
+  }
+
+  .gs-menu__bascule-tablette {
+    display: inline;
+  }
+
+  .gs-corps {
+    padding-top: 20px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .gs--tiroir .gs-voile {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 79;
+    border: 0;
+    background: rgba(6, 30, 17, 0.45);
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gs-menu {
+    transition: none;
+  }
+}
+
+/* ===================================================================== */
+/* Tableau de bord : ce qui attend, puis ce qui est à jour                */
+/* ===================================================================== */
+.gt-action {
+  position: relative;
+}
+
+.gt-action > svg:last-child {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  opacity: 0.7;
+}
+
+.gt-ajour {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px dashed var(--ligne);
+  border-radius: var(--r);
+  background: var(--blanc);
+}
+
+.gt-ajour__titre {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 4px;
+  color: var(--vert);
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.gt-ajour__puce {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--ligne);
+  border-radius: 999px;
+  background: var(--fond);
+  color: var(--gris);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.gt-ajour__puce:hover,
+.gt-ajour__puce:focus-visible {
+  border-color: var(--clair);
+  color: var(--vert-fonce);
+}
+
+@media (min-width: 721px) and (max-width: 1100px) {
+  .gt-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gt-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Téléphone : chaque tâche sur une ligne (pastille, nombre, libellé, flèche). */
+@media (max-width: 720px) {
+  .gt-actions {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .gt-action {
+    display: grid;
+    grid-template-columns: 44px auto minmax(0, 1fr) 18px;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+  }
+
+  .gt-action strong {
+    margin: 0;
+    font-size: 26px;
+  }
+
+  .gt-action > svg:last-child {
+    position: static;
+  }
+
+  .gt-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .gt-stat {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 14px;
+  }
+
+  .gt-ajour__puce {
+    font-size: 12.5px;
+  }
+}
+
+/* ===================================================================== */
+/* Applications abonnés et terrain selon l'écran                          */
+/*   téléphone : une colonne, onglets en bas ;                            */
+/*   tablette (600–959 px) : toute la largeur, cartes sur deux colonnes ; */
+/*   ordinateur (≥ 960 px) : menu à gauche, contenu jusqu'à 1120 px.      */
+/* ===================================================================== */
+@media (min-width: 600px) and (max-width: 959px) {
+  .app {
+    max-width: none;
+    box-shadow: none;
+  }
+
+  .app > .app-barre {
+    padding-inline: max(24px, calc((100% - 820px) / 2));
+  }
+
+  .app > .app-corps {
+    width: 100%;
+    max-width: 820px;
+    margin-inline: auto;
+  }
+
+  .app > .app-corps > .app-page {
+    padding: 24px;
+  }
+
+  .app > .app-onglets {
+    width: 100%;
+  }
+
+  .app > .app-onglets .app-onglet {
+    flex-direction: row;
+    gap: 10px;
+    min-height: 62px;
+    font-size: 15px;
+  }
+}
+
+@media (min-width: 960px) {
+  .app > .app-corps {
+    max-width: 1120px;
+  }
+}
+
+/* Liste des passages de la tournée : deux colonnes dès la tablette, trois sur grand écran. */
+@media (min-width: 600px) {
+  .tr-liste {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+  }
+
+  .tr-liste > li {
+    margin: 0;
+  }
+}
+
+@media (min-width: 1400px) {
+  .tr-liste {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Accueil de l'abonné : le solde en tête, puis les cartes côte à côte. */
+@media (min-width: 600px) {
+  .app-page--accueil {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .app-page--accueil > .app-solde,
+  .app-page--accueil > .app-action,
+  .app-page--accueil > :not(.app-carte) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1100px) {
+  .app-page--accueil {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+
+  .app-page--accueil > .app-solde {
+    grid-column: 1;
+    grid-row: span 2;
+    align-self: stretch;
+  }
+
+  .app-page--accueil > .app-action {
+    grid-column: 2;
+  }
+
+  .app-page--accueil > .app-carte--demande {
+    grid-column: 2;
+  }
+
+  .app-page--accueil > .app-carte--messages {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1101px) {
+  .gt-actions {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  }
+}
+
+/* Bandeau « en tant que » sur téléphone : une seule ligne compacte. */
+@media (max-width: 720px) {
+  .incarne {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 10px 6px 14px;
+    font-size: 13px;
+    text-align: left;
+  }
+
+  .incarne__texte {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .incarne__par {
+    display: none;
+  }
+
+  .incarne__revenir {
+    flex: none;
+    min-height: 32px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
 }

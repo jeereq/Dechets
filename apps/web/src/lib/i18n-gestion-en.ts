@@ -1165,4 +1165,7 @@ export const EN: Record<string, string> = {
   "{0} L": "{0} L",
   "Écrire un e-mail": "Send an email",
   "État des problèmes": "Issue status",
+  "Menu": "Menu",
+  "Fermer le menu": "Close the menu",
+  "À jour": "Up to date",
 };

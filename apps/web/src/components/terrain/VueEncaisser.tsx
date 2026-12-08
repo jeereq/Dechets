@@ -1,5 +1,6 @@
 'use client';
 
+import { avenueLisible } from '@/lib/adresse';
 import { Chargeur, SqueletteListe } from '@/components/Squelette';
 import { useCallback, useEffect, useState } from 'react';
 import { appeler, ErreurApi, HORS_RESEAU } from '@/lib/espace-api';
@@ -230,7 +231,7 @@ function Recherche({
                 <span className="tr-abonne__texte">
                   <strong>{a.nom}</strong>
                   <span>
-                    {a.code} · Avenue {a.avenue}, n° {a.parcelle}
+                    {a.code} · {avenueLisible(a.avenue)}, n° {a.parcelle}
                   </span>
                   <span>{a.commune.nom}</span>
                 </span>
@@ -339,7 +340,7 @@ function Saisie({
       <section className="app-carte tr-abonne-fiche">
         <h1 className="app-titre">{abonne.nom}</h1>
         <p className="tr-abonne-fiche__ligne">
-          {abonne.code} · Avenue {abonne.avenue}, n° {abonne.parcelle} · {abonne.commune.nom}
+          {abonne.code} · {avenueLisible(abonne.avenue)}, n° {abonne.parcelle} · {abonne.commune.nom}
         </p>
         <p className="tr-abonne-fiche__credit">
           Crédit actuel <strong>{formaterPrix(abonne.credit)}</strong>

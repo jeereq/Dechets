@@ -17,7 +17,8 @@ import { VueAbonnes } from './VueAbonnes';
 import { VueDemandes } from './VueDemandes';
 import { SqueletteGestion } from '@/components/Squelette';
 import { Barre } from './Barre';
-import type { NomIconeGestion } from './IconesGestion';
+import { IconeGestion, type NomIconeGestion } from './IconesGestion';
+import Image from 'next/image';
 import { VueCompte } from './VueCompte';
 import { VueEquipe } from './VueEquipe';
 import { VueEquipeSite } from './VueEquipeSite';
@@ -120,7 +121,26 @@ export function GestionApp({ locale }: { locale: Locale }) {
       return false;
     }
   });
+  // Tablette et téléphone : le menu complet s'ouvre en tiroir par-dessus la page.
+  const [tiroir, setTiroir] = useState(false);
+  useEffect(() => {
+    if (!tiroir) return;
+    const echap = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setTiroir(false);
+    };
+    window.addEventListener('keydown', echap);
+    document.documentElement.classList.add('gs-sans-defilement');
+    document.querySelector<HTMLElement>('#gs-menu .gs-menu__lien--actif, #gs-menu .gs-menu__lien')?.focus();
+    return () => {
+      window.removeEventListener('keydown', echap);
+      document.documentElement.classList.remove('gs-sans-defilement');
+    };
+  }, [tiroir]);
   const basculerMenu = useCallback(() => {
+    if (window.matchMedia('(max-width: 1100px)').matches) {
+      setTiroir((t) => !t);
+      return;
+    }
     setReduite((r) => {
       try {
         window.localStorage.setItem(CLE_MENU, r ? 'etendu' : 'reduit');
@@ -169,6 +189,7 @@ export function GestionApp({ locale }: { locale: Locale }) {
   const [filtre, setFiltre] = useState<{ valeur: string; cle: number } | undefined>(undefined);
   const aller = useCallback((p: PageGestion, valeur?: string) => {
     setFiltre(valeur ? { valeur, cle: Date.now() } : undefined);
+    setTiroir(false);
     window.location.hash = p;
     window.scrollTo({ top: 0 });
   }, []);
@@ -218,8 +239,28 @@ export function GestionApp({ locale }: { locale: Locale }) {
   return (
     <>
     <BandeauIncarnation incarnation={agent.incarnation} nom={agent.nom} langue={locale === 'en' ? 'en' : 'fr'} />
-    <div className={`gs${reduite ? ' gs--reduit' : ''}`}>
+    <div className={`gs${reduite ? ' gs--reduit' : ''}${tiroir ? ' gs--tiroir' : ''}`}>
+      {/* Téléphone : barre compacte en haut, le menu s'ouvre en tiroir. */}
+      <header className="gs-haut">
+        <button type="button" className="gs-haut__logo" onClick={() => aller('tableau')} aria-label={trad('Tableau de bord')}>
+          <Image src="/logo-benime-mark.png" alt="" width={34} height={34} />
+        </button>
+        <p className="gs-haut__titre">
+          {courante === 'compte' ? trad('Mon compte') : groupes.flatMap((gr) => gr.entrees).find((e) => e.page === courante)?.libelle}
+        </p>
+        <button
+          type="button"
+          className="gs-haut__menu"
+          aria-expanded={tiroir}
+          aria-controls="gs-menu"
+          onClick={() => setTiroir(true)}
+        >
+          <IconeGestion nom="menu" taille={20} />
+          <span>{trad('Menu')}</span>
+        </button>
+      </header>
       <Barre
+        tiroir={tiroir}
         groupes={groupes}
         courante={courante}
         aller={aller}
@@ -230,6 +271,7 @@ export function GestionApp({ locale }: { locale: Locale }) {
         onEnTantQue={estAdmin && !agent.incarnation ? () => setEnTantQue(true) : undefined}
         locale={locale}
       />
+      <button type="button" className="gs-voile" tabIndex={-1} aria-label={trad('Fermer le menu')} onClick={() => setTiroir(false)} />
 
       <GuideDeLaPage.Provider value={() => setGuide(courante)}>
       <main className="gs-corps">

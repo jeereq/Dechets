@@ -15,6 +15,7 @@ const TRACES: Record<string, ReactNode> = {
   parc: (<><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" /></>),
   compte: (<><circle cx="12" cy="12" r="10" /><circle cx="12" cy="10" r="3" /><path d="M6.17 18.5a7 7 0 0 1 11.66 0" /></>),
   enTantQue: (<><circle cx="9" cy="8" r="4" /><path d="M2 21a7 7 0 0 1 11.5-5.4" /><path d="m17 13 4 4-4 4" /><path d="M21 17h-7" /></>),
+  menu: (<><path d="M4 6h16" /><path d="M4 12h16" /><path d="M4 18h16" /></>),
   sortie: (<><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /></>),
   coche: (<><circle cx="12" cy="12" r="10" /><path d="m8 12.5 3 3 5-6" /></>),
   message: (<><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></>),

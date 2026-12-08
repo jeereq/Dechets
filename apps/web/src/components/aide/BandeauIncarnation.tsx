@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { revenirAMonCompte, type Incarnation } from '@/lib/incarnation';
 
 const TEXTES = {
@@ -34,12 +35,27 @@ export function BandeauIncarnation({
   /** Ménage à faire avant de revenir (données locales de la personne vue). */
   avantRetour?: () => void;
 }) {
+  // Sa hauteur est partagée (--bandeau-h) pour que les barres collées en haut se placent dessous.
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const racine = document.documentElement;
+    const mesurer = () => racine.style.setProperty('--bandeau-h', `${el.offsetHeight}px`);
+    mesurer();
+    const obs = new ResizeObserver(mesurer);
+    obs.observe(el);
+    return () => {
+      obs.disconnect();
+      racine.style.removeProperty('--bandeau-h');
+    };
+  }, [incarnation]);
   if (!incarnation) return null;
   const t = TEXTES[langue];
   const qui = incarnation.apercuRole ? t.role.replace('{0}', incarnation.apercuRole) : t.personne.replace('{0}', nom);
   return (
-    <div className="incarne" role="status">
-      <span className="incarne__texte">
+    <div className="incarne" role="status" ref={ref}>
+      <span className="incarne__texte" title={qui}>
         <strong>{qui}</strong>
         {incarnation.par ? <span className="incarne__par"> · {t.par.replace('{0}', incarnation.par)}</span> : null}
       </span>

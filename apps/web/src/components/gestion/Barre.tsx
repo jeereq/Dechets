@@ -39,6 +39,7 @@ export function Barre({
   aller,
   agent,
   reduite,
+  tiroir,
   onBasculer,
   onSortie,
   onEnTantQue,
@@ -49,6 +50,8 @@ export function Barre({
   aller: (page: PageGestion, filtre?: string) => void;
   agent: Agent;
   reduite: boolean;
+  /** Tablette et téléphone : le menu est ouvert en tiroir par-dessus la page. */
+  tiroir?: boolean;
   onBasculer: () => void;
   onSortie: () => void;
   /** Administrateur sous son propre compte : ouvre « Se connecter en tant que ». */
@@ -58,7 +61,10 @@ export function Barre({
   // En mode réduit, un libellé flottant (position fixe : la liste défile, elle couperait une bulle normale).
   const [bulle, setBulle] = useState<{ texte: string; x: number; y: number } | null>(null);
   const montrer = (texte: string, toujours = false) => (e: React.SyntheticEvent<HTMLElement>) => {
-    if ((!reduite && !toujours) || !window.matchMedia('(min-width: 961px)').matches) return;
+    // Bulle seulement quand le menu n'affiche que ses icônes : réduit sur ordinateur, ou rail sur tablette.
+    const rail = window.matchMedia('(min-width: 721px) and (max-width: 1100px)').matches && !tiroir;
+    const large = window.matchMedia('(min-width: 1101px)').matches;
+    if (!(rail || (large && (reduite || toujours)))) return;
     const r = e.currentTarget.getBoundingClientRect();
     setBulle({ texte, x: r.right + 12, y: r.top + r.height / 2 });
   };
@@ -85,6 +91,32 @@ export function Barre({
     </button>
   );
 
+  const moi = (
+        <button
+      type="button"
+      className={`gs-menu__moi${courante === 'compte' ? ' gs-menu__moi--actif' : ''}`}
+      data-visite="moi"
+      aria-label={trad('Mon compte')}
+      aria-current={courante === 'compte' ? 'page' : undefined}
+      onClick={() => {
+        cacher();
+        aller('compte');
+      }}
+      onMouseEnter={montrer(tradf('Mon compte · {0}', agent.nom))}
+      onFocus={montrer(tradf('Mon compte · {0}', agent.nom))}
+      onMouseLeave={cacher}
+      onBlur={cacher}
+    >
+      <span className="gs-menu__avatar" aria-hidden="true">
+        {agent.photo ? <img src={imageOptimisee(agent.photo, 96, 96)} alt="" width={42} height={42} /> : initiales(agent.nom)}
+      </span>
+      <span className="gs-menu__texte">
+        <strong>{agent.nom}</strong>
+        <small>{agent.role ? trad(agent.role.nom) : POSTES[agent.poste]}</small>
+      </span>
+    </button>
+  );
+
   return (
     <aside className="gs-menu" id="gs-menu" data-reduite={reduite}>
       <button
@@ -94,15 +126,16 @@ export function Barre({
           cacher();
           onBasculer();
         }}
-        aria-expanded={!reduite}
+        aria-expanded={tiroir || !reduite}
         aria-controls="gs-menu"
-        aria-label={reduite ? trad('Étendre le menu') : trad('Réduire le menu')}
+        aria-label={tiroir ? trad('Fermer le menu') : reduite ? trad('Étendre le menu') : trad('Réduire le menu')}
         onMouseEnter={montrer(trad('Étendre le menu'))}
         onFocus={montrer(trad('Étendre le menu'))}
         onMouseLeave={cacher}
         onBlur={cacher}
       >
-        <IconeGestion nom={reduite ? 'droite' : 'gauche'} taille={18} />
+        <span className="gs-menu__bascule-ordi"><IconeGestion nom={reduite ? 'droite' : 'gauche'} taille={18} /></span>
+        <span className="gs-menu__bascule-tablette"><IconeGestion nom={tiroir ? 'gauche' : 'droite'} taille={18} /></span>
       </button>
 
       <Link href={lien(locale, 'accueil')} className="gs-menu__logo" aria-label={trad('Retour au site')}>
@@ -125,6 +158,8 @@ export function Barre({
       </nav>
 
       <div className="gs-menu__pied">
+        {moi}
+        <div className="gs-menu__actions">
         <div className="gs-langues" role="group" aria-label={trad('Langue du back-office')}>
           {(['fr', 'en'] as const).map((l) => (
             <button
@@ -145,31 +180,9 @@ export function Barre({
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          className={`gs-menu__moi${courante === 'compte' ? ' gs-menu__moi--actif' : ''}`}
-          data-visite="moi"
-          aria-label={trad('Mon compte')}
-          aria-current={courante === 'compte' ? 'page' : undefined}
-          onClick={() => {
-            cacher();
-            aller('compte');
-          }}
-          onMouseEnter={montrer(tradf('Mon compte · {0}', agent.nom))}
-          onFocus={montrer(tradf('Mon compte · {0}', agent.nom))}
-          onMouseLeave={cacher}
-          onBlur={cacher}
-        >
-          <span className="gs-menu__avatar" aria-hidden="true">
-            {agent.photo ? <img src={imageOptimisee(agent.photo, 96, 96)} alt="" width={42} height={42} /> : initiales(agent.nom)}
-          </span>
-          <span className="gs-menu__texte">
-            <strong>{agent.nom}</strong>
-            <small>{agent.role ? trad(agent.role.nom) : POSTES[agent.poste]}</small>
-          </span>
-        </button>
         {onEnTantQue ? bouton('tableau', trad('Se connecter en tant que…'), 'enTantQue', false, onEnTantQue, 'gs-menu__lien--entantque') : null}
         {bouton('tableau', trad('Se déconnecter'), 'sortie', false, onSortie, 'gs-menu__lien--sortie')}
+        </div>
       </div>
       {bulle ? (
         <div className="gs-infobulle" role="tooltip" style={{ left: bulle.x, top: bulle.y }}>

@@ -34,7 +34,12 @@ const trouver = (e: EtapeVisite) => {
   const sel = selecteurDe(e);
   if (!sel) return null;
   try {
-    return [...document.querySelectorAll(sel)].find(visible) ?? null;
+    const el = [...document.querySelectorAll(sel)].find(visible);
+    if (el) return el;
+    // Téléphone : le menu est rangé dans un tiroir ; on montre alors le bouton « Menu ».
+    const cache = document.querySelector(sel);
+    const menu = document.querySelector('.gs-haut__menu');
+    return cache?.closest('#gs-menu') && menu && visible(menu) ? menu : null;
   } catch {
     return null;
   }

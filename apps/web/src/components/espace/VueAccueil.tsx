@@ -40,7 +40,7 @@ export function VueAccueil({ ctx }: { ctx: Contexte }) {
   const derniers = (messages ?? []).slice(0, 2);
 
   return (
-    <div className="app-page">
+    <div className="app-page app-page--accueil">
       <NoteValidation menage={menage} t={t} />
 
       <section className="app-solde" data-visite="credit">
@@ -64,7 +64,7 @@ export function VueAccueil({ ctx }: { ctx: Contexte }) {
         </span>
       </button>
 
-      <section className="app-carte">
+      <section className="app-carte app-carte--demande">
         <h2 className="app-titre">{t.accueil.prochain}</h2>
         {demandes === null ? (
           <Chargeur libelle={t.chargement}><SqueletteListe n={2} /></Chargeur>
@@ -89,7 +89,7 @@ export function VueAccueil({ ctx }: { ctx: Contexte }) {
         )}
       </section>
 
-      <section className="app-carte">
+      <section className="app-carte app-carte--messages">
         <div className="app-carte__tete">
           <h2 className="app-titre">{t.accueil.messages}</h2>
           <button className="app-lien" onClick={() => ctx.aller('messages')}>

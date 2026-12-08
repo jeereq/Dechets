@@ -1,5 +1,6 @@
 'use client';
 
+import { avenueLisible } from '@/lib/adresse';
 import { Chargeur, SqueletteListe } from '@/components/Squelette';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { ErreurApi, HORS_RESEAU } from '@/lib/espace-api';
@@ -286,7 +287,7 @@ function CartePassage({
       </header>
 
       <p className="tr-passage__adresse">
-        Avenue {m.avenue}, n° {m.parcelle} · {m.commune.nom}
+        {avenueLisible(m.avenue)}, n° {m.parcelle} · {m.commune.nom}
       </p>
       {m.repere ? <p className="tr-passage__repere">Repère : {m.repere}</p> : null}
 
