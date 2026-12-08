@@ -24,6 +24,8 @@ const sauvegarde = {
 };
 const nettoyer = async () => {
   await prisma.paiement.deleteMany({ where: { menage: { telephone: ABONNE } } });
+  // Les SMS partent en arrière-plan : on laisse finir ceux en cours avant d'effacer l'abonné.
+  await new Promise((fin) => setTimeout(fin, 400));
   await prisma.notification.deleteMany({ where: { menage: { telephone: ABONNE } } });
   await prisma.menage.deleteMany({ where: { telephone: ABONNE } });
   await prisma.codeConnexion.deleteMany({ where: { telephone: { in: Object.values(TEL) } } });

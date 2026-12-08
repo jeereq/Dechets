@@ -78,7 +78,7 @@ jobs:
           DATABASE_URL: ${{ env.BASE }}/benime?schema=public
           ADMIN_TELEPHONE: "+243812345678"
         run: |
-          for t in auth medias inscription devises parc exploitation entretien tableau abonnes tarifs roles; do
+          for t in auth medias inscription devises parc exploitation entretien tableau abonnes tarifs roles incarner; do
             echo "::group::$t"
             psql "$BASE/benime" -qc 'delete from "CodeConnexion"'
             pnpm test:e2e:$t
