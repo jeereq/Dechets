@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { g, type CommuneGestion, type ContactGestion, type Page } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { dateFr, dateHeureFr, STATUT_COMMUNE } from './libelles';
+import { BoutonDetail, cliquable, Lignes, Tiroir } from './Fiche';
 import { Chargement, Confirmer, EnTete, Etat, Onglets, Pagination, TAILLE_PAGE, Vide, usePageLocale } from './Petits';
 import { trad, tradf } from '@/lib/i18n-gestion';
 
@@ -14,12 +15,22 @@ export function VueZones({ ctx }: { ctx: ContexteGestion }) {
   const contacts = pageContacts?.elements;
   const { occupe, agir } = useAction(ctx);
   const [onglet, setOnglet] = useState<'communes' | 'messages'>('communes');
+  const [detail, setDetail] = useState<{ quoi: 'commune' | 'message'; id: string } | null>(null);
   const aTraiter = pageContacts?.aTraiter ?? 0;
   const enAttente = (donnees ?? []).reduce((n, c) => n + (c.statut === 'OUVERTE' ? c.leadsEnAttente : 0), 0);
 
   const ouvertes = (donnees ?? []).filter((c) => c.statut === 'OUVERTE');
   const autres = (donnees ?? []).filter((c) => c.statut !== 'OUVERTE');
   const { visibles: communesVisibles, barre: communesBarre } = usePageLocale([...ouvertes, ...autres]);
+
+  const traiter = (m: ContactGestion) =>
+    !m.traiteLe ? (
+      <button className="gs-bouton" disabled={occupe} onClick={() => void agir(() => g(`/contacts/${m.id}/traiter`, { corps: {} }), trad('Message marqué comme traité.'), rechargerContacts)}>
+        {trad('Marquer traité')}
+      </button>
+    ) : null;
+  const commune = detail?.quoi === 'commune' ? donnees?.find((c) => c.slug === detail.id) : undefined;
+  const message = detail?.quoi === 'message' ? contacts?.find((m) => m.id === detail.id) : undefined;
 
   return (
     <>
@@ -54,7 +65,7 @@ export function VueZones({ ctx }: { ctx: ContexteGestion }) {
             </thead>
             <tbody>
               {communesVisibles.map((c) => (
-                <tr key={c.slug}>
+                <tr key={c.slug} className="gs-cliquable" {...cliquable(() => setDetail({ quoi: 'commune', id: c.slug }), tradf('Voir le détail de {0}', c.nom))}>
                   <td>
                     <strong>{c.nom}</strong>
                     {c.ouverteLe ? <span className="gs-discret">{trad('depuis le')}{' '}{dateFr(c.ouverteLe)}</span> : null}
@@ -107,7 +118,7 @@ export function VueZones({ ctx }: { ctx: ContexteGestion }) {
       ) : (
         <ul className="gs-cartes-liste">
           {contacts.map((m) => (
-            <li key={m.id} className="gs-demande">
+            <li key={m.id} className="gs-demande gs-cliquable" {...cliquable(() => setDetail({ quoi: 'message', id: m.id }), trad('Voir le détail du message'))}>
               <div className="gs-demande__tete">
                 <div>
                   <strong>{m.nom}</strong>
@@ -119,17 +130,69 @@ export function VueZones({ ctx }: { ctx: ContexteGestion }) {
                 <Etat statut={m.traiteLe ? 'TERMINEE' : 'RECUE'} libelle={m.traiteLe ? trad('Traité') : trad('À traiter')} />
               </div>
               <p className="gs-demande__corps">{m.message}</p>
-              {!m.traiteLe ? (
-                <div className="gs-actions-ligne">
-                  <button className="gs-bouton" disabled={occupe} onClick={() => void agir(() => g(`/contacts/${m.id}/traiter`, { corps: {} }), trad('Message marqué comme traité.'), rechargerContacts)}>
-                    {trad('Marquer traité')}
-                  </button>
-                </div>
-              ) : null}
+              <div className="gs-actions-ligne">
+                {traiter(m)}
+                <BoutonDetail onClick={() => setDetail({ quoi: 'message', id: m.id })} />
+              </div>
             </li>
           ))}
         </ul>
       )}
+      {commune ? (
+        <Tiroir
+          etiquette={trad('Détail de la commune')}
+          titre={commune.nom}
+          etat={<Etat statut={commune.statut} libelle={STATUT_COMMUNE[commune.statut] ?? commune.statut} />}
+          onFermer={() => setDetail(null)}
+          actions={
+            ctx.peut('abonnes.voir') || ctx.peut('abonnes.gerer') ? (
+              <button type="button" className="gs-bouton gs-bouton--plein" onClick={() => ctx.aller('abonnes', `zone:${commune.slug}`)}>
+                {trad('Voir ses abonnés')}
+              </button>
+            ) : null
+          }
+        >
+          <Lignes
+            lignes={[
+              [trad('État sur le site'), STATUT_COMMUNE[commune.statut] ?? commune.statut],
+              [trad('Desservie depuis le'), commune.ouverteLe ? dateFr(commune.ouverteLe) : null],
+              [trad('Abonnés'), String(commune.menages)],
+              [trad('Personnes à prévenir'), String(commune.leadsEnAttente)],
+            ]}
+          />
+          <p className="gs-discret">
+            {commune.statut === 'OUVERTE'
+              ? trad('La commune apparaît en vert sur le site : les habitants peuvent s’inscrire.')
+              : trad('Les habitants peuvent demander à être prévenus de son ouverture depuis le site.')}
+          </p>
+        </Tiroir>
+      ) : null}
+      {message ? (
+        <Tiroir
+          etiquette={trad('Détail du message')}
+          titre={message.nom}
+          sousTitre={dateHeureFr(message.creeLe)}
+          etat={<Etat statut={message.traiteLe ? 'TERMINEE' : 'RECUE'} libelle={message.traiteLe ? trad('Traité') : trad('À traiter')} />}
+          onFermer={() => setDetail(null)}
+          actions={
+            <>
+              <a className="gs-bouton" href={`tel:${message.telephone}`}>{trad('Appeler')}</a>
+              {message.email ? <a className="gs-bouton" href={`mailto:${message.email}`}>{trad('Écrire un e-mail')}</a> : null}
+              {traiter(message)}
+            </>
+          }
+        >
+          <p className="gs-detail__message">{message.message}</p>
+          <Lignes
+            lignes={[
+              [trad('Téléphone'), message.telephone],
+              [trad('E-mail'), message.email],
+              [trad('Reçu le'), dateHeureFr(message.creeLe)],
+              [trad('Traité le'), message.traiteLe ? dateHeureFr(message.traiteLe) : null],
+            ]}
+          />
+        </Tiroir>
+      ) : null}
       {onglet === 'messages' && pageContacts && pageContacts.total > TAILLE_PAGE ? (
         <Pagination page={pageMessages} taille={TAILLE_PAGE} total={pageContacts.total} onChange={setPageMessages} />
       ) : null}

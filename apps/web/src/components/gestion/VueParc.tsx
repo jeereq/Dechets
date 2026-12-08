@@ -3,7 +3,9 @@
 import { useEffect, useState } from 'react';
 import { type EntretiensGestion, type IncidentGestion, type Page, type VehiculeGestion, g } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
-import { dateFr, STATUT_VEHICULE, TYPE_VEHICULE } from './libelles';
+import { dateFr, STATUT_VEHICULE, TYPE_ENTRETIEN, TYPE_INCIDENT, TYPE_VEHICULE } from './libelles';
+import { cliquable, Lignes, SectionDetail, Tiroir } from './Fiche';
+import { formaterPrix } from '@/lib/format';
 import { ChampUnite, ChoixCartes, dansMois, Raccourcis, Section } from './ChampsFormulaire';
 import { BoutonAjout, Chargement, Chiffres, Confirmer, EnTete, Etat, ModaleFormulaire, Onglets, Vide, usePageLocale } from './Petits';
 import { OngletCouts } from './VueCouts';
@@ -160,6 +162,8 @@ function OngletVehicules({ ctx }: { ctx: ContexteGestion }) {
   const { visibles, barre } = usePageLocale(donnees);
   const { occupe, agir } = useAction(ctx);
   const [edition, setEdition] = useState<VehiculeGestion | 'nouveau' | null>(null);
+  const [detail, setDetail] = useState<string | null>(null);
+  const vue = detail ? donnees?.find((v) => v.id === detail) : undefined;
   const fermer = () => {
     setEdition(null);
     recharger();
@@ -205,7 +209,7 @@ function OngletVehicules({ ctx }: { ctx: ContexteGestion }) {
             </thead>
             <tbody>
               {visibles.map((v) => (
-                <tr key={v.id} className={v.statut === 'HORS_SERVICE' ? 'gs-inactif' : ''}>
+                <tr key={v.id} className={`gs-cliquable${v.statut === 'HORS_SERVICE' ? ' gs-inactif' : ''}`} {...cliquable(() => setDetail(v.id), tradf('Voir le détail de {0}', v.nom))}>
                   <td>
                     <strong style={{ whiteSpace: 'nowrap' }}>{v.nom}</strong>
                     <span className="gs-discret">
@@ -250,7 +254,106 @@ function OngletVehicules({ ctx }: { ctx: ContexteGestion }) {
         </div>
       )}
       {barre}
+      {vue ? (
+        <DetailVehicule
+          v={vue}
+          ctx={ctx}
+          onFermer={() => setDetail(null)}
+          onModifier={() => {
+            setDetail(null);
+            setEdition(vue);
+          }}
+        />
+      ) : null}
     </>
+  );
+}
+
+interface HistoriqueVehicule {
+  sorties: Array<{ date: string; equipe: string; kmDepart: number | null; kmRetour: number | null; parti: boolean; rentre: boolean; remarque: string | null }>;
+  pleins: Array<{ id: string; date: string; litres: number; cout: number; kilometrage: number | null }>;
+  entretiens: Array<{ id: string; date: string; type: string; cout: number; kilometrage: number | null; note: string | null; prochaineDate: string | null; prochainKm: number | null }>;
+  incidents: Array<{ id: string; type: string; description: string; statut: string; creeLe: string; signalePar: string }>;
+}
+
+/** Le détail d'un véhicule : sa fiche, puis ses dernières sorties, pleins, entretiens et problèmes signalés. */
+function DetailVehicule({ v, ctx, onFermer, onModifier }: { v: VehiculeGestion; ctx: ContexteGestion; onFermer: () => void; onModifier: () => void }) {
+  const { donnees: h, erreur, recharger } = useCharge<HistoriqueVehicule>(`/vehicules/${v.id}`, ctx);
+  const nb = (n: number) => n.toLocaleString(localeDates());
+  return (
+    <Tiroir
+      etiquette={trad('Détail du véhicule')}
+      titre={v.nom}
+      sousTitre={[TYPE_VEHICULE[v.type], v.plaque].filter(Boolean).join(' · ')}
+      etat={<Etat statut={v.statut} libelle={STATUT_VEHICULE[v.statut] ?? v.statut} />}
+      onFermer={onFermer}
+      actions={<button type="button" className="gs-bouton gs-bouton--plein" onClick={onModifier}>{trad('Modifier')}</button>}
+    >
+      <Lignes
+        lignes={[
+          [trad('Capacité'), v.capaciteTonnes ? `${v.capaciteTonnes.toLocaleString(localeDates())} t` : null],
+          [trad('Compteur'), v.kilometrage !== null ? `${nb(v.kilometrage)} km` : null],
+          [trad('Aujourd’hui'), v.equipeAujourdhui ?? trad('Libre')],
+          [trad('Assurance valable jusqu’au'), v.assuranceLe ? dateFr(v.assuranceLe) : trad('Non renseignée')],
+          [trad('Contrôle technique valable jusqu’au'), v.controleLe ? dateFr(v.controleLe) : trad('Non renseigné')],
+          [trad('Sorties planifiées'), nb(v.nbAffectations)],
+          [trad('Note'), v.note],
+        ]}
+      />
+      {!h ? (
+        <Chargement erreur={erreur} onReessayer={recharger} />
+      ) : (
+        <>
+          <SectionDetail
+            titre={trad('Dernières sorties')}
+            vide={trad('Aucune sortie pour l’instant.')}
+            elements={h.sorties.map((s) => (
+              <>
+                <strong>{dateFr(s.date)}</strong> · {s.equipe}
+                <span className="gs-discret">
+                  {s.kmDepart !== null && s.kmRetour !== null
+                    ? tradf('{0} km parcourus', nb(s.kmRetour - s.kmDepart))
+                    : s.rentre ? trad('Rentré') : s.parti ? trad('Parti, pas encore rentré') : trad('Pas encore parti')}
+                  {s.remarque ? ` · ${s.remarque}` : ''}
+                </span>
+              </>
+            ))}
+          />
+          <SectionDetail
+            titre={trad('Problèmes signalés')}
+            vide={trad('Aucun problème signalé.')}
+            elements={h.incidents.map((i) => (
+              <>
+                <strong>{TYPE_INCIDENT[i.type] ?? i.type}</strong> · {dateFr(i.creeLe)} · <Etat statut={i.statut} libelle={i.statut === 'OUVERT' ? trad('Ouvert') : trad('Résolu')} />
+                <span className="gs-discret">{i.description} · {tradf('signalé par {0}', i.signalePar)}</span>
+              </>
+            ))}
+          />
+          <SectionDetail
+            titre={trad('Entretiens')}
+            vide={trad('Aucun entretien enregistré.')}
+            elements={h.entretiens.map((e) => (
+              <>
+                <strong>{TYPE_ENTRETIEN[e.type] ?? e.type}</strong> · {dateFr(e.date)} · {formaterPrix(e.cout)}
+                <span className="gs-discret">
+                  {[e.kilometrage !== null ? `${nb(e.kilometrage)} km` : null, e.note, e.prochaineDate ? tradf('prochain le {0}', dateFr(e.prochaineDate)) : null].filter(Boolean).join(' · ')}
+                </span>
+              </>
+            ))}
+          />
+          <SectionDetail
+            titre={trad('Pleins de carburant')}
+            vide={trad('Aucun plein enregistré.')}
+            elements={h.pleins.map((c) => (
+              <>
+                <strong>{dateFr(c.date)}</strong> · {tradf('{0} L', c.litres.toLocaleString(localeDates()))} · {formaterPrix(c.cout)}
+                {c.kilometrage !== null ? <span className="gs-discret">{nb(c.kilometrage)} km</span> : null}
+              </>
+            ))}
+          />
+        </>
+      )}
+    </Tiroir>
   );
 }
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { cliquable, Lignes, SectionDetail, Tiroir } from './Fiche';
 import { useState } from 'react';
 import { g, type EquipementsGestion, type MembrePersonnel } from '@/lib/gestion-api';
 import { Apercu, ChampUnite, ChoixCartes } from './ChampsFormulaire';
@@ -175,6 +176,7 @@ export function OngletEquipements({ ctx }: { ctx: ContexteGestion }) {
   const etat = liste ?? donnees;
   const { visibles: typesVisibles, barre: typesBarre } = usePageLocale(etat?.types);
   const { visibles: remisesVisibles, barre: remisesBarre } = usePageLocale(etat?.dotations);
+  const [detail, setDetail] = useState<{ quoi: 'type' | 'remise'; id: string } | null>(null);
 
 
   if (!etat) return <Chargement erreur={erreur} onReessayer={recharger} forme="tableau" />;
@@ -203,7 +205,7 @@ export function OngletEquipements({ ctx }: { ctx: ContexteGestion }) {
               </thead>
               <tbody>
                 {typesVisibles.map((t) => (
-                  <tr key={t.id}>
+                  <tr key={t.id} className="gs-cliquable" {...cliquable(() => setDetail({ quoi: 'type', id: t.id }), tradf('Voir le détail de « {0} »', t.nom))}>
                     <td><strong>{t.nom}</strong></td>
                     <td>{CATEGORIE_EQUIPEMENT[t.categorie]}</td>
                     <td className="gs-droite">{t.quantiteTotale}</td>
@@ -250,7 +252,7 @@ export function OngletEquipements({ ctx }: { ctx: ContexteGestion }) {
               </thead>
               <tbody>
                 {remisesVisibles.map((d) => (
-                  <tr key={d.id}>
+                  <tr key={d.id} className="gs-cliquable" {...cliquable(() => setDetail({ quoi: 'remise', id: d.id }), trad('Voir le détail de la remise'))}>
                     <td><Personne nom={d.personne.nom} detail={POSTES[d.personne.poste as keyof typeof POSTES]} /></td>
                     <td>{d.type}</td>
                     <td className="gs-droite">{d.quantite}</td>
@@ -279,6 +281,72 @@ export function OngletEquipements({ ctx }: { ctx: ContexteGestion }) {
         {remisesBarre}
       </section>
 
+      {(() => {
+        if (detail?.quoi === 'type') {
+          const t = etat.types.find((x) => x.id === detail.id);
+          if (!t) return null;
+          const chez = etat.dotations.filter((d) => d.type === t.nom);
+          return (
+            <Tiroir etiquette={trad('Détail de l’équipement')} titre={t.nom} sousTitre={CATEGORIE_EQUIPEMENT[t.categorie]} onFermer={() => setDetail(null)}>
+              <Lignes
+                lignes={[
+                  [trad('Quantité totale'), String(t.quantiteTotale)],
+                  [trad('Remis aux personnes'), String(t.enDotation)],
+                  [trad('Disponible en stock'), String(t.disponible)],
+                ]}
+              />
+              <SectionDetail
+                titre={trad('Qui l’a en ce moment')}
+                vide={trad('Personne ne l’a en ce moment.')}
+                elements={chez.map((d) => (
+                  <>
+                    <strong>{d.personne.nom}</strong>{d.quantite > 1 ? ` · ${d.quantite}` : ''}
+                    <span className="gs-discret">
+                      {tradf('remis le {0}', dateFr(d.remisLe))} · {d.confirmeLe ? trad('réception confirmée') : trad('réception en attente')}
+                    </span>
+                  </>
+                ))}
+              />
+            </Tiroir>
+          );
+        }
+        if (detail?.quoi === 'remise') {
+          const d = etat.dotations.find((x) => x.id === detail.id);
+          if (!d) return null;
+          const autres = etat.dotations.filter((x) => x.personne.id === d.personne.id && x.id !== d.id);
+          return (
+            <Tiroir
+              etiquette={trad('Détail de la remise')}
+              titre={d.type}
+              sousTitre={d.personne.nom}
+              etat={d.confirmeLe ? <span className="gs-etat gs-etat--ok">{trad('Confirmé')}</span> : <span className="gs-etat gs-etat--attente">{trad('En attente')}</span>}
+              onFermer={() => setDetail(null)}
+            >
+              <Lignes
+                lignes={[
+                  [trad('Personne'), `${d.personne.nom} · ${POSTES[d.personne.poste as keyof typeof POSTES] ?? d.personne.poste}`],
+                  [trad('Catégorie'), CATEGORIE_EQUIPEMENT[d.categorie]],
+                  [trad('Quantité'), String(d.quantite)],
+                  [trad('Remis le'), dateFr(d.remisLe)],
+                  [trad('Réception confirmée le'), d.confirmeLe ? dateFr(d.confirmeLe) : trad('Pas encore')],
+                  [trad('Note'), d.note],
+                ]}
+              />
+              <SectionDetail
+                titre={tradf('Ce que {0} a aussi', d.personne.nom)}
+                vide={trad('Aucun autre équipement.')}
+                elements={autres.map((x) => (
+                  <>
+                    <strong>{x.type}</strong>{x.quantite > 1 ? ` · ${x.quantite}` : ''}
+                    <span className="gs-discret">{tradf('remis le {0}', dateFr(x.remisLe))}</span>
+                  </>
+                ))}
+              />
+            </Tiroir>
+          );
+        }
+        return null;
+      })()}
       {modale?.quoi === 'type' ? <FormulaireType ctx={ctx} type={modale.type} onFermer={() => setModale(null)} onFini={maj} /> : null}
       {modale?.quoi === 'remise' ? <FormulaireRemise ctx={ctx} etat={etat} personnel={personnel ?? []} onFermer={() => setModale(null)} onFini={maj} /> : null}
     </>

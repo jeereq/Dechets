@@ -328,7 +328,7 @@ export function VuePlanning({ ctx }: { ctx: ContexteGestion }) {
               { id: 'cartes', libelle: trad('Cartes') },
             ]}
           />
-          <div className="gs-filtres gt-filtres-passages" aria-label={trad('Filtrer les équipes du planning')}>
+          <div className="gs-filtres gs-filtres--panneau gt-filtres-passages" aria-label={trad('Filtrer les équipes du planning')}>
             <label className="gs-etiquette gt-filtres-passages__recherche">
               {trad('Recherche')}
               <input className="gs-champ" type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder={trad('Équipe, personne ou véhicule')} />

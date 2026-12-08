@@ -8848,3 +8848,297 @@ html.gs-sans-defilement {
   justify-content: space-between;
   gap: 10px;
 }
+
+/* ===================================================================== */
+/* Harmonisation des tailles du back-office : mêmes champs, boutons,      */
+/* onglets, vignettes et filtres sur toutes les pages.                    */
+/* ===================================================================== */
+.gs-corps .gs-champ {
+  min-height: 44px;
+  font-size: 15px;
+}
+
+.gs-corps .gs-champ--discret {
+  min-height: 40px;
+}
+
+.gs-corps .gs-bouton,
+.gs-modale .gs-bouton,
+.gs-tiroir .gs-bouton {
+  min-height: 44px;
+  font-size: 14.5px;
+}
+
+.gs-corps .gs-bouton--petit,
+.gs-tiroir .gs-bouton--petit {
+  min-height: 36px;
+  font-size: 13.5px;
+}
+
+.gs-onglet {
+  min-height: 42px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+/* Vignettes de chiffres : même largeur sur toutes les pages, sur une grille. */
+.gs-chiffres {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.gs-chiffre {
+  min-width: 0;
+}
+
+.gs-barre-outils > .gs-chiffres {
+  flex: 1 1 420px;
+}
+
+/* Filtres : toujours dans un panneau blanc, avec ou sans étiquettes. */
+.gt-filtres-passages {
+  margin: 0;
+}
+
+/* Planning : jour précédent, la date, jour suivant sur une seule ligne. */
+.gp-jour .gs-bouton[aria-label] {
+  width: 44px;
+  padding: 0;
+}
+
+@media (max-width: 720px) {
+  .gs-chiffres {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  /* Onglets : une seule ligne qui défile, plutôt que des retours à la ligne irréguliers. */
+  .gs-onglets {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: -16px;
+    padding: 2px 16px 4px;
+    scrollbar-width: none;
+    scroll-padding-inline: 16px;
+  }
+
+  .gs-onglets::-webkit-scrollbar {
+    display: none;
+  }
+
+  .gs-onglet {
+    flex: none;
+  }
+
+  .gs-filtres > .gs-champ,
+  .gs-filtres > .gs-bouton,
+  .gs-filtres > label {
+    flex: 1 1 100%;
+  }
+
+  .gt-filtres-passages {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gt-filtres-passages .gs-etiquette {
+    min-width: 0;
+  }
+
+  .gt-filtres-passages .gs-etiquette .gs-champ {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .gt-filtres-passages__recherche {
+    grid-column: 1 / -1;
+  }
+
+  .gp-jour {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+  }
+
+  .gp-jour__date {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .gp-jour__long {
+    min-width: 0;
+  }
+
+  .gp-jour > :nth-child(n + 4) {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+
+/* ===================================================================== */
+/* Détail d'un élément (tiroir)                                           */
+/* ===================================================================== */
+.gs-detail:focus {
+  outline: none;
+}
+
+.gs-detail__titre {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.gs-detail__titre h2 {
+  margin: 0;
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+
+.gs-detail__etat {
+  display: flex;
+}
+
+.gs-detail__message {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--vert-pale);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.gs-detail__section {
+  display: grid;
+  gap: 8px;
+}
+
+.gs-detail__section h3 {
+  margin: 8px 0 0;
+  font-size: 15.5px;
+}
+
+.gs-detail__liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+}
+
+.gs-detail__liste li {
+  display: block;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--ligne);
+  line-height: 1.45;
+}
+
+.gs-detail__liste li > .gs-discret {
+  display: block;
+  margin-top: 2px;
+}
+
+.gs-detail__liste .gs-etat {
+  vertical-align: 1px;
+}
+
+.gs-detail__photos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.gs-detail__photos figure {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.gs-detail__photos img,
+.gs-detail__sans-photo {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 12px;
+  background: var(--fond);
+}
+
+.gs-detail__sans-photo {
+  display: grid;
+  place-items: center;
+  color: var(--gris);
+  font-size: 14px;
+}
+
+.gs-detail__photos figcaption {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gris);
+}
+
+.gs-detail__actions {
+  position: sticky;
+  bottom: -40px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px -24px -40px;
+  padding: 14px 24px 18px;
+  border-top: 1px solid var(--ligne);
+  background: var(--blanc);
+}
+
+.gs-detail__actions:empty {
+  display: none;
+}
+
+.gs-detail .gs-fiche dd {
+  overflow-wrap: anywhere;
+}
+
+/* Le bouton « Voir le détail » des cartes : discret, à côté des actions. */
+.gs-bouton--detail {
+  border-color: var(--ligne);
+  color: var(--vert-fonce);
+}
+
+/* Cartes et lignes cliquables : on voit qu'elles s'ouvrent. */
+li.gs-cliquable,
+article.gs-cliquable {
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+li.gs-cliquable:hover,
+article.gs-cliquable:hover {
+  border-color: var(--clair);
+  box-shadow: 0 6px 18px rgba(11, 60, 34, 0.07);
+}
+
+.gs-cliquable:focus-visible {
+  outline: 3px solid var(--vert);
+  outline-offset: 2px;
+}
+
+@media (max-width: 720px) {
+  .gs-tiroir__corps {
+    padding: 18px 16px 40px;
+  }
+
+  .gs-detail__actions {
+    margin-inline: -16px;
+    padding-inline: 16px;
+  }
+
+  .gs-detail .gs-fiche > div {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .gs-detail .gs-fiche dd {
+    text-align: left;
+  }
+}
+
+.gs-etiquette .gs-champ {
+  font-weight: 400;
+}

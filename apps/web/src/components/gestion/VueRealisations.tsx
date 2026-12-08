@@ -1,17 +1,20 @@
 'use client';
 
+import { BoutonDetail, cliquable, Lignes, Tiroir } from './Fiche';
+import { imageOptimisee } from '@/lib/images';
 import { useState } from 'react';
 import { g, type RealisationGestion } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { ChampImage } from './ChampImage';
 import { dateFr } from './libelles';
 import { BoutonAjout, Chargement, Chiffres, Confirmer, EnTete, Etat, ModaleFormulaire, Onglets, Vide, usePageLocale } from './Petits';
-import { trad } from '@/lib/i18n-gestion';
+import { trad, tradf } from '@/lib/i18n-gestion';
 
 export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
   const { donnees, erreur, recharger } = useCharge<RealisationGestion[]>('/realisations', ctx);
   const { occupe, agir } = useAction(ctx);
   const [ajout, setAjout] = useState(false);
+  const [detail, setDetail] = useState<string | null>(null);
   const [filtre, setFiltre] = useState<'toutes' | 'publiees' | 'brouillons'>('toutes');
   const [lieu, setLieu] = useState('');
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
@@ -101,7 +104,7 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
       ) : (
         <ul className="gs-cartes-liste gs-cartes-liste--grille gs-cartes-liste--larges">
           {visibles.map((r) => (
-            <li key={r.id} className="gs-demande">
+            <li key={r.id} className="gs-demande gs-cliquable" {...cliquable(() => setDetail(r.id), tradf('Voir le détail de {0}', r.lieu))}>
               <div className="gs-demande__tete">
                 <div>
                   <strong>{r.lieu}</strong>
@@ -135,6 +138,7 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
                 >
                   {r.publiee ? trad('Dépublier') : trad('Publier')}
                 </button>
+                <BoutonDetail onClick={() => setDetail(r.id)} />
                 <Confirmer libelle={trad('Supprimer')} question={trad('Supprimer définitivement cette réalisation ?')} occupe={occupe} onConfirme={() => void agir(() => g(`/realisations/${r.id}`, { methode: 'DELETE' }), trad('Réalisation supprimée.'), recharger)} />
               </div>
             </li>
@@ -142,6 +146,36 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
         </ul>
       )}
       {barre}
+      {(() => {
+        const vue = detail ? donnees?.find((x) => x.id === detail) : undefined;
+        if (!vue) return null;
+        return (
+          <Tiroir
+            etiquette={trad('Détail de la réalisation')}
+            titre={vue.lieu}
+            sousTitre={dateFr(vue.date)}
+            etat={<Etat statut={vue.publiee ? 'VALIDE' : 'RECUE'} libelle={vue.publiee ? trad('Publiée') : trad('Brouillon')} />}
+            onFermer={() => setDetail(null)}
+          >
+            {vue.legende ? <p className="gs-detail__message">{vue.legende}</p> : null}
+            <div className="gs-detail__photos">
+              {(['photoAvant', 'photoApres'] as const).map((cle) => (
+                <figure key={cle}>
+                  {vue[cle] ? <img src={imageOptimisee(vue[cle], 800, 600)} alt={cle === 'photoAvant' ? trad('Photo avant') : trad('Photo après')} /> : <div className="gs-detail__sans-photo">{trad('Pas de photo')}</div>}
+                  <figcaption>{cle === 'photoAvant' ? trad('Avant') : trad('Après')}</figcaption>
+                </figure>
+              ))}
+            </div>
+            <Lignes
+              lignes={[
+                [trad('Lieu'), vue.lieu],
+                [trad('Date'), dateFr(vue.date)],
+                [trad('Sur le site'), vue.publiee ? (vue.photoAvant && vue.photoApres ? trad('Visible') : trad('Invisible : il manque une photo')) : trad('Non publiée')],
+              ]}
+            />
+          </Tiroir>
+        );
+      })()}
     </>
   );
 }

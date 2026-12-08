@@ -1,5 +1,6 @@
 'use client';
 
+import { cliquable, Lignes, Tiroir } from './Fiche';
 import { useEffect, useState } from 'react';
 import { formaterMontant } from '@/lib/format';
 import { g, type EcheanceParc, type EntretiensGestion, type VehiculeGestion } from '@/lib/gestion-api';
@@ -225,6 +226,7 @@ export function OngletEntretien({ ctx }: { ctx: ContexteGestion }) {
   const { donnees: vehicules } = useCharge<VehiculeGestion[]>('/vehicules', ctx);
   const { occupe, agir } = useAction(ctx);
   const [edition, setEdition] = useState<Entretien | 'nouveau' | null>(null);
+  const [detail, setDetail] = useState<string | null>(null);
 
   if (!donnees || !vehicules) return <Chargement erreur={erreur} onReessayer={recharger} forme="tableau" />;
   const { devise, echeances, entretiens } = donnees;
@@ -259,7 +261,7 @@ export function OngletEntretien({ ctx }: { ctx: ContexteGestion }) {
               </thead>
               <tbody>
                 {entretiens.map((e) => (
-                  <tr key={e.id}>
+                  <tr key={e.id} className="gs-cliquable" {...cliquable(() => setDetail(e.id), trad('Voir le détail de l’entretien'))}>
                     <td>{dateFr(e.faitLe)}</td>
                     <td>
                       <strong>{e.vehicule}</strong>
@@ -293,6 +295,43 @@ export function OngletEntretien({ ctx }: { ctx: ContexteGestion }) {
         )}
         {donnees.total > TAILLE_PAGE ? <Pagination page={page} taille={TAILLE_PAGE} total={donnees.total} onChange={setPage} /> : null}
       </section>
+      {(() => {
+        const e = detail ? entretiens.find((x) => x.id === detail) : undefined;
+        if (!e) return null;
+        const v = vehicules.find((x) => x.id === e.vehiculeId);
+        return (
+          <Tiroir
+            etiquette={trad('Détail de l’entretien')}
+            titre={TYPE_ENTRETIEN[e.type] ?? e.type}
+            sousTitre={`${e.vehicule} · ${dateFr(e.faitLe)}`}
+            onFermer={() => setDetail(null)}
+            actions={
+              <button
+                type="button"
+                className="gs-bouton gs-bouton--plein"
+                onClick={() => {
+                  setDetail(null);
+                  setEdition(e);
+                }}
+              >
+                {trad('Modifier')}
+              </button>
+            }
+          >
+            <Lignes
+              lignes={[
+                [trad('Véhicule'), v ? `${v.nom}${v.plaque ? ` · ${v.plaque}` : ''}` : e.vehicule],
+                [trad('Fait le'), dateFr(e.faitLe)],
+                [trad('Compteur'), e.kilometrage !== null ? `${e.kilometrage.toLocaleString(localeDates())} km` : null],
+                [trad('Coût'), formaterMontant(e.cout, devise)],
+                [trad('Note'), e.note],
+                [trad('Prochaine fois au compteur'), e.prochainKm !== null ? `${e.prochainKm.toLocaleString(localeDates())} km` : null],
+                [trad('Prochaine fois le'), e.prochaineDate ? dateFr(e.prochaineDate) : null],
+              ]}
+            />
+          </Tiroir>
+        );
+      })()}
     </>
   );
 }

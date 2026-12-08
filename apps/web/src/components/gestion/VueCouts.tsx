@@ -1,5 +1,6 @@
 'use client';
 
+import { cliquable, Lignes, Tiroir } from './Fiche';
 import { telechargerTableur } from '@/lib/tableur';
 import { useState } from 'react';
 import { formaterMontant } from '@/lib/format';
@@ -35,6 +36,8 @@ function telecharger(r: RapportParc) {
 function Rapport({ ctx }: { ctx: ContexteGestion }) {
   const [mois, setMois] = useState(aujourdhui().slice(0, 7));
   const { donnees, erreur, recharger } = useCharge<RapportParc>(`/rapport-parc?mois=${mois}`, ctx);
+  const [detail, setDetail] = useState<string | null>(null);
+  const ligne = detail ? donnees?.vehicules.find((v) => v.vehiculeId === detail) : undefined;
 
   return (
     <section className="gs-panneau gs-theme">
@@ -78,7 +81,7 @@ function Rapport({ ctx }: { ctx: ContexteGestion }) {
                 </thead>
                 <tbody>
                   {donnees.vehicules.map((v) => (
-                    <tr key={v.vehiculeId}>
+                    <tr key={v.vehiculeId} className="gs-cliquable" {...cliquable(() => setDetail(v.vehiculeId), tradf('Voir le détail de {0}', v.nom))}>
                       <td><strong>{v.nom}</strong><span className="gs-discret">{TYPE_VEHICULE[v.type]}{v.plaque ? ` · ${v.plaque}` : ''}</span></td>
                       <td className="gs-droite">{v.jours}</td>
                       <td className="gs-droite">{nombre(v.km)}</td>
@@ -109,6 +112,27 @@ function Rapport({ ctx }: { ctx: ContexteGestion }) {
           )}
         </>
       )}
+      {ligne && donnees ? (
+        <Tiroir
+          etiquette={trad('Coûts du véhicule sur le mois')}
+          titre={ligne.nom}
+          sousTitre={`${moisFr(donnees.mois)} · ${TYPE_VEHICULE[ligne.type]}${ligne.plaque ? ` · ${ligne.plaque}` : ''}`}
+          onFermer={() => setDetail(null)}
+        >
+          <Lignes
+            lignes={[
+              [trad('Jours sortis'), String(ligne.jours)],
+              [trad('Kilomètres parcourus'), `${nombre(ligne.km)} km`],
+              [trad('Carburant acheté'), ligne.litres ? `${nombre(ligne.litres)} L` : '—'],
+              [trad('Coût du carburant'), formaterMontant(ligne.coutCarburant, donnees.devise)],
+              [trad('Coût de l’entretien'), formaterMontant(ligne.coutEntretien, donnees.devise)],
+              [trad('Coût total'), formaterMontant(ligne.total, donnees.devise)],
+              [trad('Coût au km'), ligne.coutParKm !== null ? formaterMontant(ligne.coutParKm, donnees.devise) : '—'],
+              [trad('Problèmes signalés'), String(ligne.incidents)],
+            ]}
+          />
+        </Tiroir>
+      ) : null}
     </section>
   );
 }
@@ -190,6 +214,7 @@ function Achats({ ctx }: { ctx: ContexteGestion }) {
   const { donnees: vehicules } = useCharge<VehiculeGestion[]>('/vehicules', ctx);
   const { occupe, agir } = useAction(ctx);
   const [edition, setEdition] = useState<Achat | 'nouveau' | null>(null);
+  const [detail, setDetail] = useState<string | null>(null);
 
   if (!donnees || !vehicules) return <Chargement erreur={erreur} onReessayer={recharger} forme="tableau" />;
   const { devise, achats } = donnees;
@@ -225,7 +250,7 @@ function Achats({ ctx }: { ctx: ContexteGestion }) {
             </thead>
             <tbody>
               {achats.map((a) => (
-                <tr key={a.id}>
+                <tr key={a.id} className="gs-cliquable" {...cliquable(() => setDetail(a.id), trad('Voir le détail du plein'))}>
                   <td>{dateFr(a.faitLe)}</td>
                   <td><strong>{a.vehicule}</strong>{a.kilometrage !== null ? <span className="gs-discret">{nombre(a.kilometrage)} {trad('km')}</span> : null}</td>
                   <td className="gs-droite">{nombre(a.litres)} L</td>
@@ -249,6 +274,42 @@ function Achats({ ctx }: { ctx: ContexteGestion }) {
         </div>
       )}
       {donnees.total > TAILLE_PAGE ? <Pagination page={page} taille={TAILLE_PAGE} total={donnees.total} onChange={setPage} /> : null}
+      {(() => {
+        const a = detail ? achats.find((x) => x.id === detail) : undefined;
+        if (!a) return null;
+        const v = vehicules.find((x) => x.id === a.vehiculeId);
+        return (
+          <Tiroir
+            etiquette={trad('Détail du plein')}
+            titre={tradf('Plein du {0}', dateFr(a.faitLe))}
+            sousTitre={a.vehicule}
+            onFermer={() => setDetail(null)}
+            actions={
+              <button
+                type="button"
+                className="gs-bouton gs-bouton--plein"
+                onClick={() => {
+                  setDetail(null);
+                  setEdition(a);
+                }}
+              >
+                {trad('Modifier')}
+              </button>
+            }
+          >
+            <Lignes
+              lignes={[
+                [trad('Véhicule'), v ? `${v.nom}${v.plaque ? ` · ${v.plaque}` : ''}` : a.vehicule],
+                [trad('Date'), dateFr(a.faitLe)],
+                [trad('Quantité'), `${nombre(a.litres)} L`],
+                [trad('Montant payé'), formaterMontant(a.cout, devise)],
+                [trad('Prix du litre'), formaterMontant(a.cout / a.litres, devise)],
+                [trad('Compteur'), a.kilometrage !== null ? `${nombre(a.kilometrage)} km` : null],
+              ]}
+            />
+          </Tiroir>
+        );
+      })()}
     </section>
   );
 }

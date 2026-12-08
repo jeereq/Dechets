@@ -55,6 +55,10 @@ try {
   r = await appel('POST', '/gestion/vehicules', v('TEST T-01', { plaque: 'abc 123', capaciteTonnes: 0.5 }), tSup);
   assert.equal(r.statut, 201, JSON.stringify(r.corps));
   const t1 = r.corps.data.id as string;
+  r = await appel('GET', `/gestion/vehicules/${t1}`, undefined, tSup);
+  assert.equal(r.statut, 200);
+  assert.deepEqual(Object.keys(r.corps.data).sort(), ['entretiens', 'incidents', 'pleins', 'sorties']);
+  assert.equal((await appel('GET', '/gestion/vehicules/inconnu', undefined, tSup)).statut, 404);
   r = await appel('POST', '/gestion/vehicules', v('TEST T-02'), tSup);
   const t2 = r.corps.data.id as string;
   r = await appel('POST', '/gestion/vehicules', v('TEST PANNE', { statut: 'EN_PANNE' }), tSup);

@@ -12,7 +12,8 @@ import {
 import { ActionsPassage } from './ActionsPassage';
 import { DetailTournee } from './DetailTournee';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
-import { JOURS, RESULTAT_PASSAGE, STATUT_PASSAGE } from './libelles';
+import { dateFr, JOURS, POSTES, RESULTAT_PASSAGE, STATUT_PASSAGE } from './libelles';
+import { BoutonDetail, cliquable, Lignes, SectionDetail, Tiroir } from './Fiche';
 import { BoutonAjout, Chargement, Chiffres, EnTete, Etat, ModaleFormulaire, Onglets, Personne, Vide, usePageLocale } from './Petits';
 import { trad, tradf } from '@/lib/i18n-gestion';
 
@@ -72,6 +73,7 @@ function Passages({ ctx, dateInitiale, equipeInitiale, detailInitial }: { ctx: C
   const [resultat, setResultat] = useState('');
   const [commune, setCommune] = useState('');
   const [recherche, setRecherche] = useState('');
+  const [passageVu, setPassageVu] = useState<string | null>(null);
   const { donnees: equipes } = useCharge<EquipeGestion[]>('/equipes', ctx);
   const { donnees: tournees, recharger: rechargerTournees } = useCharge<TourneeDuJour[]>(`/tournees?date=${date}`, ctx);
   const { donnees, erreur, recharger: rechargerPassages } = useCharge<PassageGestion[]>(`/passages?date=${date}`, ctx);
@@ -161,7 +163,7 @@ function Passages({ ctx, dateInitiale, equipeInitiale, detailInitial }: { ctx: C
         </ul>
       ) : null}
 
-      <div className="gs-filtres gt-filtres-passages" aria-label={trad('Filtrer les passages')}>
+      <div className="gs-filtres gs-filtres--panneau gt-filtres-passages" aria-label={trad('Filtrer les passages')}>
         <label className="gs-etiquette">
           {trad('Équipe')}
           <select className="gs-champ" value={equipeId} onChange={(e) => setEquipeId(e.target.value)}>
@@ -244,7 +246,7 @@ function Passages({ ctx, dateInitiale, equipeInitiale, detailInitial }: { ctx: C
             </thead>
             <tbody>
               {visibles.map((p) => (
-                <tr key={p.id}>
+                <tr key={p.id} className="gs-cliquable" {...cliquable(() => setPassageVu(p.id), trad('Voir le détail du passage'))}>
                   <td>
                     <Personne nom={p.menage.nom} detail={p.menage.code} />
                   </td>
@@ -270,6 +272,41 @@ function Passages({ ctx, dateInitiale, equipeInitiale, detailInitial }: { ctx: C
         </div>
       )}
       {barre}
+      {(() => {
+        const p = passageVu ? visibles.find((x) => x.id === passageVu) : undefined;
+        if (!p) return null;
+        return (
+          <Tiroir
+            etiquette={trad('Détail du passage')}
+            titre={p.menage.nom}
+            sousTitre={`${p.menage.code} · ${dateFr(p.date)}`}
+            etat={<Etat statut={p.statut} libelle={STATUT_PASSAGE[p.statut]} />}
+            onFermer={() => setPassageVu(null)}
+            actions={
+              <>
+                <ActionsPassage ctx={ctx} id={p.id} statut={p.statut} onFini={() => { setPassageVu(null); recharger(); }} />
+                <button type="button" className="gs-bouton" onClick={() => { setPassageVu(null); setDetail(p.equipe.id); }}>
+                  {tradf('Voir l’évacuation de {0}', p.equipe.nom)}
+                </button>
+              </>
+            }
+          >
+            <Lignes
+              lignes={[
+                [trad('Téléphone'), <a key="t" href={`tel:${p.menage.telephone}`}>{p.menage.telephone}</a>],
+                [trad('Adresse'), `${p.menage.avenue}, ${p.menage.parcelle}`],
+                [trad('Quartier'), p.menage.quartier],
+                [trad('Commune'), p.menage.commune.nom],
+                [trad('Repère'), p.menage.repere],
+                [trad('Équipe'), p.equipe.nom],
+                [trad('Résultat noté'), p.resultat ? RESULTAT_PASSAGE[p.resultat] ?? p.resultat : trad('Pas encore')],
+                [trad('Sacs'), p.nbSacs != null ? String(p.nbSacs) : null],
+                [trad('Noté par'), p.agent?.nom ?? null],
+              ]}
+            />
+          </Tiroir>
+        );
+      })()}
     </>
   );
 }
@@ -294,6 +331,7 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
   const { donnees: communes } = useCharge<CommuneGestion[]>('/communes', ctx);
   const { occupe, agir } = useAction(ctx);
   const [edition, setEdition] = useState<EquipeGestion | 'nouvelle' | null>(null);
+  const [equipeVue, setEquipeVue] = useState<string | null>(null);
 
   const [nom, setNom] = useState('');
   const [vehicule, setVehicule] = useState<'CAMION' | 'TRICYCLE'>('TRICYCLE');
@@ -324,7 +362,7 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
         <BoutonAjout onClick={() => ouvrir('nouvelle')}>{trad('Nouvelle équipe')}</BoutonAjout>
       </div>
       {donnees && donnees.length > 0 ? (
-        <div className="gs-filtres gt-filtres-passages" aria-label={trad('Filtrer les équipes')}>
+        <div className="gs-filtres gs-filtres--panneau gt-filtres-passages" aria-label={trad('Filtrer les équipes')}>
           <label className="gs-etiquette gt-filtres-passages__recherche">
             {trad('Recherche')}
             <input className="gs-champ" type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder={trad('Nom de l’équipe ou d’un membre')} />
@@ -435,7 +473,7 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
       ) : (
         <ul className="gs-cartes-liste gs-cartes-liste--grille">
           {equipesVisibles.map((e) => (
-            <li key={e.id} className="gs-demande">
+            <li key={e.id} className="gs-demande gs-cliquable" {...cliquable(() => setEquipeVue(e.id), tradf('Voir le détail de {0}', e.nom))}>
               <div className="gs-demande__tete">
                 <strong>{e.nom}</strong>
                 <span className="gs-discret">{e.vehicule === 'CAMION' ? trad('Camion') : trad('Tricycle')}</span>
@@ -449,12 +487,55 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
               </p>
               <div className="gs-actions-ligne">
                 <button className="gs-bouton" onClick={() => ouvrir(e)}>{trad('Modifier')}</button>
+                <BoutonDetail onClick={() => setEquipeVue(e.id)} />
               </div>
             </li>
           ))}
         </ul>
       )}
       {equipesBarre}
+      {(() => {
+        const e = equipeVue ? donnees?.find((x) => x.id === equipeVue) : undefined;
+        if (!e) return null;
+        return (
+          <Tiroir
+            etiquette={trad('Détail de l’équipe')}
+            titre={e.nom}
+            sousTitre={e.vehicule === 'CAMION' ? trad('Camion') : trad('Tricycle')}
+            onFermer={() => setEquipeVue(null)}
+            actions={
+              <button
+                type="button"
+                className="gs-bouton gs-bouton--plein"
+                onClick={() => {
+                  setEquipeVue(null);
+                  ouvrir(e);
+                }}
+              >
+                {trad('Modifier')}
+              </button>
+            }
+          >
+            <Lignes
+              lignes={[
+                [trad('Commune'), e.commune?.nom ?? trad('Sans commune')],
+                [trad('Jours de passage'), e.jours.length ? e.jours.map((j) => JOURS[j - 1]).join(', ') : trad('Aucun jour défini')],
+                [trad('Abonnés'), String(e.menages)],
+                [trad('Véhicule habituel'), e.vehicule === 'CAMION' ? trad('Camion') : trad('Tricycle')],
+              ]}
+            />
+            <SectionDetail
+              titre={trad('Membres')}
+              vide={trad('Aucun membre')}
+              elements={e.membres.map((m) => (
+                <>
+                  <strong>{m.nom}</strong> <span className="gs-discret">{POSTES[m.poste as keyof typeof POSTES] ?? m.poste}</span>
+                </>
+              ))}
+            />
+          </Tiroir>
+        );
+      })()}
     </>
   );
 }

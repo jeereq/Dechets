@@ -57,6 +57,59 @@ export async function parcGestion(app: FastifyInstance) {
     });
   });
 
+  /** Le détail d'un véhicule : ses dernières sorties, ses pleins, ses entretiens et ses problèmes signalés. */
+  app.get<{ Params: { id: string } }>('/vehicules/:id', chef, async (request, reply) => {
+    const v = await prisma.vehiculeParc.findUnique({ where: { id: request.params.id } });
+    if (!v) throw new ErreurMetier(404, 'Véhicule introuvable.');
+    const DERNIERS = 8;
+    const [sorties, pleins, entretiens, incidents] = await Promise.all([
+      prisma.affectation.findMany({
+        where: { vehiculeId: v.id },
+        orderBy: { date: 'desc' },
+        take: DERNIERS,
+        select: {
+          date: true,
+          equipe: { select: { nom: true } },
+          sortie: { select: { kmDepart: true, kmRetour: true, departLe: true, retourLe: true, remarque: true } },
+        },
+      }),
+      prisma.achatCarburant.findMany({ where: { vehiculeId: v.id }, orderBy: { faitLe: 'desc' }, take: DERNIERS }),
+      prisma.entretien.findMany({ where: { vehiculeId: v.id }, orderBy: { faitLe: 'desc' }, take: DERNIERS }),
+      prisma.incident.findMany({
+        where: { vehiculeId: v.id },
+        orderBy: { creeLe: 'desc' },
+        take: DERNIERS,
+        select: { id: true, type: true, description: true, statut: true, creeLe: true, signalePar: { select: { nom: true } } },
+      }),
+    ]);
+    const jour = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
+    return reply.send({
+      data: {
+        sorties: sorties.map((a) => ({
+          date: jour(a.date),
+          equipe: a.equipe.nom,
+          kmDepart: a.sortie?.kmDepart ?? null,
+          kmRetour: a.sortie?.kmRetour ?? null,
+          parti: !!a.sortie?.departLe,
+          rentre: !!a.sortie?.retourLe,
+          remarque: a.sortie?.remarque ?? null,
+        })),
+        pleins: pleins.map((c) => ({ id: c.id, date: jour(c.faitLe), litres: c.litres, cout: c.cout, kilometrage: c.kilometrage })),
+        entretiens: entretiens.map((e) => ({
+          id: e.id,
+          date: jour(e.faitLe),
+          type: e.type,
+          cout: e.cout,
+          kilometrage: e.kilometrage,
+          note: e.note,
+          prochaineDate: jour(e.prochaineDate),
+          prochainKm: e.prochainKm,
+        })),
+        incidents: incidents.map((i) => ({ ...i, signalePar: i.signalePar.nom })),
+      },
+    });
+  });
+
   app.post('/vehicules', chef, async (request, reply) => {
     const donnees = nettoye(lire(corps, request.body));
     try {

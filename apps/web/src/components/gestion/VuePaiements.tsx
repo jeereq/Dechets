@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { cliquable, Lignes, Tiroir } from './Fiche';
 import { appelerSimple, g, sessionExpiree, type LigneMenage, type Page, type PaiementGestion, type TotalDevise } from '@/lib/gestion-api';
 import { formaterPrix } from '@/lib/format';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
@@ -20,6 +21,27 @@ export function VuePaiements({ ctx }: { ctx: ContexteGestion }) {
   const chemin = `/paiements?page=${page}&taille=15${statut ? `&statut=${statut}` : ''}${mode ? `&mode=${mode}` : ''}${recherche ? `&q=${encodeURIComponent(recherche)}` : ''}`;
   const { donnees, erreur, recharger } = useCharge<Page<PaiementGestion> & { somme: number; parDevise?: TotalDevise[] }>(chemin, ctx);
   const { occupe, agir } = useAction(ctx);
+
+  const [detail, setDetail] = useState<string | null>(null);
+  const actionsPaiement = (p: PaiementGestion) =>
+    ctx.peut('paiements.rapprocher') && ['VIREMENT', 'CASH'].includes(p.mode) && p.statut !== 'RECU' && p.statut !== 'ECHEC' ? (
+                        <span className="gs-actions-ligne">
+                          <button
+                            className="gs-bouton gs-bouton--plein"
+                            disabled={occupe}
+                            onClick={() => void agir(() => g(`/paiements/${p.id}/confirmer`, { corps: {} }), trad('Paiement confirmé, crédit ajouté.'), recharger)}
+                          >
+                            {trad('Confirmer')}
+                          </button>
+                          <Confirmer
+                            libelle={trad('Rejeter')}
+                            question={trad('Rejeter ce paiement ? Le crédit de l’abonné ne sera pas modifié.')}
+                            occupe={occupe}
+                            onConfirme={() => void agir(() => g(`/paiements/${p.id}/rejeter`, { corps: {} }), trad('Paiement rejeté.'), recharger)}
+                          />
+                        </span>
+                      ) : null;
+  const vue = detail ? donnees?.elements.find((p) => p.id === detail) : undefined;
 
   return (
     <>
@@ -93,7 +115,7 @@ export function VuePaiements({ ctx }: { ctx: ContexteGestion }) {
               </thead>
               <tbody>
                 {donnees.elements.map((p) => (
-                  <tr key={p.id}>
+                  <tr key={p.id} className="gs-cliquable" {...cliquable(() => setDetail(p.id), trad('Voir le détail du paiement'))}>
                     <td>
                       <strong className="gs-code">{p.reference}</strong>
                       <span className="gs-discret">{objetPaiement(p.objet, p.moisCouvert)}</span>
@@ -110,23 +132,7 @@ export function VuePaiements({ ctx }: { ctx: ContexteGestion }) {
                     </td>
                     <td><Etat statut={p.statut} libelle={STATUT_PAIEMENT[p.statut]} /></td>
                     <td className="gs-droite">
-                      {ctx.peut('paiements.rapprocher') && ['VIREMENT', 'CASH'].includes(p.mode) && p.statut !== 'RECU' && p.statut !== 'ECHEC' ? (
-                        <span className="gs-actions-ligne">
-                          <button
-                            className="gs-bouton gs-bouton--plein"
-                            disabled={occupe}
-                            onClick={() => void agir(() => g(`/paiements/${p.id}/confirmer`, { corps: {} }), trad('Paiement confirmé, crédit ajouté.'), recharger)}
-                          >
-                            {trad('Confirmer')}
-                          </button>
-                          <Confirmer
-                            libelle={trad('Rejeter')}
-                            question={trad('Rejeter ce paiement ? Le crédit de l’abonné ne sera pas modifié.')}
-                            occupe={occupe}
-                            onConfirme={() => void agir(() => g(`/paiements/${p.id}/rejeter`, { corps: {} }), trad('Paiement rejeté.'), recharger)}
-                          />
-                        </span>
-                      ) : null}
+                      {actionsPaiement(p)}
                     </td>
                   </tr>
                 ))}
@@ -134,6 +140,29 @@ export function VuePaiements({ ctx }: { ctx: ContexteGestion }) {
             </table>
           </div>
           <Pagination page={donnees.page} taille={donnees.taille} total={donnees.total} onChange={setPage} />
+          {vue ? (
+            <Tiroir
+              etiquette={trad('Détail du paiement')}
+              titre={vue.reference}
+              sousTitre={objetPaiement(vue.objet, vue.moisCouvert)}
+              etat={<Etat statut={vue.statut} libelle={STATUT_PAIEMENT[vue.statut]} />}
+              onFermer={() => setDetail(null)}
+              actions={actionsPaiement(vue)}
+            >
+              <Lignes
+                lignes={[
+                  [trad('Abonné'), `${vue.menage.nom} · ${vue.menage.code}`],
+                  [trad('Montant perçu'), formaterPrix(vue.montantPercu ?? vue.montantDevise ?? vue.montant, vue.devise)],
+                  [trad('Devise de perception'), vue.devise === 'CDF' ? trad('Franc congolais') : vue.devise],
+                  vue.devise !== 'CDF' ? [trad('Contre-valeur en francs'), formaterPrix(vue.montant)] : null,
+                  [trad('Mode'), MODES[vue.mode] ?? vue.mode],
+                  [trad('Objet'), objetPaiement(vue.objet, vue.moisCouvert)],
+                  [trad('Date'), dateHeureFr(vue.creeLe)],
+                  [trad('Encaissé par'), vue.agent],
+                ]}
+              />
+            </Tiroir>
+          ) : null}
         </>
       )}
     </>

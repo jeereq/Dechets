@@ -33,15 +33,20 @@ import { ouvrirEnTantQue, type EspaceIncarne } from '@/lib/incarnation';
 export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
   const [q, setQ] = useState('');
   const [recherche, setRecherche] = useState('');
-  const [statut, setStatut] = useState(ctx.filtre?.valeur ?? '');
+  const filtreZone = ctx.filtre?.valeur.startsWith('zone:') ? ctx.filtre.valeur.slice(5) : null;
+  const [statut, setStatut] = useState(filtreZone === null ? (ctx.filtre?.valeur ?? '') : '');
   const [page, setPage] = useState(1);
   const [ouvert, setOuvert] = useState<string | null>(null);
   const [ajout, setAjout] = useState(false);
-  const [zone, setZone] = useState('');
+  const [zone, setZone] = useState(filtreZone ?? '');
   // Un raccourci du tableau de bord (« comptes à valider ») choisit l'onglet à l'arrivée.
   useEffect(() => {
     if (ctx.filtre) {
-      setStatut(ctx.filtre.valeur);
+      // « zone:lingwala » (détail d'une commune) filtre la zone ; sinon c'est l'état.
+      if (ctx.filtre.valeur.startsWith('zone:')) {
+        setZone(ctx.filtre.valeur.slice(5));
+        setStatut('');
+      } else setStatut(ctx.filtre.valeur);
       setPage(1);
     }
   }, [ctx.filtre]);

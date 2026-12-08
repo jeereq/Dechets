@@ -6,6 +6,7 @@ import { formaterPrix } from '@/lib/format';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { dateFr, STATUT_DEMANDE, TYPE_DEMANDE } from './libelles';
 import { FiltreZone } from './FiltreZone';
+import { BoutonDetail, cliquable, Lignes, Tiroir } from './Fiche';
 import { Avatar, Chargement, Confirmer, EnTete, Etat, ModaleFormulaire, Onglets, Pagination, TAILLE_PAGE, Vide } from './Petits';
 import { trad, tradf } from '@/lib/i18n-gestion';
 
@@ -34,6 +35,7 @@ export function VueDemandes({ ctx }: { ctx: ContexteGestion }) {
   const { donnees: equipes } = useCharge<EquipeGestion[]>(ctx.peut('demandes.traiter') ? '/equipes' : null, ctx);
   const { occupe, agir } = useAction(ctx);
   const [planif, setPlanif] = useState<string | null>(null);
+  const [detail, setDetail] = useState<string | null>(null);
   const [date, setDate] = useState(demain());
   const [equipeId, setEquipeId] = useState('');
 
@@ -42,6 +44,31 @@ export function VueDemandes({ ctx }: { ctx: ContexteGestion }) {
     setDate((d.datePlanifiee ?? d.dateSouhaitee ?? new Date(Date.now() + 86400000).toISOString()).slice(0, 10));
     setEquipeId(d.equipe?.id ?? '');
   }
+
+  const actionsDemande = (d: DemandeGestion) =>
+    ctx.peut('demandes.traiter') && (d.statut === 'RECUE' || d.statut === 'PLANIFIEE') ? (
+                <div className="gs-actions-ligne">
+                  <button className="gs-bouton gs-bouton--plein" onClick={() => ouvrirPlanification(d)}>
+                    {d.statut === 'RECUE' ? trad('Planifier') : trad('Changer le jour')}
+                  </button>
+                  {d.statut === 'PLANIFIEE' ? (
+                    <button
+                      className="gs-bouton"
+                      disabled={occupe}
+                      onClick={() => void agir(() => g(`/demandes/${d.id}/terminer`, { corps: {} }), trad('Demande terminée.'), recharger)}
+                    >
+                      {trad('Marquer terminée')}
+                    </button>
+                  ) : null}
+                  <Confirmer
+                    libelle={trad('Annuler')}
+                    question={tradf('Annuler cette demande ? {0} seront rendus au crédit de l’abonné.', formaterPrix(d.cout))}
+                    occupe={occupe}
+                    onConfirme={() => void agir(() => g(`/demandes/${d.id}/annuler`, { corps: {} }), trad('Demande annulée, crédit rendu.'), recharger)}
+                  />
+                </div>
+              ) : null;
+  const vue = detail ? donnees?.find((d) => d.id === detail) : undefined;
 
   return (
     <>
@@ -66,7 +93,7 @@ export function VueDemandes({ ctx }: { ctx: ContexteGestion }) {
       ) : (
         <ul className="gs-cartes-liste gs-cartes-liste--grille gs-cartes-liste--larges">
           {donnees.map((d) => (
-            <li key={d.id} className="gs-demande">
+            <li key={d.id} className="gs-demande gs-cliquable" {...cliquable(() => setDetail(d.id), trad('Voir le détail de la demande'))}>
               <div className="gs-demande__tete">
                 <div className="gs-personne">
                   <Avatar nom={d.menage.nom} />
@@ -91,33 +118,37 @@ export function VueDemandes({ ctx }: { ctx: ContexteGestion }) {
                 {d.equipe ? ` · ${d.equipe.nom}` : ''}
               </p>
 
-              {ctx.peut('demandes.traiter') && (d.statut === 'RECUE' || d.statut === 'PLANIFIEE') ? (
-                <div className="gs-actions-ligne">
-                  <button className="gs-bouton gs-bouton--plein" onClick={() => ouvrirPlanification(d)}>
-                    {d.statut === 'RECUE' ? trad('Planifier') : trad('Changer le jour')}
-                  </button>
-                  {d.statut === 'PLANIFIEE' ? (
-                    <button
-                      className="gs-bouton"
-                      disabled={occupe}
-                      onClick={() => void agir(() => g(`/demandes/${d.id}/terminer`, { corps: {} }), trad('Demande terminée.'), recharger)}
-                    >
-                      {trad('Marquer terminée')}
-                    </button>
-                  ) : null}
-                  <Confirmer
-                    libelle={trad('Annuler')}
-                    question={tradf('Annuler cette demande ? {0} seront rendus au crédit de l’abonné.', formaterPrix(d.cout))}
-                    occupe={occupe}
-                    onConfirme={() => void agir(() => g(`/demandes/${d.id}/annuler`, { corps: {} }), trad('Demande annulée, crédit rendu.'), recharger)}
-                  />
-                </div>
-              ) : null}
+              {actionsDemande(d)}
+              <BoutonDetail onClick={() => setDetail(d.id)} />
             </li>
           ))}
         </ul>
       )}
       {pageDemandes && pageDemandes.total > TAILLE_PAGE ? <Pagination page={page} taille={TAILLE_PAGE} total={pageDemandes.total} onChange={setPage} /> : null}
+      {vue ? (
+        <Tiroir
+          etiquette={trad('Détail de la demande')}
+          titre={vue.reference}
+          sousTitre={TYPE_DEMANDE[vue.type]}
+          etat={<Etat statut={vue.statut} libelle={STATUT_DEMANDE[vue.statut] ?? vue.statut} />}
+          onFermer={() => setDetail(null)}
+          actions={actionsDemande(vue)}
+        >
+          <Lignes
+            lignes={[
+              [trad('Abonné'), `${vue.menage.nom} · ${vue.menage.code}`],
+              [trad('Téléphone'), <a key="tel" href={`tel:${vue.menage.telephone}`}>{vue.menage.telephone}</a>],
+              [trad('Adresse'), `${vue.menage.avenue}, ${vue.menage.parcelle} · ${vue.menage.commune.nom}`],
+              [trad('Repère'), vue.menage.repere],
+              [trad('Demandée le'), dateFr(vue.creeLe)],
+              [trad('Souhaitée le'), vue.dateSouhaitee ? dateFr(vue.dateSouhaitee) : null],
+              [trad('Planifiée le'), vue.datePlanifiee ? dateFr(vue.datePlanifiee) : null],
+              [trad('Équipe'), vue.equipe?.nom ?? null],
+              [trad('Coût'), formaterPrix(vue.cout)],
+            ]}
+          />
+        </Tiroir>
+      ) : null}
       {planif && donnees?.find((d) => d.id === planif) ? (() => {
         const d = donnees.find((x) => x.id === planif)!;
         return (
