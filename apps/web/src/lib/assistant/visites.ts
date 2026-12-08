@@ -54,7 +54,7 @@ export const PAGES_VISITE_GESTION: PageVisite[] = [
     page: 'demandes',
     titre: trad('Demandes'),
     etapes: [
-      { cible: 'menu-demandes', titre: trad('Demandes de passage'), texte: trad('Les passages demandés par les abonnés en plus de leur tournée habituelle.') },
+      { cible: 'menu-demandes', titre: trad('Demandes de passage'), texte: trad('Les passages demandés par les abonnés en plus de leur évacuation habituelle.') },
       { selecteur: 'main .gs-onglets', titre: trad('Par état'), texte: trad('« À traiter » regroupe les demandes reçues et planifiées. Les autres onglets gardent l’historique : terminées, annulées.') },
       { selecteur: 'main .gs-filtre-zone', titre: trad('Par zone'), texte: trad('Ne voir que les demandes d’une commune, pour les grouper dans une même sortie.') },
       { selecteur: 'main .gs-demande' + OU_VIDE, titre: trad('Traiter une demande'), texte: trad('Chaque carte donne l’abonné, l’adresse et le jour souhaité. « Planifier » fixe la date et l’équipe et prévient l’abonné par SMS ; « Terminer » une fois le passage fait ; « Annuler » rembourse son crédit.') },
@@ -62,14 +62,14 @@ export const PAGES_VISITE_GESTION: PageVisite[] = [
   },
   {
     page: 'tournees',
-    titre: trad('Tournées'),
+    titre: trad('Évacuations'),
     etapes: [
-      { cible: 'menu-tournees', titre: trad('Tournées'), texte: trad('Les passages réguliers : quelle équipe passe chez qui, et quel jour.') },
-      { selecteur: 'main .gs-onglets', titre: trad('Deux sections'), texte: trad('« Tournées du jour » : chaque équipe d’une date, son avancement et ses passages. « Équipes » : les équipes et leurs jours de passage.') },
-      { onglet: trad('Tournées'), selecteur: 'main .gs-filtres--panneau', titre: trad('Préparer une journée'), texte: trad('Choisissez le jour. « Préparer la tournée de ce jour » ajoute tous les abonnés dont c’est le jour de passage.') },
-      { onglet: trad('Tournées'), selecteur: 'main .gt-tournee', titre: trad('Une tournée'), texte: trad('Chaque équipe du jour : véhicule, chauffeur, partie ou rentrée, et la barre d’avancement de ses passages. « Voir le détail » ouvre sa tournée complète.') },
-      { onglet: trad('Tournées'), selecteur: 'main .gt-filtres-passages', titre: trad('Filtrer les passages'), texte: trad('Par équipe, état (à faire, à valider…), résultat, commune, ou en cherchant un abonné. « Effacer les filtres » revient à toute la journée.') },
-      { onglet: trad('Tournées'), selecteur: 'main .gs-tableau-boite' + OU_VIDE, titre: trad('Les passages'), texte: trad('Abonné, adresse, équipe, état et résultat noté sur le terrain. Un superviseur valide ou refuse chaque passage fait ; un clic sur l’équipe ouvre sa tournée.') },
+      { cible: 'menu-tournees', titre: trad('Évacuations'), texte: trad('Les passages réguliers : quelle équipe passe chez qui, et quel jour.') },
+      { selecteur: 'main .gs-onglets', titre: trad('Deux sections'), texte: trad('« Évacuations du jour » : chaque équipe d’une date, son avancement et ses passages. « Équipes » : les équipes et leurs jours de passage.') },
+      { onglet: trad('Évacuations'), selecteur: 'main .gs-filtres--panneau', titre: trad('Préparer une journée'), texte: trad('Choisissez le jour. « Préparer l’évacuation de ce jour » ajoute tous les abonnés dont c’est le jour de passage.') },
+      { onglet: trad('Évacuations'), selecteur: 'main .gt-tournee', titre: trad('Une évacuation'), texte: trad('Chaque équipe du jour : véhicule, chauffeur, partie ou rentrée, et la barre d’avancement de ses passages. « Voir le détail » ouvre son évacuation complète.') },
+      { onglet: trad('Évacuations'), selecteur: 'main .gt-filtres-passages', titre: trad('Filtrer les passages'), texte: trad('Par équipe, état (à faire, à valider…), résultat, commune, ou en cherchant un abonné. « Effacer les filtres » revient à toute la journée.') },
+      { onglet: trad('Évacuations'), selecteur: 'main .gs-tableau-boite' + OU_VIDE, titre: trad('Les passages'), texte: trad('Abonné, adresse, équipe, état et résultat noté sur le terrain. Un superviseur valide ou refuse chaque passage fait ; un clic sur l’équipe ouvre son évacuation.') },
       { onglet: trad('Équipes'), selecteur: 'main .gs-barre-outils .gs-bouton--icone, main .gs-vide .gs-bouton--icone', titre: trad('Nouvelle équipe'), texte: trad('Nom, véhicule, commune et jours de passage. Ces jours sont proposés à l’inscription des abonnés.') },
       { onglet: trad('Équipes'), selecteur: 'main .gt-filtres-passages', titre: trad('Trouver une équipe'), texte: trad('Cherchez par nom d’équipe ou de membre, ou filtrez par commune, jour de passage et véhicule.') },
       { onglet: trad('Équipes'), selecteur: 'main .gs-cartes-liste' + OU_VIDE, titre: trad('Les équipes'), texte: trad('Chaque équipe avec ses jours de passage. Modifiez-la ici ; ses abonnés se choisissent depuis leur fiche.') },
@@ -122,9 +122,9 @@ export const PAGES_VISITE_GESTION: PageVisite[] = [
   },
   {
     page: 'equipeSite',
-    titre: trad('Équipe du site'),
+    titre: trad('Équipe dirigeante'),
     etapes: [
-      { cible: 'menu-equipeSite', titre: trad('Équipe du site'), texte: trad('Les personnes présentées sur la page « Équipe » du site public.') },
+      { cible: 'menu-equipeSite', titre: trad('Équipe dirigeante'), texte: trad('Les personnes présentées sur la page « Équipe » du site public.') },
       { selecteur: 'main .gs-entete__actions', titre: trad('Ajouter une personne'), texte: trad('Nom, rôle et photo. Elle apparaît tout de suite sur le site.') },
       { selecteur: 'main .gs-cartes-liste .gs-demande' + OU_VIDE, titre: trad('Ordre et affichage'), texte: trad('Les flèches changent l’ordre sur le site. Masquer une personne la retire du site sans la supprimer.') },
     ],

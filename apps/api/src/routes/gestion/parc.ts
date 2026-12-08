@@ -14,7 +14,7 @@ const corps = z.object({
   nom: z.string().trim().min(2).max(40),
   plaque: z.string().trim().toUpperCase().max(20).nullable().optional(),
   type: z.enum(['CAMION', 'TRICYCLE']),
-  capaciteSacs: z.coerce.number().int().min(1).max(5000).nullable().optional(),
+  capaciteTonnes: z.coerce.number().positive().max(100).nullable().optional(),
   kilometrage: z.coerce.number().int().min(0).max(2_000_000).nullable().optional(),
   statut: z.enum(['DISPONIBLE', 'EN_PANNE', 'EN_ENTRETIEN', 'HORS_SERVICE']),
   note: z.string().trim().max(300).nullable().optional(),

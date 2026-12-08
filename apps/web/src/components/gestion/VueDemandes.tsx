@@ -45,7 +45,7 @@ export function VueDemandes({ ctx }: { ctx: ContexteGestion }) {
 
   return (
     <>
-      <EnTete titre={trad('Demandes de passage')} aide={trad('Les passages demandés par les abonnés en plus de leur tournée.')} />
+      <EnTete titre={trad('Demandes de passage')} aide={trad('Les passages demandés par les abonnés en plus de leur évacuation.')} />
 
       <Onglets
         etiquette={trad('État des demandes')}

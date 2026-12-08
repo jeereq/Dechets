@@ -117,7 +117,7 @@ export function VueEquipeSite({ ctx }: { ctx: ContexteGestion }) {
   return (
     <>
       <EnTete
-        titre={trad('Équipe du site')}
+        titre={trad('Équipe dirigeante')}
         aide={trad('Les personnes présentées dans « Notre équipe dirigeante » sur le site web (direction, responsables…). Cette liste est indépendante du personnel de terrain : ajouter quelqu’un ici ne lui donne aucun accès.')}
         actions={
           <BoutonAjout onClick={() => { setAjout(true); setEdition(null); }}>{trad('Ajouter une personne')}</BoutonAjout>
@@ -126,13 +126,13 @@ export function VueEquipeSite({ ctx }: { ctx: ContexteGestion }) {
 
       {ajout ? (
         <FormulaireMembre
-          titre={trad('Ajouter à l’équipe du site')}
+          titre={trad('Ajouter à l’équipe dirigeante')}
           initial={VIDE}
           libelleBouton={trad('Ajouter au site')}
           occupe={occupe}
           onAnnuler={() => setAjout(false)}
           onEnvoyer={(v) =>
-            void agir(() => g('/equipe-site', { corps: versCorps(v) }), trad('Personne ajoutée à l’équipe du site.'), () => {
+            void agir(() => g('/equipe-site', { corps: versCorps(v) }), trad('Personne ajoutée à l’équipe dirigeante.'), () => {
               setAjout(false);
               recharger();
             })
@@ -203,7 +203,7 @@ export function VueEquipeSite({ ctx }: { ctx: ContexteGestion }) {
                     </button>
                     <Confirmer
                       libelle={trad('Supprimer')}
-                      question={tradf('Retirer {0} de l’équipe du site ? Cela ne supprime aucun accès au back-office.', m.nom)}
+                      question={tradf('Retirer {0} de l’équipe dirigeante ? Cela ne supprime aucun accès au back-office.', m.nom)}
                       occupe={occupe}
                       onConfirme={() => void agir(() => g(`/equipe-site/${m.id}`, { methode: 'DELETE' }), trad('Personne retirée.'), recharger)}
                     />

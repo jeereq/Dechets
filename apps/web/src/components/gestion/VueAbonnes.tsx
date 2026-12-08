@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import {
   g,
   type DetailMenage,
+  type DeviseGestion,
   type EquipeGestion,
   type LigneMenage,
   type Page,
@@ -46,6 +47,7 @@ export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
 
   const chemin = `/menages?page=${page}&taille=15${recherche ? `&q=${encodeURIComponent(recherche)}` : ''}${statut ? `&statut=${statut}` : ''}${zone ? `&communeSlug=${zone}` : ''}`;
   const { donnees, erreur, chargement, recharger } = useCharge<Page<LigneMenage> & { aValider: number }>(chemin, ctx);
+  const { devises } = useDevises(ctx);
 
   return (
     <>
@@ -134,7 +136,7 @@ export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
                 <th>{trad('Abonné')}</th>
                 <th>{trad('Adresse')}</th>
                 <th>{trad('Formule')}</th>
-                <th className="gs-droite">{trad('Crédit')}</th>
+                <th className="gs-droite">{trad('Montant')}</th>
                 <th>{trad('État')}</th>
               </tr>
             </thead>
@@ -151,7 +153,7 @@ export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
                     {m.avenue}, {m.parcelle}{m.quartier ? ` · ${m.quartier}` : ''} · {m.commune.nom}
                   </td>
                   <td>{FORMULE[m.formule]}{m.typeAbonne ? <span className="gs-discret">{trad(m.typeAbonne)}</span> : null}</td>
-                  <td className="gs-droite">{formaterPrix(m.credit)}</td>
+                  <td className="gs-droite"><MontantContrat prix={m.prix} devise={m.prixDevise} formule={m.formule} devises={devises} /></td>
                   <td>
                     <Etat statut={m.statut} libelle={STATUT_MENAGE[m.statut] ?? m.statut} />
                   </td>
@@ -180,6 +182,7 @@ function FicheAbonne({
   onMaj: () => void;
 }) {
   const { donnees: m, erreur, recharger } = useCharge<DetailMenage>(`/menages/${id}`, ctx);
+  const { devises: devisesFiche } = useDevises(ctx);
   const { donnees: equipes } = useCharge<EquipeGestion[]>(ctx.peut('abonnes.gerer') ? '/equipes' : null, ctx);
   const { occupe, agir } = useAction(ctx);
   const [statut, setStatut] = useState<string | null>(null);
@@ -211,9 +214,9 @@ function FicheAbonne({
               <div><dt>{trad('Adresse')}</dt><dd>{m.avenue}{trad(', parcelle')}{' '}{m.parcelle}{m.quartier ? ` · ${m.quartier}` : ''} · {m.commune.nom}</dd></div>
               {m.repere ? <div><dt>{trad('Repère')}</dt><dd>{m.repere}</dd></div> : null}
               <div><dt>{trad('Formule')}</dt><dd>{FORMULE[m.formule]}{m.typeAbonne ? ` · ${trad(m.typeAbonne)}` : ''}</dd></div>
-              <div><dt>{trad('Prix à payer')}</dt><dd>{m.prix !== null ? `${m.prix.toLocaleString(localeDates()).replace(/ | /g, ' ')} ${m.prixDevise === 'CDF' || !m.prixDevise ? 'FC' : m.prixDevise}${m.formule === 'MENSUELLE' ? trad(' par mois') : trad(' par passage')}` : <span className="gs-discret">{trad('Non renseigné')}</span>}</dd></div>
+              <div><dt>{trad('Prix à payer')}</dt><dd>{m.prix !== null ? <MontantContrat prix={m.prix} devise={m.prixDevise} formule={m.formule} devises={devisesFiche} detail /> : <span className="gs-discret">{trad('Non renseigné')}</span>}</dd></div>
               {m.formule === 'MENSUELLE' ? <div><dt>{trad('Évacuations')}</dt><dd>{rythme(m.evacuationsParSemaine, m.joursPassage) ?? <span className="gs-discret">{trad('Non renseignées')}</span>}</dd></div> : null}
-              <div><dt>{trad('Crédit')}</dt><dd>{formaterPrix(m.credit)}</dd></div>
+              {m.formule === 'PAR_PASSAGE' ? <div><dt>{trad('Crédit collecte')}</dt><dd>{formaterPrix(m.credit)}</dd></div> : null}
               <div><dt>{trad('Alertes')}</dt><dd>{[m.alerteSms ? 'SMS' : null, m.alerteWa ? trad('WhatsApp') : null].filter(Boolean).join(' + ') || trad('Aucune')} · {m.langue === 'EN' ? trad('English') : trad('Français')}</dd></div>
               <div><dt>{trad('Inscrit le')}</dt><dd>{dateFr(m.creeLe)}</dd></div>
             </dl>
@@ -462,5 +465,41 @@ function ModaleAbonnement({ ctx, m, onFermer, onFini }: { ctx: ContexteGestion; 
       <ChampsAbonnement s={abo} onChange={setAbo} devises={devises} grille={grille} />
       {incoherence ? <p className="gs-modale__note">{incoherence}</p> : null}
     </ModaleFormulaire>
+  );
+}
+
+/**
+ * Le montant du contrat dans sa devise (CDF ou USD), avec dessous l'équivalent dans l'autre
+ * devise au taux du jour : francs pour un contrat en dollars, dollars pour un contrat en francs.
+ */
+function MontantContrat({
+  prix,
+  devise,
+  formule,
+  devises,
+  detail,
+}: {
+  prix: number | null;
+  devise: string | null;
+  formule: LigneMenage['formule'];
+  devises: DeviseGestion[];
+  detail?: boolean;
+}) {
+  if (prix === null) return <span className="gs-discret">—</span>;
+  const code = devise || 'CDF';
+  const nb = (n: number, dec = 0) =>
+    n.toLocaleString(localeDates(), { minimumFractionDigits: 0, maximumFractionDigits: dec }).replace(/ | /g, ' ');
+  const texte = (n: number, c: string) => `${nb(n, c === 'CDF' ? 0 : 2)} ${c === 'CDF' ? 'FC' : c}`;
+  const taux = (c: string) => devises.find((d) => d.code === c)?.taux ?? 0;
+  let equivalent: string | null = null;
+  if (code !== 'CDF' && taux(code) > 0) equivalent = texte(prix * taux(code), 'CDF');
+  else if (code === 'CDF' && taux('USD') > 0) equivalent = texte(prix / taux('USD'), 'USD');
+  const periode = formule === 'MENSUELLE' ? trad(' par mois') : trad(' par passage');
+  return (
+    <>
+      <strong style={{ whiteSpace: 'nowrap' }}>{texte(prix, code)}</strong>
+      {detail ? periode : null}
+      {equivalent ? <span className="gs-discret" style={{ whiteSpace: 'nowrap' }}>≈ {equivalent}</span> : null}
+    </>
   );
 }

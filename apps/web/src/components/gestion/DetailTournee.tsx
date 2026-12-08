@@ -24,7 +24,7 @@ const ETATS = [
   { id: 'REFUSE', libelle: trad('Refusés') },
 ];
 
-/** Une tournée : l'équipe d'un jour, sa sortie avec le véhicule, ses passages et ses signalements. */
+/** Une évacuation : l'équipe d'un jour, sa sortie avec le véhicule, ses passages et ses signalements. */
 export function DetailTournee({ ctx, date, equipeId, onRetour }: { ctx: ContexteGestion; date: string; equipeId: string; onRetour: () => void }) {
   const { donnees: t, erreur, recharger } = useCharge<Detail>(`/tournees/${date}/${equipeId}`, ctx);
   const { occupe, agir } = useAction(ctx);
@@ -41,7 +41,7 @@ export function DetailTournee({ ctx, date, equipeId, onRetour }: { ctx: Contexte
   const retour = (
     <button type="button" className="gs-lien-fleche gs-lien-fleche--retour" onClick={onRetour}>
       <IconeGestion nom="gauche" taille={16} />
-      {trad('Toutes les tournées du jour')}
+      {trad('Toutes les évacuations du jour')}
     </button>
   );
   if (!t) return <>{retour}<Chargement erreur={erreur} onReessayer={recharger} /></>;
@@ -202,7 +202,7 @@ export function DetailTournee({ ctx, date, equipeId, onRetour }: { ctx: Contexte
           </div>
         </div>
         {t.passages.length === 0 ? (
-          <Vide icone="tournees">{trad('Aucun passage pour cette équipe ce jour-là. « Préparer la tournée » crée la liste de ses abonnés.')}</Vide>
+          <Vide icone="tournees">{trad('Aucun passage pour cette équipe ce jour-là. « Préparer l’évacuation » crée la liste de ses abonnés.')}</Vide>
         ) : filtres.length === 0 ? (
           <p className="gs-discret">{trad('Aucun passage ne correspond à ces filtres.')}</p>
         ) : (

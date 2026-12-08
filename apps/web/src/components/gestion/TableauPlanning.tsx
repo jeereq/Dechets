@@ -104,7 +104,7 @@ export function TableauPlanning({
                     <span className="gs-discret">{e.travaille ? trad('Jour de travail') : trad('Repos habituel')}</span>
                     {a || e.travaille ? (
                       <button type="button" className="gs-lien gp-lien-tournee" onClick={() => ctx.aller('tournees', `tournee:${planning.date}:${e.id}`)}>
-                        {trad('Voir la tournée')}
+                        {trad('Voir l’évacuation')}
                       </button>
                     ) : null}
                   </th>

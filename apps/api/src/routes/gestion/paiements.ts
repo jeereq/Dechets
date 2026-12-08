@@ -12,6 +12,25 @@ const filtres = z.object({
   q: z.string().trim().max(60).optional(),
 });
 
+type GroupeDevise = { deviseCode: string | null; _sum: { montant: number | null; montantDevise: number | null }; _count: { _all: number } };
+
+/** Un total par devise de perception, les francs d'abord ; montant dans la devise, francs = contre-valeur. */
+function regrouperParDevise(groupes: GroupeDevise[]) {
+  const totaux = new Map<string, { devise: string; montant: number; francs: number; nombre: number }>();
+  for (const g of groupes) {
+    const code = g.deviseCode ?? 'CDF';
+    const t = totaux.get(code) ?? { devise: code, montant: 0, francs: 0, nombre: 0 };
+    // Les anciens paiements en francs n'ont pas de montant en devise : leur montant est déjà en francs.
+    t.montant += g.deviseCode ? (g._sum.montantDevise ?? 0) : (g._sum.montant ?? 0);
+    t.francs += g._sum.montant ?? 0;
+    t.nombre += g._count._all;
+    totaux.set(code, t);
+  }
+  return [...totaux.values()]
+    .map((t) => ({ ...t, montant: Math.round(t.montant * 100) / 100 }))
+    .sort((a, b) => (a.devise === 'CDF' ? -1 : b.devise === 'CDF' ? 1 : a.devise.localeCompare(b.devise)));
+}
+
 export async function paiementsGestion(app: FastifyInstance) {
   const chef = { preHandler: exigerDroit('paiements.rapprocher') };
 
@@ -31,9 +50,16 @@ export async function paiementsGestion(app: FastifyInstance) {
           }
         : {}),
     };
-    const [total, somme, lignes] = await Promise.all([
+    const [total, somme, groupes, lignes] = await Promise.all([
       prisma.paiement.count({ where }),
       prisma.paiement.aggregate({ _sum: { montant: true }, where: { ...where, statut: f.statut ?? 'RECU' } }),
+      // Totaux par monnaie de perception : sans devise enregistrée, c'est un paiement en francs.
+      prisma.paiement.groupBy({
+        by: ['deviseCode'],
+        _sum: { montant: true, montantDevise: true },
+        _count: { _all: true },
+        where: { ...where, statut: f.statut ?? 'RECU' },
+      }),
       prisma.paiement.findMany({
         where,
         orderBy: { creeLe: 'desc' },
@@ -48,12 +74,15 @@ export async function paiementsGestion(app: FastifyInstance) {
         page,
         taille,
         somme: somme._sum.montant ?? 0,
+        parDevise: regrouperParDevise(groupes),
         elements: lignes.map((p) => ({
           id: p.id,
           reference: p.reference,
           montant: p.montant,
           montantDevise: p.montantDevise,
           devise: p.deviseCode ?? 'CDF',
+          /** Le montant tel que perçu, dans sa devise. */
+          montantPercu: p.montantDevise ?? p.montant,
           mode: p.mode,
           objet: p.objet,
           moisCouvert: p.moisCouvert,

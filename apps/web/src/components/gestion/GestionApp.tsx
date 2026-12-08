@@ -53,7 +53,7 @@ const GROUPES: Array<{ titre: string; entrees: Entree[] }> = [
       { page: 'tableau', libelle: trad('Tableau de bord'), icone: 'tableau' },
       { page: 'abonnes', libelle: trad('Abonnés'), icone: 'abonnes', droits: ['abonnes.voir'] },
       { page: 'demandes', libelle: trad('Demandes'), icone: 'demandes', droits: ['demandes.voir'] },
-      { page: 'tournees', libelle: trad('Tournées'), icone: 'tournees', droits: ['tournees.gerer'] },
+      { page: 'tournees', libelle: trad('Évacuations'), icone: 'tournees', droits: ['tournees.gerer'] },
       { page: 'planning', libelle: trad('Planning du jour'), icone: 'planning', droits: ['planning.gerer'] },
       { page: 'paiements', libelle: trad('Paiements'), icone: 'paiements', droits: ['paiements.voir'] },
     ],
@@ -63,7 +63,7 @@ const GROUPES: Array<{ titre: string; entrees: Entree[] }> = [
     entrees: [
       { page: 'zones', libelle: trad('Zones et contacts'), icone: 'zones', droits: ['zones.voir'] },
       { page: 'realisations', libelle: trad('Réalisations'), icone: 'realisations', droits: ['site.gerer'] },
-      { page: 'equipeSite', libelle: trad('Équipe du site'), icone: 'equipeSite', droits: ['site.gerer'] },
+      { page: 'equipeSite', libelle: trad('Équipe dirigeante'), icone: 'equipeSite', droits: ['site.gerer'] },
     ],
   },
   {

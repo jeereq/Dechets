@@ -52,7 +52,7 @@ try {
   let r = await appel('POST', '/gestion/vehicules', v('TEST T-01', { plaque: 'abc 123' }), tChauf);
   assert.equal(r.statut, 403);
   ok('un chauffeur ne gère pas le parc');
-  r = await appel('POST', '/gestion/vehicules', v('TEST T-01', { plaque: 'abc 123', capaciteSacs: 40 }), tSup);
+  r = await appel('POST', '/gestion/vehicules', v('TEST T-01', { plaque: 'abc 123', capaciteTonnes: 0.5 }), tSup);
   assert.equal(r.statut, 201, JSON.stringify(r.corps));
   const t1 = r.corps.data.id as string;
   r = await appel('POST', '/gestion/vehicules', v('TEST T-02'), tSup);

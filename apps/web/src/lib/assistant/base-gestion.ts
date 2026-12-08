@@ -12,7 +12,7 @@ export const BASE_GESTION: Fiche[] = [
     mots: ['back-office', 'fonctionnalites', 'aide', 'presentation', 'que faire', 'a quoi sert', 'menu', 'commencer', 'debuter'],
     reponse: [
       'Le back-office pilote toute l’activité de BENIME, classée dans le menu de gauche :',
-      '• Activité : tableau de bord, abonnés, demandes de passage, tournées, planning du jour, paiements.',
+      '• Activité : tableau de bord, abonnés, demandes de passage, évacuations, planning du jour, paiements.',
       '• Site et zones : communes desservies et messages reçus, réalisations, équipe affichée sur le site.',
       '• Administration : équipe terrain, parc et équipements, réglages (tarifs, devises).',
       'Ce que vous voyez dépend de votre poste. Posez-moi une question sur une page, ou suivez la visite guidée.',
@@ -93,13 +93,13 @@ export const BASE_GESTION: Fiche[] = [
   },
   {
     id: 'tournees',
-    titre: 'Comment fonctionnent les tournées ?',
-    mots: ['detail tournee', 'filtrer passages', 'avancement', 'sortie vehicule', 'tournee', 'tournees', 'passages du jour', 'preparer tournee', 'valider passage', 'collecte', 'equipe de tournee', 'jours de passage'],
+    titre: 'Comment fonctionnent les évacuations ?',
+    mots: ['detail tournee', 'filtrer passages', 'avancement', 'sortie vehicule', 'tournee', 'tournees', 'evacuation', 'evacuations', 'passages du jour', 'preparer tournee', 'valider passage', 'collecte', 'equipe de tournee', 'jours de passage'],
     reponse: [
-      'Tournées › « Tournées du jour » : choisissez le jour puis « Préparer la tournée de ce jour ». Chaque équipe a sa carte avec son avancement ; « Voir le détail » ouvre sa tournée : équipe du jour, véhicule et sortie, bilan, signalements et passages.',
+      'Évacuations › « Évacuations du jour » : choisissez le jour puis « Préparer l’évacuation de ce jour ». Chaque équipe a sa carte avec son avancement ; « Voir le détail » ouvre son évacuation : équipe du jour, véhicule et sortie, bilan, signalements et passages.',
       'Les passages se filtrent par équipe, état, résultat, commune ou abonné. Un superviseur valide ou refuse les passages faits, un par un ou tous d’un coup dans le détail.',
     ],
-    action: { libelle: 'Ouvrir les tournées', cible: 'page:tournees' },
+    action: { libelle: 'Ouvrir les évacuations', cible: 'page:tournees' },
     pour: ['tournees.gerer'],
   },
   {
@@ -116,11 +116,11 @@ export const BASE_GESTION: Fiche[] = [
   },
   {
     id: 'planning-vs-tournees',
-    titre: 'Quelle différence entre planning et tournées ?',
+    titre: 'Quelle différence entre planning et évacuations ?',
     mots: ['difference planning tournees', 'planning ou tournee', 'planning et tournees', 'difference'],
     reponse: [
       '• Planning du jour : qui travaille et avec quel véhicule, publié par SMS aux équipes.',
-      '• Tournées : chez qui l’équipe passe ce jour-là, le résultat de chaque passage et sa validation.',
+      '• Évacuations : chez qui l’équipe passe ce jour-là, le résultat de chaque passage et sa validation.',
       'Les deux pages sont reliées par un lien, à la même date.',
     ],
     pour: ['planning.gerer', 'tournees.gerer'],
@@ -177,8 +177,8 @@ export const BASE_GESTION: Fiche[] = [
     id: 'equipe-site',
     titre: 'Comment modifier l’équipe affichée sur le site ?',
     mots: ['equipe du site', 'notre equipe', 'photo equipe', 'membres site', 'afficher sur le site'],
-    reponse: ['Équipe du site : ajoutez une personne (nom, fonction en français et en anglais, photo avec son accord), réordonnez avec les flèches, masquez ou affichez-la. C’est distinct du personnel de terrain.'],
-    action: { libelle: 'Ouvrir l’équipe du site', cible: 'page:equipeSite' },
+    reponse: ['Équipe dirigeante : ajoutez une personne (nom, fonction en français et en anglais, photo avec son accord), réordonnez avec les flèches, masquez ou affichez-la. C’est distinct du personnel de terrain.'],
+    action: { libelle: 'Ouvrir l’équipe dirigeante', cible: 'page:equipeSite' },
     pour: ['site.gerer'],
   },
   {
@@ -292,7 +292,7 @@ export const BASE_GESTION: Fiche[] = [
     titre: 'Comment les équipes utilisent-elles leur téléphone ?',
     mots: ['application terrain', 'telephone', 'terrain', 'ma journee', 'hors ligne', 'sans reseau'],
     reponse: [
-      'L’application terrain (adresse /terrain, installable sur l’écran d’accueil) montre la tournée de l’équipe, « Ma journée » (équipe, véhicule, départ et retour, signalement d’un problème, équipements) et, pour le recouvrement, l’encaissement.',
+      'L’application terrain (adresse /terrain, installable sur l’écran d’accueil) montre l’évacuation de l’équipe, « Ma journée » (équipe, véhicule, départ et retour, signalement d’un problème, équipements) et, pour le recouvrement, l’encaissement.',
       'Sans réseau, les résultats de passage sont gardés sur le téléphone et envoyés au retour de la connexion.',
     ],
   },

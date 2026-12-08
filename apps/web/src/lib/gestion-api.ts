@@ -86,7 +86,7 @@ export interface VehiculeGestion {
   nom: string;
   plaque: string | null;
   type: 'CAMION' | 'TRICYCLE';
-  capaciteSacs: number | null;
+  capaciteTonnes: number | null;
   kilometrage: number | null;
   statut: 'DISPONIBLE' | 'EN_PANNE' | 'EN_ENTRETIEN' | 'HORS_SERVICE';
   note: string | null;
@@ -330,13 +330,24 @@ export interface DetailTournee {
   incidents: Array<{ id: string; type: string; description: string; statut: 'OUVERT' | 'RESOLU'; creeLe: string; vehicule: string | null; signalePar: string }>;
 }
 
+/** Total des paiements d'une devise de perception. */
+export interface TotalDevise {
+  devise: string;
+  /** Dans la devise. */
+  montant: number;
+  /** Contre-valeur en francs. */
+  francs: number;
+  nombre: number;
+}
+
 export interface PaiementGestion {
   id: string;
   reference: string;
   montant: number;
-  /** Encaissé dans une autre devise : le montant reçu (le montant ci-dessus est en francs). */
+  /** Le montant reçu dans sa devise de perception (le montant ci-dessus est sa contre-valeur en francs). */
   montantDevise: number | null;
   devise: string;
+  montantPercu: number;
   mode: string;
   objet: string;
   moisCouvert: string | null;

@@ -119,6 +119,19 @@ try {
   r = await appel('POST', '/encaissements', tRec, { menageCode: abonne.code, montant: 5000, mode: 'CASH' });
   assert.equal(r.statut, 201);
   assert.equal(r.corps.data.devise, 'CDF');
+  assert.equal(r.corps.data.montantDevise, 5000);
+  {
+    const liste = await appel('GET', `/gestion/paiements?q=${abonne.code}&statut=RECU`, tAdmin);
+    assert.equal(liste.statut, 200);
+    const parDevise = liste.corps.data.parDevise as Array<{ devise: string; montant: number; francs: number }>;
+    const usd = parDevise.find((t) => t.devise === 'USD');
+    const cdf = parDevise.find((t) => t.devise === 'CDF');
+    assert.ok(usd && usd.montant >= 10 && cdf && cdf.montant >= 5000, JSON.stringify(parDevise));
+    assert.equal(parDevise[0]!.devise, 'CDF');
+    const ligne = (liste.corps.data.elements as Array<{ devise: string; montantPercu: number }>).find((e) => e.devise === 'USD');
+    assert.equal(ligne?.montantPercu, 10);
+  }
+  ok('chaque paiement garde sa devise de perception ; totaux par devise dans la liste');
   for (const [nom, corps] of [
     ['devise inconnue', { montant: 10, devise: 'XYZ' }],
     ['francs avec décimales', { montant: 5000.5, devise: 'CDF' }],

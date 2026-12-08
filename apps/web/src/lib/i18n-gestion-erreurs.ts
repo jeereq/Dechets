@@ -19,7 +19,7 @@ export const EN_API: Record<string, string> = {
   "Ce passage est déjà enregistré.": "This pickup has already been recorded.",
   "Ce passage est déjà validé par le superviseur.": "This pickup has already been approved by the supervisor.",
   "Ce passage est prévu un autre jour : vous ne pouvez pas l'enregistrer maintenant.": "This pickup is planned for another day: you cannot record it now.",
-  "Ce passage n'est pas dans la tournée de votre équipe.": "This pickup is not on your team’s round.",
+  "Ce passage n'est pas dans l’évacuation de votre équipe.": "This pickup is not on your team’s round.",
   "Ce type d’abonné appartient à l’autre formule.": "This subscriber type belongs to the other plan.",
   "Ce véhicule a déjà été affecté : mettez-le « hors service » pour garder son historique.": "This vehicle has already been assigned: set it to “out of service” to keep its history.",
   "Cet espace est réservé à l'équipe BENIME.": "This area is reserved for the BENIME team.",

@@ -16,7 +16,7 @@ type Saisie = {
   nom: string;
   plaque: string;
   type: 'CAMION' | 'TRICYCLE';
-  capaciteSacs: string;
+  capaciteTonnes: string;
   kilometrage: string;
   statut: VehiculeGestion['statut'];
   assuranceLe: string;
@@ -24,13 +24,13 @@ type Saisie = {
   note: string;
 };
 
-const VIDE: Saisie = { nom: '', plaque: '', type: 'TRICYCLE', capaciteSacs: '', kilometrage: '', statut: 'DISPONIBLE', assuranceLe: '', controleLe: '', note: '' };
+const VIDE: Saisie = { nom: '', plaque: '', type: 'TRICYCLE', capaciteTonnes: '', kilometrage: '', statut: 'DISPONIBLE', assuranceLe: '', controleLe: '', note: '' };
 
 const depuisVehicule = (v: VehiculeGestion): Saisie => ({
   nom: v.nom,
   plaque: v.plaque ?? '',
   type: v.type,
-  capaciteSacs: v.capaciteSacs ? String(v.capaciteSacs) : '',
+  capaciteTonnes: v.capaciteTonnes ? String(v.capaciteTonnes).replace('.', ',') : '',
   kilometrage: v.kilometrage !== null ? String(v.kilometrage) : '',
   statut: v.statut,
   assuranceLe: v.assuranceLe ?? '',
@@ -63,7 +63,7 @@ function Formulaire({ v, ctx, onFini }: { v: VehiculeGestion | null; ctx: Contex
       nom: s.nom,
       plaque: s.plaque || null,
       type: s.type,
-      capaciteSacs: s.capaciteSacs ? Number(s.capaciteSacs) : null,
+      capaciteTonnes: s.capaciteTonnes ? Number(s.capaciteTonnes.replace(',', '.')) : null,
       kilometrage: s.kilometrage ? Number(s.kilometrage) : null,
       statut: s.statut,
       assuranceLe: s.assuranceLe || null,
@@ -94,8 +94,8 @@ function Formulaire({ v, ctx, onFini }: { v: VehiculeGestion | null; ctx: Contex
           onChange={(t) => maj('type', t)}
           colonnes={2}
           options={[
-            { id: 'TRICYCLE', titre: trad('Tricycle'), detail: trad('Ruelles et avenues étroites, petites tournées') },
-            { id: 'CAMION', titre: trad('Camion'), detail: trad('Grandes tournées et évacuation vers la décharge') },
+            { id: 'TRICYCLE', titre: trad('Tricycle'), detail: trad('Ruelles et avenues étroites, petits volumes') },
+            { id: 'CAMION', titre: trad('Camion'), detail: trad('Gros volumes et transport vers la décharge') },
           ]}
         />
         <div className="gs-modale__deux">
@@ -107,7 +107,7 @@ function Formulaire({ v, ctx, onFini }: { v: VehiculeGestion | null; ctx: Contex
             {trad('Plaque')}
             <input className="gs-champ" value={s.plaque} onChange={(e) => maj('plaque', e.target.value.toUpperCase())} maxLength={20} placeholder="1234 AB 01" />
           </label>
-          <ChampUnite libelle={trad('Capacité')} unite="sacs" valeur={s.capaciteSacs} onChange={(x) => maj('capaciteSacs', x)} max={4} placeholder={s.type === 'CAMION' ? '300' : '40'} />
+          <ChampUnite libelle={trad('Capacité')} unite="t" decimal valeur={s.capaciteTonnes} onChange={(x) => maj('capaciteTonnes', x)} max={5} placeholder={s.type === 'CAMION' ? '10' : '0,5'} />
           <ChampUnite
             libelle={trad('Compteur')}
             unite="km"
@@ -125,7 +125,7 @@ function Formulaire({ v, ctx, onFini }: { v: VehiculeGestion | null; ctx: Contex
           onChange={(x) => maj('statut', x)}
           colonnes={4}
           options={[
-            { id: 'DISPONIBLE', titre: STATUT_VEHICULE.DISPONIBLE!, detail: trad('Peut partir en tournée') },
+            { id: 'DISPONIBLE', titre: STATUT_VEHICULE.DISPONIBLE!, detail: trad('Peut partir en évacuation') },
             { id: 'EN_ENTRETIEN', titre: STATUT_VEHICULE.EN_ENTRETIEN!, detail: trad('Au garage') },
             { id: 'EN_PANNE', titre: STATUT_VEHICULE.EN_PANNE!, detail: trad('Ne peut plus rouler') },
             { id: 'HORS_SERVICE', titre: STATUT_VEHICULE.HORS_SERVICE!, detail: trad('Retiré du parc') },
@@ -209,7 +209,7 @@ function OngletVehicules({ ctx }: { ctx: ContexteGestion }) {
                   <td>
                     <strong style={{ whiteSpace: 'nowrap' }}>{v.nom}</strong>
                     <span className="gs-discret">
-                      {[v.plaque, v.capaciteSacs ? `${v.capaciteSacs} sacs` : null, v.kilometrage !== null ? `${v.kilometrage.toLocaleString(localeDates())} km` : null].filter(Boolean).join(' · ') || '—'}
+                      {[v.plaque, v.capaciteTonnes ? `${v.capaciteTonnes.toLocaleString(localeDates())} t` : null, v.kilometrage !== null ? `${v.kilometrage.toLocaleString(localeDates())} km` : null].filter(Boolean).join(' · ') || '—'}
                     </span>
                     {v.note ? <span className="gs-discret">{v.note}</span> : null}
                   </td>

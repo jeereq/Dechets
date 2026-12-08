@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { appelerSimple, g, sessionExpiree, type LigneMenage, type Page, type PaiementGestion } from '@/lib/gestion-api';
+import { appelerSimple, g, sessionExpiree, type LigneMenage, type Page, type PaiementGestion, type TotalDevise } from '@/lib/gestion-api';
 import { formaterPrix } from '@/lib/format';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { dateHeureFr, FORMULE, listeMois, MODES, moisCourant, moisFr, OBJETS, objetPaiement, STATUT_PAIEMENT } from './libelles';
@@ -18,7 +18,7 @@ export function VuePaiements({ ctx }: { ctx: ContexteGestion }) {
   const [encaisser, setEncaisser] = useState(false);
 
   const chemin = `/paiements?page=${page}&taille=15${statut ? `&statut=${statut}` : ''}${mode ? `&mode=${mode}` : ''}${recherche ? `&q=${encodeURIComponent(recherche)}` : ''}`;
-  const { donnees, erreur, recharger } = useCharge<Page<PaiementGestion> & { somme: number }>(chemin, ctx);
+  const { donnees, erreur, recharger } = useCharge<Page<PaiementGestion> & { somme: number; parDevise?: TotalDevise[] }>(chemin, ctx);
   const { occupe, agir } = useAction(ctx);
 
   return (
@@ -68,6 +68,13 @@ export function VuePaiements({ ctx }: { ctx: ContexteGestion }) {
           <Chiffres
             elements={[
               { libelle: tradf('Total {0}', statut ? STATUT_PAIEMENT[statut]!.toLowerCase() : trad('reçu')), valeur: formaterPrix(donnees.somme), ton: 'ok' },
+              // Un total par monnaie de perception, quand il y en a plusieurs (comptabilité par devise).
+              ...((donnees.parDevise ?? []).length > 1
+                ? (donnees.parDevise ?? []).map((t) => ({
+                    libelle: tradf('Perçu en {0}', t.devise === 'CDF' ? trad('francs') : t.devise),
+                    valeur: formaterPrix(t.montant, t.devise),
+                  }))
+                : []),
               { libelle: trad('Paiements'), valeur: donnees.total },
             ]}
           />
@@ -98,8 +105,8 @@ export function VuePaiements({ ctx }: { ctx: ContexteGestion }) {
                     </td>
                     <td>{MODES[p.mode] ?? p.mode}</td>
                     <td className="gs-droite">
-                      <span className="gs-montant">{formaterPrix(p.montant)}</span>
-                      {p.montantDevise !== null ? <span className="gs-discret">{trad('reçu')}{' '}{p.montantDevise.toLocaleString(localeDates())} {p.devise}</span> : null}
+                      <span className="gs-montant">{formaterPrix(p.montantPercu ?? p.montantDevise ?? p.montant, p.devise)}</span>
+                      {p.devise !== 'CDF' ? <span className="gs-discret">≈ {formaterPrix(p.montant)}</span> : null}
                     </td>
                     <td><Etat statut={p.statut} libelle={STATUT_PAIEMENT[p.statut]} /></td>
                     <td className="gs-droite">

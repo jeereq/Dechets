@@ -81,7 +81,7 @@ function CarteEquipe({
         )}
           {equipe.travaille || a ? (
             <button type="button" className="gs-lien-fleche" onClick={() => ctx.aller('tournees', `tournee:${planning.date}:${equipe.id}`)}>
-              {trad('Voir la tournée')}
+              {trad('Voir l’évacuation')}
               <IconeGestion nom="droite" taille={16} />
             </button>
           ) : null}
@@ -186,7 +186,7 @@ function CarteEquipe({
 
 export function VuePlanning({ ctx }: { ctx: ContexteGestion }) {
   const [date, setDate] = useState(() => (/^\d{4}-\d{2}-\d{2}$/.test(ctx.filtre?.valeur ?? '') ? ctx.filtre!.valeur : aujourdhui()));
-  // Arrivée depuis les passages d'une tournée : on ouvre le même jour.
+  // Arrivée depuis les passages d'une évacuation : on ouvre le même jour.
   useEffect(() => {
     if (/^\d{4}-\d{2}-\d{2}$/.test(ctx.filtre?.valeur ?? '')) setDate(ctx.filtre!.valeur);
   }, [ctx.filtre]);
@@ -316,7 +316,7 @@ export function VuePlanning({ ctx }: { ctx: ContexteGestion }) {
       {!donnees ? (
         <Chargement erreur={erreur} onReessayer={recharger} />
       ) : equipes.length === 0 ? (
-        <p className="gs-vide">{trad('Aucune équipe n’existe encore. Créez-les dans « Tournées ».')}</p>
+        <p className="gs-vide">{trad('Aucune équipe n’existe encore. Créez-les dans « Évacuations ».')}</p>
       ) : (
         <>
           <Onglets

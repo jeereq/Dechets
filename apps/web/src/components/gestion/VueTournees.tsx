@@ -36,13 +36,13 @@ export function VueTournees({ ctx }: { ctx: ContexteGestion }) {
   }, [ctx.filtre]);
   return (
     <>
-      <EnTete titre={trad('Tournées')} aide={trad('Préparez la journée, suivez les passages et validez ce que les équipes ont fait.')} />
+      <EnTete titre={trad('Évacuations')} aide={trad('Préparez la journée, suivez les passages et validez ce que les équipes ont fait.')} />
       <Onglets
-        etiquette={trad('Sections des tournées')}
+        etiquette={trad('Sections des évacuations')}
         actif={onglet}
         onChange={setOnglet}
         onglets={[
-          { id: 'passages', libelle: trad('Tournées du jour') },
+          { id: 'passages', libelle: trad('Évacuations du jour') },
           { id: 'equipes', libelle: trad('Équipes') },
         ]}
       />
@@ -119,9 +119,9 @@ function Passages({ ctx, dateInitiale, equipeInitiale, detailInitial }: { ctx: C
         <button
           className="gs-bouton gs-bouton--plein gs-filtres__fin"
           disabled={occupe}
-          onClick={() => void agir(() => g<{ crees: number }>('/passages/generer', { corps: { date } }), trad('Tournée préparée.'), recharger)}
+          onClick={() => void agir(() => g<{ crees: number }>('/passages/generer', { corps: { date } }), trad('Évacuation préparée.'), recharger)}
         >
-          {trad('Préparer la tournée de ce jour')}
+          {trad('Préparer l’évacuation de ce jour')}
         </button>
         <button type="button" className="gs-lien-fleche" onClick={() => ctx.aller('planning', date)}>
           {trad('Planning de ce jour')}
@@ -226,7 +226,7 @@ function Passages({ ctx, dateInitiale, equipeInitiale, detailInitial }: { ctx: C
       {!donnees ? (
         <Chargement erreur={erreur} onReessayer={recharger} forme="tableau" />
       ) : donnees.length === 0 ? (
-        <Vide icone="tournees">{trad('Aucun passage ce jour-là. Appuyez sur « Préparer la tournée » pour créer la liste des équipes qui travaillent ce jour.')}</Vide>
+        <Vide icone="tournees">{trad('Aucun passage ce jour-là. Appuyez sur « Préparer l’évacuation » pour créer la liste des équipes qui travaillent ce jour.')}</Vide>
       ) : filtres.length === 0 ? (
         <Vide icone="tournees">{trad('Aucun passage ne correspond à ces filtres.')}</Vide>
       ) : (
@@ -429,7 +429,7 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
       {!donnees ? (
         <Chargement erreur={erreur} onReessayer={recharger} />
       ) : donnees.length === 0 ? (
-        <Vide icone="tournees" action={<BoutonAjout onClick={() => ouvrir('nouvelle')}>{trad('Nouvelle équipe')}</BoutonAjout>}>{trad('Aucune équipe. Créez la première pour pouvoir préparer des tournées.')}</Vide>
+        <Vide icone="tournees" action={<BoutonAjout onClick={() => ouvrir('nouvelle')}>{trad('Nouvelle équipe')}</BoutonAjout>}>{trad('Aucune équipe. Créez la première pour pouvoir préparer des évacuations.')}</Vide>
       ) : filtrees.length === 0 ? (
         <Vide icone="tournees">{trad('Aucune équipe ne correspond à ces filtres.')}</Vide>
       ) : (

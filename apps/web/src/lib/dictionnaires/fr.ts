@@ -415,7 +415,7 @@ export const fr = {
     souscrireTexte: 'Choisissez votre offre dans la grille : le formulaire de contact s’ouvre avec votre choix déjà noté. Vous pouvez aussi nous appeler.',
     souscrireBouton: 'Nous contacter',
     notesTitre: 'À savoir',
-    creditTitre: "Payer à l'avance, avec du crédit",
+    creditTitre: "Payez à l'avance avec du crédit collecte",
     creditTexte:
       "Rechargez votre crédit une fois. Il est utilisé à chaque passage et vous voyez votre solde dans l'application.",
     creditEtapes: [

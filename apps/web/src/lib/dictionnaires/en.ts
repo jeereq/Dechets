@@ -399,7 +399,7 @@ export const en: DeepPartial<Dictionnaire> = {
     souscrireTexte: 'Pick your offer in the price list: the contact form opens with your choice already noted. You can also call us.',
     souscrireBouton: 'Contact us',
     notesTitre: 'Good to know',
-    creditTitre: 'Pay in advance, with credit',
+    creditTitre: 'Pay in advance with collection credit',
   },
   questions: {
     titre: 'Contact and questions',

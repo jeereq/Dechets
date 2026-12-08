@@ -300,7 +300,8 @@ model VehiculeParc {
   nom          String         @unique // « Tricycle T-03 »
   plaque       String?        @unique
   type         Vehicule       @default(TRICYCLE)
-  capaciteSacs Int?
+  /// Capacité de charge, en tonnes (ex. 0,5 pour un tricycle).
+  capaciteTonnes Float?
   statut       StatutVehicule @default(DISPONIBLE)
   note         String?
   assuranceLe  DateTime?      @db.Date // fin de validite de l'assurance
@@ -536,7 +537,7 @@ model Paiement {
   menageId      String
   menage        Menage         @relation(fields: [menageId], references: [id])
   montant       Int // en francs congolais
-  /// Encaissement dans une autre devise : le montant recu et sa devise (montant converti au taux du jour).
+  /// Monnaie de perception : le montant reçu et sa devise (CDF compris) ; « montant » en est la contre-valeur en francs.
   montantDevise Float?
   deviseCode    String?
   mode          ModePaiement

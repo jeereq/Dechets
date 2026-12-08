@@ -11,7 +11,7 @@ export const BASE_GESTION_EN: Fiche[] = [
     mots: ['back office', 'features', 'help', 'overview', 'what can i do', 'what is it for', 'menu', 'start', 'getting started'],
     reponse: [
       'The back office runs all of BENIME’s activity, grouped in the menu on the left:',
-      '• Activity: dashboard, subscribers, pickup requests, rounds, daily schedule, payments.',
+      '• Activity: dashboard, subscribers, pickup requests, collections, daily schedule, payments.',
       '• Site and areas: communes served and messages received, projects, team shown on the site.',
       '• Administration: field team, fleet and equipment, settings (rates, currencies, roles).',
       'What you see depends on your role. Ask me about a page, or follow the guided tour.',
@@ -92,13 +92,13 @@ export const BASE_GESTION_EN: Fiche[] = [
   },
   {
     id: 'tournees',
-    titre: 'How do rounds work?',
-    mots: ['round details', 'filter pickups', 'progress', 'vehicle trip', 'round', 'rounds', 'pickups of the day', 'prepare round', 'approve pickup', 'collection', 'round team', 'pickup days'],
+    titre: 'How do collections work?',
+    mots: ['round details', 'collection', 'collections', 'evacuation', 'filter pickups', 'progress', 'vehicle trip', 'round', 'rounds', 'pickups of the day', 'prepare round', 'approve pickup', 'collection', 'round team', 'pickup days'],
     reponse: [
-      'Rounds › “Rounds of the day”: choose the day then “Prepare today’s round”. Each team has a card with its progress; “See details” opens its round: team of the day, vehicle and trip, summary, reports and pickups.',
+      'Collections › “Collections of the day”: choose the day then “Prepare today’s collection”. Each team has a card with its progress; “See details” opens its collection: team of the day, vehicle and trip, summary, reports and pickups.',
       'Pickups can be filtered by team, status, result, commune or subscriber. A supervisor approves or rejects the pickups done, one by one or all at once in the details.',
     ],
-    action: { libelle: 'Open the rounds', cible: 'page:tournees' },
+    action: { libelle: 'Open the collections', cible: 'page:tournees' },
     pour: ['tournees.gerer'],
   },
   {
@@ -115,11 +115,11 @@ export const BASE_GESTION_EN: Fiche[] = [
   },
   {
     id: 'planning-vs-tournees',
-    titre: 'What is the difference between schedule and rounds?',
+    titre: 'What is the difference between schedule and collections?',
     mots: ['difference schedule rounds', 'schedule or round', 'schedule and rounds', 'difference'],
     reponse: [
       '• Daily schedule: who works and with which vehicle, published by SMS to the teams.',
-      '• Rounds: whom the team visits that day, the result of each pickup and its approval.',
+      '• Collections: whom the team visits that day, the result of each pickup and its approval.',
       'Both pages are linked, on the same date.',
     ],
     pour: ['planning.gerer', 'tournees.gerer'],
@@ -176,8 +176,8 @@ export const BASE_GESTION_EN: Fiche[] = [
     id: 'equipe-site',
     titre: 'How do I change the team shown on the site?',
     mots: ['site team', 'our team', 'leadership team', 'team photo', 'site members', 'show on site'],
-    reponse: ['Site team: add a person (name, role in French and English, photo with their consent), reorder with the arrows, hide or show them. This is separate from the field staff.'],
-    action: { libelle: 'Open the site team', cible: 'page:equipeSite' },
+    reponse: ['Management team: add a person (name, role in French and English, photo with their consent), reorder with the arrows, hide or show them. This is separate from the field staff.'],
+    action: { libelle: 'Open the management team', cible: 'page:equipeSite' },
     pour: ['site.gerer'],
   },
   {
@@ -291,7 +291,7 @@ export const BASE_GESTION_EN: Fiche[] = [
     titre: 'How do the teams use their phone?',
     mots: ['field app', 'phone', 'field', 'my day', 'offline', 'no network'],
     reponse: [
-      'The field app (address /terrain, can be added to the home screen) shows the team’s round, “My day” (team, vehicle, departure and return, reporting a problem, equipment) and, for collections, payments.',
+      'The field app (address /terrain, can be added to the home screen) shows the team’s collection, “My day” (team, vehicle, departure and return, reporting a problem, equipment) and, for collections, payments.',
       'Without network, pickup results are kept on the phone and sent when the connection comes back.',
     ],
   },
