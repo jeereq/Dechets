@@ -139,6 +139,7 @@ export async function profilMenage(id: string) {
     alerteWa: menage.alerteWa,
     credit: menage.credit,
     statut: menage.statut,
+    position: menage.latitude !== null && menage.longitude !== null ? { latitude: menage.latitude, longitude: menage.longitude, le: menage.positionLe } : null,
     motDePasseDefini: (await prisma.identifiant.count({ where: { telephone: menage.telephone } })) > 0,
   };
 }

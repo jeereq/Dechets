@@ -88,21 +88,21 @@ enum StatutMenage {
 }
 
 model Menage {
-  id                    String       @id @default(cuid())
-  code                  String       @unique // MN-0001
+  id                    String          @id @default(cuid())
+  code                  String          @unique // MN-0001
   nom                   String
-  telephone             String       @unique
+  telephone             String          @unique
   communeId             String
-  commune               Commune      @relation(fields: [communeId], references: [id])
+  commune               Commune         @relation(fields: [communeId], references: [id])
   /// Quartier, entre la commune et l'avenue.
   quartier              String?
   avenue                String
   parcelle              String
   repere                String?
-  formule               Formule      @default(MENSUELLE)
+  formule               Formule         @default(MENSUELLE)
   /// Type d'abonné : une ligne de la grille tarifaire (Ménage simple, Appartement, École / Église…).
   tarifId               String?
-  tarif                 Tarif?       @relation(fields: [tarifId], references: [id], onDelete: SetNull)
+  tarif                 Tarif?          @relation(fields: [tarifId], references: [id], onDelete: SetNull)
   /// Libellé du type au moment de l'inscription (reste lisible si la ligne de la grille est supprimée).
   typeAbonne            String?
   /// Prix convenu, dans sa devise (prérempli depuis la grille, modifiable s'il est négocié).
@@ -110,18 +110,26 @@ model Menage {
   prixDevise            String?
   /// Formule mensuelle : nombre d'évacuations par semaine et jours de passage (1 = lundi … 7 = dimanche).
   evacuationsParSemaine Int?
-  joursPassage          Int[]        @default([])
-  langue                Langue       @default(FR)
-  alerteSms             Boolean      @default(true)
-  alerteWa              Boolean      @default(true)
-  credit                Int          @default(0) // en francs congolais
-  statut                StatutMenage @default(ACTIF)
+  joursPassage          Int[]           @default([])
+  langue                Langue          @default(FR)
+  alerteSms             Boolean         @default(true)
+  alerteWa              Boolean         @default(true)
+  credit                Int             @default(0) // en francs congolais
+  statut                StatutMenage    @default(ACTIF)
   equipeId              String?
-  equipe                Equipe?      @relation(fields: [equipeId], references: [id])
+  equipe                Equipe?         @relation(fields: [equipeId], references: [id])
   /// Quand l'equipe a verifie l'adresse (vide pour les comptes anterieurs a la validation).
   valideLe              DateTime?
   /// Inscrit alors que sa commune n'etait pas desservie : a prevenir le jour de l'ouverture.
-  attendOuverture       Boolean      @default(false)
+  attendOuverture       Boolean         @default(false)
+  /// Position GPS de l'entrée (degrés décimaux) : relevée par l'agent sur place, l'abonné ou le bureau.
+  latitude              Float?
+  longitude             Float?
+  positionLe            DateTime?
+  positionSource        SourcePosition?
+  /// Inscrit sur le terrain par un agent commercial (à valider par le bureau).
+  inscritParId          String?
+  inscritPar            Personnel?      @relation("InscriptionsTerrain", fields: [inscritParId], references: [id], onDelete: SetNull)
 
   demandes      DemandeCollecte[]
   passages      Passage[]
@@ -177,6 +185,9 @@ model Equipe {
   jours     Int[] // 1 = lundi ... 7 = dimanche
   communeId String?
   commune   Commune? @relation(fields: [communeId], references: [id])
+  /// Secteur de l'équipe dans sa commune : quartiers et avenues couverts (vides = toute la commune).
+  quartiers String[] @default([])
+  avenues   String[] @default([])
 
   membres      Personnel[]
   menages      Menage[]
@@ -212,6 +223,7 @@ model Personnel {
   incidentsResolus  Incident[]          @relation("IncidentResolu")
   dotations         Dotation[]
   encaissements     Paiement[]          @relation("PaiementAgent")
+  inscriptions      Menage[]            @relation("InscriptionsTerrain")
 
   creeLe    DateTime @default(now())
   modifieLe DateTime @updatedAt
@@ -292,20 +304,49 @@ enum RoleAffectation {
   SUPERVISEUR
   CHAUFFEUR
   EBOUEUR
+  COMMERCIAL
+}
+
+/// Qui a relevé la position d'un abonné.
+enum SourcePosition {
+  AGENT
+  ABONNE
+  BUREAU
+}
+
+/// Fil d'actualités : une publication, montrée sur le site, aux abonnés et/ou aux équipes.
+model Publication {
+  id          String    @id @default(cuid())
+  titre       String
+  texte       String
+  titreEn     String?
+  texteEn     String?
+  photo       String?
+  publiee     Boolean   @default(false)
+  publieLe    DateTime?
+  surSite     Boolean   @default(true)
+  pourAbonnes Boolean   @default(true)
+  pourEquipes Boolean   @default(false)
+  auteur      String?
+
+  creeLe    DateTime @default(now())
+  modifieLe DateTime @updatedAt
+
+  @@index([publiee, publieLe])
 }
 
 /// Un vehicule reel de BENIME (le type camion / tricycle de l'equipe n'en est que l'habitude).
 model VehiculeParc {
-  id           String         @id @default(cuid())
-  nom          String         @unique // « Tricycle T-03 »
-  plaque       String?        @unique
-  type         Vehicule       @default(TRICYCLE)
+  id             String         @id @default(cuid())
+  nom            String         @unique // « Tricycle T-03 »
+  plaque         String?        @unique
+  type           Vehicule       @default(TRICYCLE)
   /// Capacité de charge, en tonnes (ex. 0,5 pour un tricycle).
   capaciteTonnes Float?
-  statut       StatutVehicule @default(DISPONIBLE)
-  note         String?
-  assuranceLe  DateTime?      @db.Date // fin de validite de l'assurance
-  controleLe   DateTime?      @db.Date // fin de validite du controle technique
+  statut         StatutVehicule @default(DISPONIBLE)
+  note           String?
+  assuranceLe    DateTime?      @db.Date // fin de validite de l'assurance
+  controleLe     DateTime?      @db.Date // fin de validite du controle technique
 
   kilometrage     Int? // dernier releve du compteur
   affectations    Affectation[]

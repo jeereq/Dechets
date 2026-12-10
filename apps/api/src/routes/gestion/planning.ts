@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { exigerDroit } from '../../lib/acces.js';
+import { estAgentCommercial, exigerDroit } from '../../lib/acces.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
 import { prisma } from '../../prisma.js';
 import { envoyerSms } from '../../services/notifications.js';
@@ -20,7 +20,7 @@ const LIBELLE_STATUT: Record<string, string> = {
   EN_ENTRETIEN: 'en entretien',
   HORS_SERVICE: 'hors service',
 };
-const LIBELLE_ROLE = { SUPERVISEUR: 'superviseur', CHAUFFEUR: 'chauffeur', EBOUEUR: 'eboueur' } as const;
+const LIBELLE_ROLE = { SUPERVISEUR: 'superviseur', CHAUFFEUR: 'chauffeur', EBOUEUR: 'eboueur', COMMERCIAL: 'agent commercial' } as const;
 const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
 
 const corpsAffectation = z.object({
@@ -28,10 +28,12 @@ const corpsAffectation = z.object({
   chauffeurId: z.string().min(1).nullable(),
   superviseurId: z.string().min(1).nullable(),
   eboueurIds: z.array(z.string().min(1)).max(8),
+  /** Agents commerciaux qui accompagnent l'équipe pour inscrire de nouveaux abonnés. */
+  commercialIds: z.array(z.string().min(1)).max(4).default([]),
 });
 
 type Ligne = z.infer<typeof corpsAffectation> & { equipeId: string };
-type RoleMembre = 'SUPERVISEUR' | 'CHAUFFEUR' | 'EBOUEUR';
+type RoleMembre = 'SUPERVISEUR' | 'CHAUFFEUR' | 'EBOUEUR' | 'COMMERCIAL';
 
 /**
  * Enregistre l'affectation de plusieurs equipes pour un jour. Une personne ou un vehicule ne sert
@@ -50,6 +52,7 @@ async function enregistrerJour(date: string, lignes: Ligne[]) {
       ...(c.superviseurId ? [{ personnelId: c.superviseurId, role: 'SUPERVISEUR' as const }] : []),
       ...(c.chauffeurId ? [{ personnelId: c.chauffeurId, role: 'CHAUFFEUR' as const }] : []),
       ...[...new Set(c.eboueurIds)].map((personnelId) => ({ personnelId, role: 'EBOUEUR' as const })),
+      ...[...new Set(c.commercialIds)].map((personnelId) => ({ personnelId, role: 'COMMERCIAL' as const })),
     ];
     if (new Set(membres.map((m) => m.personnelId)).size !== membres.length) {
       throw new ErreurMetier(400, `${nomEquipe.get(c.equipeId)} : la même personne ne peut pas avoir deux rôles dans l’équipe.`);
@@ -59,14 +62,16 @@ async function enregistrerJour(date: string, lignes: Ligne[]) {
 
   // les personnes : actives, au bon poste, une seule equipe ce jour-la
   const tous = parLigne.flatMap((l) => l.membres.map((m) => ({ ...m, equipeId: l.equipeId })));
-  const gens = await prisma.personnel.findMany({ where: { id: { in: tous.map((m) => m.personnelId) } } });
+  const gens = await prisma.personnel.findMany({ where: { id: { in: tous.map((m) => m.personnelId) } }, include: { role: true } });
   const parId = new Map(gens.map((p) => [p.id, p]));
   const posteVoulu = { SUPERVISEUR: ['SUPERVISEUR', 'ADMIN'], CHAUFFEUR: ['CHAUFFEUR'], EBOUEUR: ['EBOUEUR'] } as const;
+  // Un agent commercial : quelqu'un du bureau dont le rôle permet d'inscrire des abonnés.
+  const estCommercial = (p: (typeof gens)[number]) => estAgentCommercial(p.poste, p.role?.droits);
   const vu = new Map<string, string>();
   for (const m of tous) {
     const p = parId.get(m.personnelId);
     if (!p || !p.actif) throw new ErreurMetier(404, 'Une des personnes choisies est introuvable ou inactive.');
-    if (!(posteVoulu[m.role] as readonly string[]).includes(p.poste)) {
+    if (m.role === 'COMMERCIAL' ? !estCommercial(p) : !(posteVoulu[m.role] as readonly string[]).includes(p.poste)) {
       throw new ErreurMetier(400, `${p.nom} n’est pas ${LIBELLE_ROLE[m.role]} : choisissez quelqu’un de ce poste.`);
     }
     const autre = vu.get(m.personnelId);
@@ -225,9 +230,16 @@ export async function planningGestion(app: FastifyInstance) {
       }),
       prisma.vehiculeParc.findMany({ orderBy: { nom: 'asc' } }),
       prisma.personnel.findMany({
-        where: { actif: true, poste: { in: ['ADMIN', 'SUPERVISEUR', 'CHAUFFEUR', 'EBOUEUR'] } },
+        where: {
+          actif: true,
+          OR: [
+            { poste: { in: ['ADMIN', 'SUPERVISEUR', 'CHAUFFEUR', 'EBOUEUR'] } },
+            // agents commerciaux : leur rôle permet d'inscrire des abonnés
+            { poste: { in: ['BUREAU', 'RECOUVREMENT'] }, role: { droits: { has: 'abonnes.inscrire' } } },
+          ],
+        },
         orderBy: { nom: 'asc' },
-        select: { id: true, nom: true, poste: true, equipeId: true },
+        select: { id: true, nom: true, poste: true, equipeId: true, role: { select: { droits: true } } },
       }),
       prisma.affectation.findMany({
         where: { date: jour },
@@ -289,7 +301,14 @@ export async function planningGestion(app: FastifyInstance) {
           };
         }),
         vehicules: vehicules.map((v) => ({ id: v.id, nom: v.nom, type: v.type, statut: v.statut, equipeId: utilise.get(v.id) ?? null })),
-        personnel: personnel.map((p) => ({ id: p.id, nom: p.nom, poste: p.poste, equipeHabituelle: p.equipeId, equipeId: affecteA.get(p.id) ?? null })),
+        personnel: personnel.map((p) => ({
+          id: p.id,
+          nom: p.nom,
+          poste: p.poste,
+          commercial: estAgentCommercial(p.poste, p.role?.droits),
+          equipeHabituelle: p.equipeId,
+          equipeId: affecteA.get(p.id) ?? null,
+        })),
       },
     });
   });

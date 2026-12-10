@@ -74,6 +74,7 @@ export const CHEMINS = {
   accueil: '',
   services: 'nos-services',
   travaux: 'nos-travaux',
+  actualites: 'actualites',
   zones: 'ou-nous-passons',
   valorisation: 'ou-vont-vos-dechets',
   formules: 'tarification',

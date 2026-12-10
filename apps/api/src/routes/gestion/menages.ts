@@ -2,7 +2,9 @@ import type { FastifyInstance } from 'fastify';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { aDroit, agentDe, exigerDroit, pagination } from '../../lib/acces.js';
+import { arrondir, corpsPosition } from '../../lib/position.js';
 import { prochaineReference } from '../../lib/references.js';
+import { equipePourAdresse } from '../../lib/secteurs.js';
 import { telephoneSchema } from '../../lib/telephone.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
 import { prisma } from '../../prisma.js';
@@ -82,6 +84,8 @@ const corpsMaj = z
     nom: z.string().trim().min(2).max(120),
     quartier: z.string().trim().max(80).nullable(),
     repere: z.string().trim().max(200).nullable(),
+    /** Position placée ou corrigée sur la carte par le bureau (null : l'effacer). */
+    position: corpsPosition.nullable(),
     ...champsAbonnement,
   })
   .partial()
@@ -144,7 +148,8 @@ export async function menagesGestion(app: FastifyInstance) {
             langue: c.langue,
             alerteSms: c.alerteSms,
             alerteWa: c.alerteWa,
-            equipeId: c.equipeId ?? null,
+            // Sans équipe choisie : celle dont le secteur couvre l'adresse.
+            equipeId: c.equipeId ?? (await equipePourAdresse(commune.id, c.quartier, c.avenue, tx)),
             statut: 'ACTIF',
             valideLe: new Date(),
             attendOuverture: commune.statut !== 'OUVERTE',
@@ -225,9 +230,42 @@ export async function menagesGestion(app: FastifyInstance) {
           equipe: m.equipe,
           creeLe: m.creeLe,
           valideLe: m.valideLe,
+          aPosition: m.latitude !== null && m.longitude !== null,
+          inscritSurTerrain: m.inscritParId !== null,
         })),
       },
     });
+  });
+
+  /** La carte des abonnés : ceux dont la position est connue, et combien n'en ont pas encore. */
+  app.get('/menages/carte', { preHandler: exigerDroit('abonnes.voir') }, async (request, reply) => {
+    const f = lire(filtres.pick({ statut: true, communeSlug: true }).extend({ equipeId: z.string().min(1).optional() }), request.query);
+    const where: Prisma.MenageWhereInput = {
+      ...(f.statut ? { statut: f.statut } : { statut: { not: 'RESILIE' } }),
+      ...(f.communeSlug ? { commune: { slug: f.communeSlug } } : {}),
+      ...(f.equipeId ? { equipeId: f.equipeId === 'aucune' ? null : f.equipeId } : {}),
+    };
+    const [points, sansPosition] = await Promise.all([
+      prisma.menage.findMany({
+        where: { ...where, latitude: { not: null }, longitude: { not: null } },
+        take: 5000,
+        select: {
+          id: true,
+          code: true,
+          nom: true,
+          statut: true,
+          avenue: true,
+          parcelle: true,
+          latitude: true,
+          longitude: true,
+          positionSource: true,
+          equipe: { select: { id: true, nom: true } },
+          commune: { select: { nom: true } },
+        },
+      }),
+      prisma.menage.count({ where: { ...where, OR: [{ latitude: null }, { longitude: null }] } }),
+    ]);
+    return reply.send({ data: { points, sansPosition } });
   });
 
   /** Combien d'abonnés par commune (même filtre d'état) : pour choisir une zone. */
@@ -248,6 +286,7 @@ export async function menagesGestion(app: FastifyInstance) {
       include: {
         commune: { select: { nom: true, slug: true, statut: true } },
         equipe: { select: { id: true, nom: true } },
+        inscritPar: { select: { nom: true } },
         demandes: { orderBy: { creeLe: 'desc' }, take: 15 },
         paiements: { orderBy: { creeLe: 'desc' }, take: 15 },
         passages: { orderBy: { date: 'desc' }, take: 15 },
@@ -267,7 +306,7 @@ export async function menagesGestion(app: FastifyInstance) {
     }
     const actuel = await prisma.menage.findUnique({ where: { id }, select: { formule: true, evacuationsParSemaine: true, joursPassage: true } });
     if (!actuel) throw new ErreurMetier(404, 'Abonné introuvable.');
-    const { tarifId, prix, prixDevise, evacuationsParSemaine, joursPassage, ...simples } = corps;
+    const { tarifId, prix, prixDevise, evacuationsParSemaine, joursPassage, position, ...simples } = corps;
     const formule = corps.formule ?? actuel.formule;
     const touche = [tarifId, prix, prixDevise, evacuationsParSemaine, joursPassage].some((v) => v !== undefined) || corps.formule !== undefined;
     const abonnement = touche
@@ -285,6 +324,11 @@ export async function menagesGestion(app: FastifyInstance) {
         where: { id },
         data: {
           ...simples,
+          ...(position === null
+            ? { latitude: null, longitude: null, positionLe: null, positionSource: null }
+            : position
+              ? { latitude: arrondir(position.latitude), longitude: arrondir(position.longitude), positionLe: new Date(), positionSource: 'BUREAU' as const }
+              : {}),
           ...(abonnement
             ? {
                 ...(tarifId !== undefined ? { tarifId, typeAbonne: abonnement.typeAbonne ?? null } : {}),
@@ -322,7 +366,12 @@ export async function menagesGestion(app: FastifyInstance) {
 
     const maj = await prisma.menage.update({
       where: { id },
-      data: { statut: 'ACTIF', valideLe: new Date(), ...(equipeId ? { equipeId } : {}) },
+      data: {
+        statut: 'ACTIF',
+        valideLe: new Date(),
+        // Sans équipe choisie ni déjà rattachée : celle dont le secteur couvre l'adresse.
+        ...(equipeId ? { equipeId } : m.equipeId ? {} : { equipeId: await equipePourAdresse(m.communeId, m.quartier, m.avenue) }),
+      },
     });
     void alerterMenage(maj, 'compte_valide', {
       code: m.code,

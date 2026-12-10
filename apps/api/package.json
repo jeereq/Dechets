@@ -26,6 +26,7 @@
     "test:e2e:tarifs": "tsx test/tarifs.e2e.ts",
     "test:e2e:roles": "tsx test/roles.e2e.ts",
     "test:e2e:incarner": "tsx test/incarner.e2e.ts",
+    "test:e2e:nouveautes": "tsx test/nouveautes.e2e.ts",
     "prisma:deploy": "prisma migrate deploy",
     "start:sans-migration": "node dist/server.js",
     "verifier:production": "tsx src/scripts/verifier-production.ts",

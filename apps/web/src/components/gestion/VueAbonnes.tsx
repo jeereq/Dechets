@@ -29,6 +29,7 @@ import { FormulaireAbonne } from './FormulaireAbonne';
 import { BoutonAjout, Chargement, Chiffres, EnTete, Etat, ModaleFormulaire, Onglets, Pagination, Personne, Vide } from './Petits';
 import { langueGestion, localeDates, trad, tradf } from '@/lib/i18n-gestion';
 import { ouvrirEnTantQue, type EspaceIncarne } from '@/lib/incarnation';
+import { CarteAbonnes, PositionAbonne } from './CarteAbonnes';
 
 export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
   const [q, setQ] = useState('');
@@ -39,6 +40,7 @@ export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
   const [ouvert, setOuvert] = useState<string | null>(null);
   const [ajout, setAjout] = useState(false);
   const [zone, setZone] = useState(filtreZone ?? '');
+  const [affichage, setAffichage] = useState<'liste' | 'carte'>('liste');
   // Un raccourci du tableau de bord (« comptes à valider ») choisit l'onglet à l'arrivée.
   useEffect(() => {
     if (ctx.filtre) {
@@ -60,7 +62,20 @@ export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
       <EnTete
         titre={trad('Abonnés')}
         aide={trad('Cherchez par nom, numéro d’abonné, téléphone ou avenue.')}
-        actions={<BoutonAjout onClick={() => setAjout(true)}>{trad('Ajouter un abonné')}</BoutonAjout>}
+        actions={
+          <>
+            <div className="gs-bascule" role="group" aria-label={trad('Affichage')}>
+              <button type="button" aria-pressed={affichage === 'liste'} onClick={() => setAffichage('liste')}>
+                {trad('Liste')}
+              </button>
+              <button type="button" aria-pressed={affichage === 'carte'} onClick={() => setAffichage('carte')}>
+                {/* « Carte » veut déjà dire « carte bancaire » dans le dictionnaire : libellé à part. */}
+                {langueGestion() === 'en' ? 'Map' : 'Carte'}
+              </button>
+            </div>
+            <BoutonAjout onClick={() => setAjout(true)}>{trad('Ajouter un abonné')}</BoutonAjout>
+          </>
+        }
       />
 
       {ajout ? (
@@ -129,7 +144,9 @@ export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
         <button className="gs-bouton gs-bouton--plein">{trad('Chercher')}</button>
       </form>
 
-      {!donnees ? (
+      {affichage === 'carte' ? (
+        <CarteAbonnes ctx={ctx} statut={statut} zone={zone} onChoisir={setOuvert} />
+      ) : !donnees ? (
         <Chargement erreur={erreur} onReessayer={recharger} forme="tableau" />
       ) : donnees.elements.length === 0 ? (
         <Vide icone="abonnes">{zone ? trad('Aucun abonné ne correspond dans cette zone.') : trad('Aucun abonné ne correspond.')}</Vide>
@@ -224,8 +241,10 @@ function FicheAbonne({
               {m.formule === 'MENSUELLE' ? <div><dt>{trad('Évacuations')}</dt><dd>{rythme(m.evacuationsParSemaine, m.joursPassage) ?? <span className="gs-discret">{trad('Non renseignées')}</span>}</dd></div> : null}
               {m.formule === 'PAR_PASSAGE' ? <div><dt>{trad('Crédit collecte')}</dt><dd>{formaterPrix(m.credit)}</dd></div> : null}
               <div><dt>{trad('Alertes')}</dt><dd>{[m.alerteSms ? 'SMS' : null, m.alerteWa ? trad('WhatsApp') : null].filter(Boolean).join(' + ') || trad('Aucune')} · {m.langue === 'EN' ? trad('English') : trad('Français')}</dd></div>
-              <div><dt>{trad('Inscrit le')}</dt><dd>{dateFr(m.creeLe)}</dd></div>
+              <div><dt>{trad('Inscrit le')}</dt><dd>{dateFr(m.creeLe)}{m.inscritPar ? ` · ${tradf('sur le terrain par {0}', m.inscritPar.nom)}` : ''}</dd></div>
             </dl>
+
+            <PositionAbonne ctx={ctx} m={m} onChange={recharger} />
 
             {m.statut === 'A_VALIDER' ? (
               <ValidationCompte

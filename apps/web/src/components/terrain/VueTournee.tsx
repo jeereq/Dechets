@@ -17,6 +17,7 @@ import { estChefPoste,
 } from '@/lib/terrain-api';
 import { IconeApp } from '../espace/IconesApp';
 import { Etat } from '../gestion/Petits';
+import { lienItineraire, positionDuTelephone } from '@/lib/geo';
 import { RESULTAT_PASSAGE } from '../gestion/libelles';
 import { decaler, jourLong, type ContexteTerrain } from './contexte';
 
@@ -243,6 +244,7 @@ export function VueTournee({ ctx }: { ctx: ContexteTerrain }) {
         {visibles.map((p) => (
           <li key={p.id}>
             <CartePassage
+              ctx={ctx}
               passage={p}
               ouvert={ouvert === p.id}
               afficherEquipe={estChef && !equipeId}
@@ -257,12 +259,14 @@ export function VueTournee({ ctx }: { ctx: ContexteTerrain }) {
 }
 
 function CartePassage({
+  ctx,
   passage: p,
   ouvert,
   afficherEquipe,
   onOuvrir,
   onEnregistrer,
 }: {
+  ctx: ContexteTerrain;
   passage: PassageTerrain;
   ouvert: boolean;
   afficherEquipe: boolean;
@@ -316,6 +320,8 @@ function CartePassage({
           <span className="tr-passage__verrou">Validé par le superviseur</span>
         )}
       </div>
+
+      <PositionPassage ctx={ctx} menage={m} />
 
       {ouvert && !verrouille ? <FormulaireResultat passage={p} onEnregistrer={onEnregistrer} onAnnuler={onOuvrir} /> : null}
     </article>
@@ -397,5 +403,51 @@ function FormulaireResultat({
         </button>
       </div>
     </form>
+  );
+}
+
+/**
+ * Sous la carte d'un passage : l'itinéraire si l'entrée est connue, et enregistrer la position
+ * devant la porte (la précision du téléphone doit être suffisante).
+ */
+function PositionPassage({ ctx, menage }: { ctx: ContexteTerrain; menage: PassageTerrain['menage'] }) {
+  const [pos, setPos] = useState(
+    menage.latitude != null && menage.longitude != null ? { latitude: menage.latitude, longitude: menage.longitude } : null,
+  );
+  const [occupe, setOccupe] = useState(false);
+  async function enregistrer() {
+    if (pos && !window.confirm(`Remplacer la position enregistrée de ${menage.nom} par celle de ce téléphone ?`)) return;
+    setOccupe(true);
+    try {
+      const p = await positionDuTelephone({
+        indisponible: 'Ce téléphone ne donne pas sa position.',
+        refuse: 'La position est refusée : autorisez-la dans les réglages du navigateur.',
+        delai: 'La position met trop de temps à venir. Sortez à découvert et réessayez.',
+      });
+      const r = await terrain<{ latitude: number; longitude: number }>(`/menages/${menage.id}/position`, {
+        methode: 'PUT',
+        corps: { latitude: p.latitude, longitude: p.longitude, precision: p.precision },
+      });
+      setPos({ latitude: r.latitude, longitude: r.longitude });
+      ctx.annoncer(`Position de ${menage.nom} enregistrée (± ${Math.round(p.precision)} m).`, true);
+    } catch (e) {
+      ctx.annoncer(e instanceof ErreurApi ? texteErreurTerrain(e) : (e as Error).message);
+    } finally {
+      setOccupe(false);
+    }
+  }
+  return (
+    <div className="tr-passage__position">
+      {pos ? (
+        <a className="app-lien" href={lienItineraire(pos.latitude, pos.longitude)} target="_blank" rel="noreferrer">
+          Itinéraire jusqu’à l’entrée
+        </a>
+      ) : (
+        <span className="discret">Position pas encore enregistrée.</span>
+      )}
+      <button type="button" className="app-lien" onClick={() => void enregistrer()} disabled={occupe || !ctx.enLigne}>
+        {occupe ? 'Position en cours…' : pos ? 'Mettre à jour la position' : 'Enregistrer la position ici'}
+      </button>
+    </div>
   );
 }

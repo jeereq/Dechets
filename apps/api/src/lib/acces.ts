@@ -94,3 +94,22 @@ export const pagination = (query: unknown) => {
   const page = Math.max(Number.parseInt(q.page ?? '1', 10) || 1, 1);
   return { take: taille, skip: (page - 1) * taille, page, taille };
 };
+
+/**
+ * Agent commercial : une personne du bureau (ou du recouvrement) dont le rôle permet d'inscrire
+ * des abonnés. Il peut accompagner une équipe de terrain et inscrire depuis l'application terrain.
+ */
+export function estAgentCommercial(poste: string, droits: readonly string[] | null | undefined) {
+  return (poste === 'BUREAU' || poste === 'RECOUVREMENT') && (droits ?? []).includes('abonnes.inscrire');
+}
+
+/** Garde de l'application terrain : les postes de terrain, et les agents commerciaux. */
+export function exigerTerrain() {
+  return async (request: FastifyRequest) => {
+    const agent = await authentifier(request);
+    const terrain = ['ADMIN', 'SUPERVISEUR', 'CHAUFFEUR', 'EBOUEUR', 'RECOUVREMENT'].includes(agent.poste);
+    if (!terrain && !estAgentCommercial(agent.poste, request.droits)) {
+      throw new ErreurMetier(403, "Votre poste n'a pas accès à cette page.");
+    }
+  };
+}

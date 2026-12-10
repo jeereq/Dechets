@@ -1,6 +1,11 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { agentDe, estChef as estChefPoste, exigerDroit, exigerPoste, journee } from '../lib/acces.js';
+import { Prisma } from '@prisma/client';
+import { agentDe, estAgentCommercial, estChef as estChefPoste, exigerDroit, exigerPoste, exigerTerrain, journee } from '../lib/acces.js';
+import { arrondir, corpsPosition, PRECISION_MAX_M } from '../lib/position.js';
+import { prochaineReference } from '../lib/references.js';
+import { equipePourAdresse } from '../lib/secteurs.js';
+import { publicationsPour } from './gestion/publications.js';
 import { ErreurMetier, lire } from '../lib/erreurs.js';
 import { affectationPubliee, POINTS_DE_CONTROLE, prevenirChefs } from '../lib/journee.js';
 import { bandeauIncarnation } from './gestion/incarner.js';
@@ -38,10 +43,11 @@ const corpsMarquage = z.object({
  * agents de recouvrement encaissent. Le superviseur voit tout et peut faire les deux.
  */
 export async function terrainRoutes(app: FastifyInstance) {
-  app.addHook('preHandler', exigerPoste('SUPERVISEUR', 'CHAUFFEUR', 'EBOUEUR', 'RECOUVREMENT'));
+  app.addHook('preHandler', exigerTerrain());
 
   const collecte = { preHandler: exigerPoste('SUPERVISEUR', 'CHAUFFEUR', 'EBOUEUR') };
   const caisse = { preHandler: exigerDroit('paiements.encaisser') };
+  const inscription = { preHandler: exigerDroit('abonnes.inscrire') };
 
   app.get('/moi', async (request, reply) => {
     const agent = agentDe(request);
@@ -60,8 +66,10 @@ export async function terrainRoutes(app: FastifyInstance) {
         photo: agent.photo,
         role: agent.roleId ? (await prisma.role.findUnique({ where: { id: agent.roleId }, select: { nom: true } }))?.nom ?? null : null,
         equipe,
+        commercial: estAgentCommercial(agent.poste, request.droits),
+        peutInscrire: (request.droits ?? []).includes('abonnes.inscrire'),
         motDePasseDefini: (await prisma.identifiant.count({ where: { telephone: agent.telephone } })) > 0,
-        peutCollecter: agent.poste !== 'RECOUVREMENT',
+        peutCollecter: ['ADMIN', 'SUPERVISEUR', 'CHAUFFEUR', 'EBOUEUR'].includes(agent.poste),
         peutEncaisser: (request.droits ?? []).includes('paiements.encaisser'),
         aujourdhui: aujourdhui(),
         incarnation: await bandeauIncarnation(request.incarnation),
@@ -128,6 +136,112 @@ export async function terrainRoutes(app: FastifyInstance) {
   }
 
   /** Depart : compteur, carburant, controles. Rejouer l'envoi (mauvais reseau) ne change rien. */
+  // --- position d'un abonné, relevée sur place ---------------------------------
+
+  /** L'agent devant l'entrée enregistre la position GPS de l'abonné (son équipe, ou un chef). */
+  app.put<{ Params: { id: string } }>('/menages/:id/position', async (request, reply) => {
+    const agent = agentDe(request);
+    const pos = lire(corpsPosition, request.body);
+    if (pos.precision !== undefined && pos.precision > PRECISION_MAX_M) {
+      throw new ErreurMetier(400, `Position trop imprécise (± ${Math.round(pos.precision)} m). Sortez à découvert et réessayez.`);
+    }
+    const menage = await prisma.menage.findUnique({ where: { id: request.params.id }, select: { id: true, equipeId: true } });
+    if (!menage) throw new ErreurMetier(404, 'Abonné introuvable.');
+    if (!estChefPoste(agent.poste)) {
+      const equipe = await equipeDuJour(agent, aujourdhui());
+      if (!equipe || equipe !== menage.equipeId) throw new ErreurMetier(403, 'Cet abonné n’est pas suivi par votre équipe.');
+    }
+    const m = await prisma.menage.update({
+      where: { id: menage.id },
+      data: { latitude: arrondir(pos.latitude), longitude: arrondir(pos.longitude), positionLe: new Date(), positionSource: 'AGENT' },
+      select: { id: true, latitude: true, longitude: true, positionLe: true },
+    });
+    return reply.send({ data: m });
+  });
+
+  // --- inscriptions par l'agent commercial ---------------------------------------
+
+  /** Mes inscriptions récentes (30 jours) et ce qu'il faut pour en faire une nouvelle. */
+  app.get('/inscriptions', inscription, async (request, reply) => {
+    const agent = agentDe(request);
+    const depuis = new Date(Date.now() - 30 * 24 * 3600 * 1000);
+    const [mes, communes, tarifs, equipe] = await Promise.all([
+      prisma.menage.findMany({
+        where: { inscritParId: agent.id, creeLe: { gte: depuis } },
+        orderBy: { creeLe: 'desc' },
+        take: 50,
+        select: { id: true, code: true, nom: true, telephone: true, avenue: true, parcelle: true, quartier: true, statut: true, creeLe: true, commune: { select: { nom: true } } },
+      }),
+      prisma.commune.findMany({ where: { statut: 'OUVERTE' }, orderBy: { nom: 'asc' }, select: { slug: true, nom: true } }),
+      prisma.tarif.findMany({ where: { actif: true }, orderBy: { ordre: 'asc' }, select: { id: true, nomFr: true } }),
+      agent.equipeId ? prisma.equipe.findUnique({ where: { id: agent.equipeId }, select: { commune: { select: { slug: true } } } }) : null,
+    ]);
+    return reply.send({ data: { elements: mes, communes, tarifs, communeEquipe: equipe?.commune?.slug ?? null } });
+  });
+
+  app.post('/inscriptions', inscription, async (request, reply) => {
+    const agent = agentDe(request);
+    const c = lire(
+      z.object({
+        nom: z.string().trim().min(2, 'Indiquez le nom de l’abonné.').max(120),
+        telephone: z.string().trim().regex(/^\+243\d{9}$/, 'Numéro au format +243 et 9 chiffres.'),
+        communeSlug: z.string().min(1),
+        quartier: z.string().trim().max(80).optional(),
+        avenue: z.string().trim().min(2, 'Indiquez l’avenue.').max(120),
+        parcelle: z.string().trim().min(1, 'Indiquez le numéro de parcelle.').max(20),
+        repere: z.string().trim().max(200).optional(),
+        tarifId: z.string().min(1).optional(),
+        position: corpsPosition.optional(),
+      }),
+      request.body,
+    );
+    const commune = await prisma.commune.findUnique({ where: { slug: c.communeSlug } });
+    if (!commune) throw new ErreurMetier(404, 'Commune inconnue.');
+    const tarif = c.tarifId ? await prisma.tarif.findUnique({ where: { id: c.tarifId } }) : null;
+    if (c.tarifId && !tarif) throw new ErreurMetier(404, 'Type d’abonné inconnu.');
+    // L'équipe dont le secteur couvre l'adresse ; à défaut, celle de l'agent si elle sert cette commune.
+    const parSecteur = await equipePourAdresse(commune.id, c.quartier, c.avenue);
+    const equipeAgent = agent.equipeId ? await prisma.equipe.findUnique({ where: { id: agent.equipeId }, select: { id: true, communeId: true } }) : null;
+    const equipeId = parSecteur ?? (equipeAgent?.communeId === commune.id ? equipeAgent.id : null);
+    try {
+      const menage = await prisma.$transaction(async (tx) =>
+        tx.menage.create({
+          data: {
+            code: await prochaineReference(tx, 'MN'),
+            nom: c.nom,
+            telephone: c.telephone,
+            communeId: commune.id,
+            quartier: c.quartier || null,
+            avenue: c.avenue,
+            parcelle: c.parcelle,
+            repere: c.repere || null,
+            tarifId: tarif?.id ?? null,
+            typeAbonne: tarif?.nomFr ?? null,
+            statut: 'A_VALIDER',
+            equipeId,
+            inscritParId: agent.id,
+            attendOuverture: commune.statut !== 'OUVERTE',
+            ...(c.position
+              ? { latitude: arrondir(c.position.latitude), longitude: arrondir(c.position.longitude), positionLe: new Date(), positionSource: 'AGENT' as const }
+              : {}),
+          },
+          select: { id: true, code: true, nom: true, statut: true },
+        }),
+      );
+      request.log.info({ agent: agent.id, menage: menage.id }, 'inscription terrain');
+      return reply.status(201).send({ data: menage });
+    } catch (erreur) {
+      if (erreur instanceof Prisma.PrismaClientKnownRequestError && erreur.code === 'P2002') {
+        throw new ErreurMetier(409, 'Ce numéro de téléphone a déjà un compte d’abonné.');
+      }
+      throw erreur;
+    }
+  });
+
+  // --- annonces pour les équipes -----------------------------------------------------
+
+  app.get('/actualites', async (_request, reply) => reply.send({ data: await publicationsPour('equipes', 10) }));
+
   app.post('/sortie/depart', async (request, reply) => {
     const agent = agentDe(request);
     const corps = lire(
@@ -305,6 +419,8 @@ export async function terrainRoutes(app: FastifyInstance) {
               avenue: true,
               parcelle: true,
               repere: true,
+              latitude: true,
+              longitude: true,
               commune: { select: { nom: true } },
             },
           },

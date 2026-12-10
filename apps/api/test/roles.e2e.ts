@@ -63,8 +63,10 @@ try {
   assert.equal((await appel('POST', '/gestion/communes/makala/prevenir', tCom, {})).statut, 403);
   ok('il voit les demandes et les zones sans pouvoir les traiter');
   r = await app.inject({ method: 'GET', url: '/terrain/moi', headers: { authorization: `Bearer ${tCom}` } }).then((x) => ({ statut: x.statusCode }));
-  assert.equal(r.statut, 403);
-  ok('fonction « bureau » : pas d’application terrain');
+  // Un agent commercial peut accompagner une équipe : il a l'application terrain, sans tournée.
+  assert.equal(r.statut, 200);
+  assert.equal((await app.inject({ method: 'GET', url: '/terrain/tournee', headers: { authorization: `Bearer ${tCom}` } })).statusCode, 403);
+  ok('agent commercial : application terrain pour inscrire, sans tournée');
 
   // --- créer et modifier un rôle ---------------------------------------------
   assert.equal((await appel('POST', '/gestion/roles', tSup, { nom: NOMS[0], base: 'BUREAU', droits: ['abonnes.voir'] })).statut, 403);

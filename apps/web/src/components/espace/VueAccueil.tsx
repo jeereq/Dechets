@@ -6,6 +6,7 @@ import { appeler, type Demande, type Message } from '@/lib/espace-api';
 import { formaterPrix } from '@/lib/format';
 import { estSessionExpiree, type Contexte } from './contexte';
 import { IconeApp } from './IconesApp';
+import { FilActualites, type Actualite } from '../actualites/FilActualites';
 import { NoteValidation } from './NoteValidation';
 import { dateCourte, dateHeure, remplir } from './utilitaires';
 
@@ -13,6 +14,13 @@ export function VueAccueil({ ctx }: { ctx: Contexte }) {
   const { t, locale, menage } = ctx;
   const [demandes, setDemandes] = useState<Demande[] | null>(null);
   const [messages, setMessages] = useState<Message[] | null>(null);
+  const [actualites, setActualites] = useState<Actualite[]>([]);
+
+  useEffect(() => {
+    appeler<{ elements: Actualite[] }>('/moi/actualites')
+      .then((d) => setActualites(d.elements))
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     let actif = true;
@@ -111,6 +119,12 @@ export function VueAccueil({ ctx }: { ctx: Contexte }) {
           <p className="discret">{t.accueil.aucunMessage}</p>
         )}
       </section>
+      {actualites.length ? (
+        <section className="app-carte app-carte--actualites">
+          <h2 className="app-titre">{t.accueil.actualites}</h2>
+          <FilActualites elements={actualites.slice(0, 3)} langue={locale === 'en' ? 'en' : 'fr'} />
+        </section>
+      ) : null}
     </div>
   );
 }

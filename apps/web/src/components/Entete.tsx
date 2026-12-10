@@ -16,6 +16,7 @@ const PAGES: Array<keyof typeof CHEMINS> = [
   'accueil',
   'services',
   'travaux',
+  'actualites',
   'zones',
   'valorisation',
   'formules',

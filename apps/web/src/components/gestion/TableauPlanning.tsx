@@ -11,6 +11,8 @@ export interface Saisie {
   chauffeurId: string;
   superviseurId: string;
   eboueurIds: string[];
+  /** Agent commercial qui accompagne l'équipe (inscriptions sur le terrain). */
+  commercialIds: string[];
 }
 
 export const depuisEquipe = (e: PlanningEquipe): Saisie => ({
@@ -18,13 +20,15 @@ export const depuisEquipe = (e: PlanningEquipe): Saisie => ({
   chauffeurId: e.affectation?.membres.find((m) => m.role === 'CHAUFFEUR')?.id ?? '',
   superviseurId: e.affectation?.membres.find((m) => m.role === 'SUPERVISEUR')?.id ?? '',
   eboueurIds: (e.affectation?.membres ?? []).filter((m) => m.role === 'EBOUEUR').map((m) => m.id),
+  commercialIds: (e.affectation?.membres ?? []).filter((m) => m.role === 'COMMERCIAL').map((m) => m.id),
 });
 
 export const memes = (a: Saisie, b: Saisie) =>
   a.vehiculeId === b.vehiculeId &&
   a.chauffeurId === b.chauffeurId &&
   a.superviseurId === b.superviseurId &&
-  [...a.eboueurIds].sort().join() === [...b.eboueurIds].sort().join();
+  [...a.eboueurIds].sort().join() === [...b.eboueurIds].sort().join() &&
+  [...a.commercialIds].sort().join() === [...b.commercialIds].sort().join();
 
 /**
  * Le planning du jour en tableau : une ligne par équipe, tout se modifie sur place et s'enregistre
@@ -55,12 +59,15 @@ export function TableauPlanning({
   const personnePrise = new Map<string, string>();
   const vehiculePris = new Map<string, string>();
   for (const [eq, s] of Object.entries(saisies)) {
-    for (const id of [s.chauffeurId, s.superviseurId, ...s.eboueurIds]) if (id) personnePrise.set(id, eq);
+    for (const id of [s.chauffeurId, s.superviseurId, ...s.eboueurIds, ...s.commercialIds]) if (id) personnePrise.set(id, eq);
     if (s.vehiculeId) vehiculePris.set(s.vehiculeId, eq);
   }
   const nomEquipe = (id: string | undefined) => planning.equipes.find((e) => e.id === id)?.nom ?? '';
   const personnes = (poste: string) =>
-    planning.personnel.filter((p) => p.poste === poste || (poste === 'SUPERVISEUR' && p.poste === 'ADMIN')).sort((a, b) => a.nom.localeCompare(b.nom));
+    planning.personnel
+      .filter((p) => (poste === 'COMMERCIAL' ? p.commercial : p.poste === poste || (poste === 'SUPERVISEUR' && p.poste === 'ADMIN')))
+      .sort((a, b) => a.nom.localeCompare(b.nom));
+  const commerciaux = personnes('COMMERCIAL');
   const option = (p: { id: string; nom: string; equipeHabituelle: string | null }, equipeId: string, choisi: boolean) => {
     const ailleurs = personnePrise.get(p.id);
     const pris = ailleurs !== undefined && ailleurs !== equipeId;
@@ -76,7 +83,7 @@ export function TableauPlanning({
   return (
     <div className="gs-panneau gp-tableau">
       <div className="gs-tableau-boite">
-        <table className="gs-tableau gp-tableau__table">
+        <table className={`gs-tableau gp-tableau__table${commerciaux.length ? ' gp-tableau__table--commercial' : ''}`}>
           <thead>
             <tr>
               <th>{trad('Équipe')}</th>
@@ -84,13 +91,14 @@ export function TableauPlanning({
               <th>{trad('Chauffeur')}</th>
               <th>{trad('Superviseur')}</th>
               <th>{trad('Éboueurs')}</th>
+              {commerciaux.length ? <th>{trad('Agent commercial')}</th> : null}
               <th>{trad('État')}</th>
             </tr>
           </thead>
           <tbody>
             {lignes.length === 0 ? (
               <tr>
-                <td colSpan={6} className="gs-discret">{trad('Aucune équipe ne correspond à ces filtres.')}</td>
+                <td colSpan={commerciaux.length ? 7 : 6} className="gs-discret">{trad('Aucune équipe ne correspond à ces filtres.')}</td>
               </tr>
             ) : null}
             {lignes.map((e) => {
@@ -148,6 +156,20 @@ export function TableauPlanning({
                       onChange={(ids) => maj(e.id, { eboueurIds: ids })}
                     />
                   </td>
+                  {commerciaux.length ? (
+                    <td>
+                      <select
+                        className="gs-champ"
+                        aria-label={tradf('Agent commercial de {0}', e.nom)}
+                        disabled={ferme}
+                        value={s.commercialIds[0] ?? ''}
+                        onChange={(x) => maj(e.id, { commercialIds: x.target.value ? [x.target.value] : [] })}
+                      >
+                        <option value="">{trad('Aucun')}</option>
+                        {commerciaux.map((p) => option(p, e.id, s.commercialIds.includes(p.id)))}
+                      </select>
+                    </td>
+                  ) : null}
                   <td>
                     {change ? (
                       <span className="gs-etat gs-etat--attente">{trad('Modifiée')}</span>
@@ -160,7 +182,7 @@ export function TableauPlanning({
                     ) : (
                       <span className="gs-etat gs-etat--neutre">{trad('Brouillon')}</span>
                     )}
-                    {a && a.alertes.length > 0 && !change ? <span className="gp-alerte-courte" title={a.alertes.join(' · ')}>{a.alertes[0]}{a.alertes.length > 1 ? ` (+${a.alertes.length - 1})` : ''}</span> : null}
+                    {a && a.alertes.length > 0 && !change ? <span className="gp-alerte-courte" title={a.alertes.map((x) => trad(x)).join(' · ')}>{trad(a.alertes[0]!)}{a.alertes.length > 1 ? ` (+${a.alertes.length - 1})` : ''}</span> : null}
                   </td>
                 </tr>
               );
@@ -194,7 +216,7 @@ export function TableauPlanning({
                     corps: {
                       equipes: modifiees.map((e) => {
                         const s = saisies[e.id]!;
-                        return { equipeId: e.id, vehiculeId: s.vehiculeId || null, chauffeurId: s.chauffeurId || null, superviseurId: s.superviseurId || null, eboueurIds: s.eboueurIds };
+                        return { equipeId: e.id, vehiculeId: s.vehiculeId || null, chauffeurId: s.chauffeurId || null, superviseurId: s.superviseurId || null, eboueurIds: s.eboueurIds, commercialIds: s.commercialIds };
                       }),
                     },
                   }),

@@ -54,6 +54,25 @@ export interface RealisationPublique {
 }
 
 /** Avant/après publiés depuis le back-office. Vide si l'API est arrêtée : la section disparaît. */
+export interface ActualitePublique {
+  id: string;
+  titre: string;
+  texte: string;
+  titreEn: string | null;
+  texteEn: string | null;
+  photo: string | null;
+  publieLe: string | null;
+}
+
+/** Les publications du fil d'actualités affichées sur le site (page Actualités et accueil). */
+export function getActualites(page = 1, taille = 9) {
+  return lire<{ total: number; page: number; taille: number; elements: ActualitePublique[] }>(
+    `/actualites?page=${page}&taille=${taille}`,
+    { total: 0, page, taille, elements: [] },
+    60,
+  );
+}
+
 export function getRealisations(): Promise<RealisationPublique[]> {
   return lire<RealisationPublique[]>('/realisations', [], 60);
 }

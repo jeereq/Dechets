@@ -183,6 +183,42 @@ export const BASE_GESTION_EN: Fiche[] = [
     pour: ['ADMIN'],
   },
   {
+    id: 'carte-abonnes',
+    titre: 'How do I see subscribers on a map?',
+    mots: ['map', 'geolocation', 'gps', 'location', 'locate', 'directions', 'coordinates'],
+    reponse: [
+      'In “Subscribers”, the “Map” button shows every subscriber whose location is known, with the same filters as the list. Tap a point to open their record.',
+      'The location is recorded by the agent on site (“Save the location here” in the field app), by the subscriber from their space, or placed by the office: in the record, “Place on the map”. “Directions” opens the route to the entrance.',
+    ],
+  },
+  {
+    id: 'secteurs',
+    titre: 'How do I give neighbourhoods and avenues to a team?',
+    mots: ['sector', 'neighbourhood', 'neighborhood', 'quarter', 'avenue', 'avenues', 'team area', 'assign'],
+    reponse: [
+      'In “Collections › Teams”, edit the team, choose its commune, then open “Sector: neighbourhoods and avenues”. Tick whole neighbourhoods and/or avenues: the list comes from subscribers’ addresses, with their count. Nothing ticked: the whole commune.',
+      'Each new subscriber is then assigned automatically to the team of their avenue, otherwise of their neighbourhood. For existing subscribers: team details › “See who to assign to this team”.',
+    ],
+  },
+  {
+    id: 'actualites',
+    titre: 'How do I publish news?',
+    mots: ['news', 'post', 'publish', 'announcement', 'feed', 'article'],
+    reponse: [
+      'In “News”, “New post”: title, text, photo and, if needed, the English version. Tick who sees it: public site, subscribers’ space, teams’ app.',
+      'A draft appears nowhere; “Publish” puts it online, “Withdraw” hides it without deleting it.',
+    ],
+  },
+  {
+    id: 'commercial-terrain',
+    titre: 'How do I add a sales agent to a field team?',
+    mots: ['sales agent', 'sales', 'canvassing', 'field sign up', 'register in the field', 'prospecting'],
+    reponse: [
+      'In “Field team”, attach the sales agent to a team. In “Daily schedule”, choose them in the “Sales agent” column for the day’s team.',
+      'On their phone, the field app gives them the “Sign up” tab: they register a new subscriber on site, with the entrance location. The account arrives in “Subscribers › To approve”; the record shows who registered it.',
+    ],
+  },
+  {
     id: 'equipe-site',
     titre: 'How do I change the team shown on the site?',
     mots: ['site team', 'our team', 'leadership team', 'team photo', 'site members', 'show on site'],

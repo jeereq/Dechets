@@ -17,7 +17,7 @@ interface Signature {
 }
 
 /** Envoie le fichier directement à Cloudinary, avec une signature demandée à l'API (le secret reste sur le serveur). */
-async function envoyerVersCloudinary(fichier: File, dossier: 'equipe' | 'realisations' | 'personnel'): Promise<string> {
+async function envoyerVersCloudinary(fichier: File, dossier: 'equipe' | 'realisations' | 'personnel' | 'actualites'): Promise<string> {
   const s = await g<Signature>('/medias/signature', { corps: { dossier } });
   const form = new FormData();
   form.append('file', fichier);
@@ -53,7 +53,7 @@ export function ChampImage({
   libelle: string;
   valeur: string | null;
   onChange: (adresse: string) => void | Promise<void>;
-  dossier: 'equipe' | 'realisations' | 'personnel';
+  dossier: 'equipe' | 'realisations' | 'personnel' | 'actualites';
   desactive?: boolean;
 }) {
   const id = useId();

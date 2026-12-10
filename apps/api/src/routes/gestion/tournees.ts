@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { cleSecteur, dansSecteur } from '../../lib/secteurs.js';
 import { z } from 'zod';
 import { agentDe, exigerDroit, journee } from '../../lib/acces.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
@@ -11,7 +12,18 @@ const corpsEquipe = z.object({
   vehicule: z.enum(['CAMION', 'TRICYCLE']),
   jours: z.array(z.number().int().min(1).max(7)).max(7),
   communeSlug: z.string().trim().min(1).nullable().optional(),
+  /** Secteur dans la commune : quartiers entiers et/ou avenues précises (vides = toute la commune). */
+  quartiers: z.array(z.string().trim().min(1).max(80)).max(60).optional(),
+  avenues: z.array(z.string().trim().min(1).max(120)).max(200).optional(),
 });
+
+/** Sans doublon (même nom écrit autrement), dans l'ordre alphabétique. */
+const nettoyer = (liste: string[] | undefined) => {
+  if (!liste) return undefined;
+  const vus = new Map<string, string>();
+  for (const n of liste) if (!vus.has(cleSecteur(n))) vus.set(cleSecteur(n), n.trim());
+  return [...vus.values()].sort((a, b) => a.localeCompare(b, 'fr'));
+};
 
 /** 1 = lundi ... 7 = dimanche pour une date AAAA-MM-JJ. */
 const jourIso = (date: string) => {
@@ -29,7 +41,7 @@ export async function tourneesGestion(app: FastifyInstance) {
       orderBy: { nom: 'asc' },
       include: {
         commune: { select: { slug: true, nom: true } },
-        membres: { where: { actif: true }, select: { id: true, nom: true, poste: true } },
+        membres: { where: { actif: true }, select: { id: true, nom: true, poste: true, role: { select: { nom: true } } } },
         _count: { select: { menages: true } },
       },
     });
@@ -40,6 +52,8 @@ export async function tourneesGestion(app: FastifyInstance) {
         vehicule: e.vehicule,
         jours: e.jours,
         commune: e.commune,
+        quartiers: e.quartiers,
+        avenues: e.avenues,
         membres: e.membres,
         menages: e._count.menages,
       })),
@@ -61,6 +75,8 @@ export async function tourneesGestion(app: FastifyInstance) {
         vehicule: corps.vehicule,
         jours: [...new Set(corps.jours)].sort(),
         communeId: await communeId(corps.communeSlug),
+        quartiers: nettoyer(corps.quartiers) ?? [],
+        avenues: nettoyer(corps.avenues) ?? [],
       },
     });
     return reply.status(201).send({ data: { id: equipe.id } });
@@ -78,9 +94,63 @@ export async function tourneesGestion(app: FastifyInstance) {
         ...(corps.vehicule ? { vehicule: corps.vehicule } : {}),
         ...(corps.jours ? { jours: [...new Set(corps.jours)].sort() } : {}),
         ...(corps.communeSlug !== undefined ? { communeId: await communeId(corps.communeSlug) } : {}),
+        ...(corps.quartiers ? { quartiers: nettoyer(corps.quartiers) } : {}),
+        ...(corps.avenues ? { avenues: nettoyer(corps.avenues) } : {}),
       },
     });
     return reply.send({ data: { id } });
+  });
+
+  /**
+   * Les quartiers et avenues d'une commune, tirés des adresses des abonnés, avec leur nombre
+   * d'abonnés et l'équipe qui les couvre déjà : pour choisir le secteur d'une équipe.
+   */
+  app.get('/secteurs', chef, async (request, reply) => {
+    const { commune } = lire(z.object({ commune: z.string().trim().min(1) }), request.query);
+    const c = await prisma.commune.findUnique({ where: { slug: commune }, select: { id: true } });
+    if (!c) throw new ErreurMetier(404, 'Commune inconnue');
+    const [menages, equipes] = await Promise.all([
+      prisma.menage.findMany({ where: { communeId: c.id, statut: { not: 'RESILIE' } }, select: { quartier: true, avenue: true } }),
+      prisma.equipe.findMany({ where: { communeId: c.id }, select: { id: true, nom: true, quartiers: true, avenues: true } }),
+    ]);
+    const compter = (valeurs: Array<string | null>, cle: 'quartiers' | 'avenues') => {
+      const groupes = new Map<string, { nom: string; abonnes: number }>();
+      for (const v of valeurs) {
+        if (!v?.trim()) continue;
+        const k = cleSecteur(v);
+        const g = groupes.get(k) ?? { nom: v.trim(), abonnes: 0 };
+        g.abonnes += 1;
+        groupes.set(k, g);
+      }
+      return [...groupes.entries()]
+        .map(([k, g]) => ({ ...g, equipes: equipes.filter((e) => e[cle].some((x) => cleSecteur(x) === k)).map((e) => ({ id: e.id, nom: e.nom })) }))
+        .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+    };
+    return reply.send({ data: { quartiers: compter(menages.map((m) => m.quartier), 'quartiers'), avenues: compter(menages.map((m) => m.avenue), 'avenues') } });
+  });
+
+  /**
+   * Rattache à l'équipe les abonnés de son secteur. Sans « remplacer », seuls ceux qui n'ont pas
+   * encore d'équipe changent ; avec, ceux d'une autre équipe aussi. « simuler » donne seulement le compte.
+   */
+  app.post('/equipes/:id/rattacher', chef, async (request, reply) => {
+    const { id } = lire(z.object({ id: z.string().min(1) }), request.params);
+    const { remplacer, simuler } = lire(z.object({ remplacer: z.boolean().default(false), simuler: z.boolean().default(false) }), request.body ?? {});
+    const e = await prisma.equipe.findUnique({ where: { id } });
+    if (!e) throw new ErreurMetier(404, 'Équipe introuvable.');
+    if (!e.communeId) throw new ErreurMetier(400, 'Choisissez d’abord la commune de l’équipe.');
+    const candidats = await prisma.menage.findMany({
+      where: { communeId: e.communeId, statut: { not: 'RESILIE' }, OR: [{ equipeId: null }, { equipeId: { not: id } }] },
+      select: { id: true, quartier: true, avenue: true, equipeId: true },
+    });
+    const dedans = candidats.filter((m) => dansSecteur(e, m.quartier, m.avenue));
+    const sansEquipe = dedans.filter((m) => m.equipeId === null);
+    const ailleurs = dedans.filter((m) => m.equipeId !== null);
+    const vises = remplacer ? dedans : sansEquipe;
+    if (!simuler && vises.length) {
+      await prisma.menage.updateMany({ where: { id: { in: vises.map((m) => m.id) } }, data: { equipeId: id } });
+    }
+    return reply.send({ data: { sansEquipe: sansEquipe.length, autreEquipe: ailleurs.length, rattaches: simuler ? 0 : vises.length } });
   });
 
   // --- passages du jour --------------------------------------------------------
@@ -181,7 +251,7 @@ export async function tourneesGestion(app: FastifyInstance) {
     const surDemande = new Set(demandes.map((d) => d.menageId));
     const resultats: Record<string, number> = {};
     for (const p of passages) if (p.resultat) resultats[p.resultat] = (resultats[p.resultat] ?? 0) + 1;
-    const ordreRole = { SUPERVISEUR: 0, CHAUFFEUR: 1, EBOUEUR: 2 } as const;
+    const ordreRole = { SUPERVISEUR: 0, CHAUFFEUR: 1, EBOUEUR: 2, COMMERCIAL: 3 } as const;
     const s = affectation?.sortie;
     return reply.send({
       data: {

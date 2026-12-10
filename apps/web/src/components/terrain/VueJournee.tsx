@@ -1,5 +1,6 @@
 'use client';
 
+import { FilActualites, type Actualite } from '../actualites/FilActualites';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Chargeur, Squelette, SqueletteListe } from '@/components/Squelette';
 import { terrain, texteErreurTerrain } from '@/lib/terrain-api';
@@ -203,7 +204,15 @@ export function VueJournee({ ctx }: { ctx: ContexteTerrain }) {
   const [controles, setControles] = useState<string[]>([]);
   const [equipements, setEquipements] = useState<Equipement[]>([]);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [annonces, setAnnonces] = useState<Actualite[]>([]);
   const { expirer, versionDonnees } = ctx;
+
+  // Les annonces du bureau pour les équipes (sans bloquer la page si elles ne viennent pas).
+  useEffect(() => {
+    terrain<{ elements: Actualite[] }>('/actualites')
+      .then((d) => setAnnonces(d.elements))
+      .catch(() => undefined);
+  }, [versionDonnees]);
 
   const charger = useCallback(() => {
     setErreur(null);
@@ -254,6 +263,12 @@ export function VueJournee({ ctx }: { ctx: ContexteTerrain }) {
   return (
     <div className="app-page">
       <h1 className="app-page__titre">Ma journée</h1>
+      {annonces.length ? (
+        <section className="app-carte tr-annonces" aria-label="Annonces du bureau">
+          <h2 className="app-titre">Annonces du bureau</h2>
+          <FilActualites elements={annonces.slice(0, 3)} />
+        </section>
+      ) : null}
       {jours.map((j) => (
         <section key={j.date} className="app-carte tr-journee">
           <header className="tr-journee__tete">

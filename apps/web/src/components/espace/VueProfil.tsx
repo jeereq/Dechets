@@ -8,6 +8,7 @@ import { formaterPrix } from '@/lib/format';
 import { estSessionExpiree, texteErreur, type Contexte } from './contexte';
 import { IconeApp } from './IconesApp';
 import { remplir } from './utilitaires';
+import { positionDuTelephone } from '@/lib/geo';
 
 export function VueProfil({ ctx, onSortie }: { ctx: Contexte; onSortie: () => void }) {
   const { t, menage } = ctx;
@@ -66,6 +67,8 @@ export function VueProfil({ ctx, onSortie }: { ctx: Contexte; onSortie: () => vo
           </div>
         </dl>
       </section>
+
+      <PositionMoi ctx={ctx} />
 
       <form className="app-carte app-formulaire" onSubmit={enregistrer}>
         <div className="champ">
@@ -171,5 +174,55 @@ export function VueProfil({ ctx, onSortie }: { ctx: Contexte; onSortie: () => vo
         {t.profil.deconnexion}
       </button>
     </div>
+  );
+}
+
+/** L'abonné enregistre la position de son entrée avec le GPS de son téléphone. */
+function PositionMoi({ ctx }: { ctx: Contexte }) {
+  const { t, menage, locale } = ctx;
+  const [etat, setEtat] = useState<{ ok: boolean; texte: string } | null>(null);
+  const [occupe, setOccupe] = useState(false);
+  const pos = menage.position;
+  async function enregistrer() {
+    setOccupe(true);
+    setEtat(null);
+    try {
+      const p = await positionDuTelephone({
+        indisponible: t.profil.positionIndisponible,
+        refuse: t.profil.positionRefusee,
+        delai: t.profil.positionDelai,
+      });
+      if (p.precision > 150) {
+        setEtat({ ok: false, texte: remplir(t.profil.positionImprecise, { m: String(Math.round(p.precision)) }) });
+        return;
+      }
+      const maj = await appeler<Menage>('/moi/position', { methode: 'PUT', corps: { latitude: p.latitude, longitude: p.longitude, precision: p.precision } });
+      ctx.majMenage(maj);
+      setEtat({ ok: true, texte: t.profil.positionOk });
+    } catch (e) {
+      if (estSessionExpiree(e)) ctx.expirer();
+      else setEtat({ ok: false, texte: e instanceof Error && !(e as { statut?: number }).statut ? e.message : texteErreur(e, t) });
+    } finally {
+      setOccupe(false);
+    }
+  }
+  return (
+    <section className="app-carte">
+      <h2 className="app-titre">{t.profil.positionTitre}</h2>
+      <p className="discret">
+        {pos?.le
+          ? remplir(t.profil.positionConnue, { date: new Date(pos.le).toLocaleDateString(locale === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) })
+          : t.profil.positionAide}
+      </p>
+      <button type="button" className="bouton bouton--secondaire" onClick={() => void enregistrer()} disabled={occupe}>
+        <IconeApp nom="accueil" taille={20} />
+        {occupe ? t.profil.positionCherche : pos ? t.profil.positionMaj : t.profil.positionBouton}
+      </button>
+      {etat ? (
+        <p className={etat.ok ? 'app-info' : 'app-erreur'} role={etat.ok ? 'status' : 'alert'}>
+          {etat.texte}
+        </p>
+      ) : null}
+    </section>
   );
 }

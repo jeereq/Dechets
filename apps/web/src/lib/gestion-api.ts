@@ -99,7 +99,7 @@ export interface VehiculeGestion {
   nbAffectations: number;
 }
 
-export type RoleAffectation = 'SUPERVISEUR' | 'CHAUFFEUR' | 'EBOUEUR';
+export type RoleAffectation = 'SUPERVISEUR' | 'CHAUFFEUR' | 'EBOUEUR' | 'COMMERCIAL';
 
 export interface PlanningEquipe {
   id: string;
@@ -131,7 +131,7 @@ export interface Planning {
   passe: boolean;
   equipes: PlanningEquipe[];
   vehicules: Array<{ id: string; nom: string; type: string; statut: string; equipeId: string | null }>;
-  personnel: Array<{ id: string; nom: string; poste: string; equipeHabituelle: string | null; equipeId: string | null }>;
+  personnel: Array<{ id: string; nom: string; poste: string; commercial?: boolean; equipeHabituelle: string | null; equipeId: string | null }>;
 }
 
 export interface IncidentGestion {
@@ -210,6 +210,8 @@ export interface LigneMenage {
   equipe: { id: string; nom: string } | null;
   creeLe: string;
   valideLe: string | null;
+  aPosition?: boolean;
+  inscritSurTerrain?: boolean;
 }
 
 export interface DetailMenage extends Omit<LigneMenage, 'commune'> {
@@ -228,6 +230,43 @@ export interface DetailMenage extends Omit<LigneMenage, 'commune'> {
   paiements: Array<{ id: string; reference: string; montant: number; mode: string; statut: string; creeLe: string }>;
   passages: Array<{ id: string; date: string; statut: string; resultat: string | null }>;
   notifications: Array<{ id: string; canal: string; contenu: string; creeLe: string; statut: string }>;
+  latitude: number | null;
+  longitude: number | null;
+  positionLe: string | null;
+  positionSource: 'AGENT' | 'ABONNE' | 'BUREAU' | null;
+  inscritPar: { nom: string } | null;
+}
+
+/** Un abonné sur la carte. */
+export interface PointAbonne {
+  id: string;
+  code: string;
+  nom: string;
+  statut: string;
+  avenue: string;
+  parcelle: string;
+  latitude: number;
+  longitude: number;
+  positionSource: 'AGENT' | 'ABONNE' | 'BUREAU' | null;
+  equipe: { id: string; nom: string } | null;
+  commune: { nom: string };
+}
+
+/** Une publication du fil d'actualités. */
+export interface PublicationGestion {
+  id: string;
+  titre: string;
+  texte: string;
+  titreEn: string | null;
+  texteEn: string | null;
+  photo: string | null;
+  publiee: boolean;
+  publieLe: string | null;
+  surSite: boolean;
+  pourAbonnes: boolean;
+  pourEquipes: boolean;
+  auteur: string | null;
+  creeLe: string;
 }
 
 export interface DemandeGestion {
@@ -258,7 +297,10 @@ export interface EquipeGestion {
   vehicule: 'CAMION' | 'TRICYCLE';
   jours: number[];
   commune: { slug: string; nom: string } | null;
-  membres: Array<{ id: string; nom: string; poste: Poste }>;
+  /** Secteur dans la commune (vides : toute la commune). */
+  quartiers: string[];
+  avenues: string[];
+  membres: Array<{ id: string; nom: string; poste: Poste; role?: { nom: string } | null }>;
   menages: number;
 }
 

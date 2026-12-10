@@ -17,6 +17,7 @@ export type PageGestion =
   | 'equipeSite'
   | 'zones'
   | 'realisations'
+  | 'actualites'
   | 'reglages'
   | 'compte';
 

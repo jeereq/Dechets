@@ -4,7 +4,7 @@ const COLLECTE = ['CHAUFFEUR', 'EBOUEUR', 'SUPERVISEUR', 'ADMIN'];
 const CAISSE = ['RECOUVREMENT', 'SUPERVISEUR', 'ADMIN'];
 const POINTAGE = ['CHAUFFEUR', 'SUPERVISEUR', 'ADMIN'];
 
-/** Application terrain. `cible` : « page:tournee|journee|encaisser|moi », ou « visite ». */
+/** Application terrain. `cible` : « page:tournee|journee|inscrire|encaisser|moi », ou « visite ». */
 export const BASE_TERRAIN: Fiche[] = [
   {
     id: 'presentation',
@@ -14,10 +14,33 @@ export const BASE_TERRAIN: Fiche[] = [
       'Les onglets du bas dépendent de votre poste :',
       '• Tournée : les passages de votre équipe aujourd’hui, et leur résultat.',
       '• Ma journée : votre équipe, votre véhicule, vos collègues, le départ et le retour, un problème à signaler, vos équipements.',
+      '• Inscrire (agents commerciaux) : inscrire un nouvel abonné sur place, avec la position de son entrée.',
       '• Encaisser (recouvrement et superviseurs) : encaisser un abonné et suivre la caisse du jour.',
       '• Moi : votre profil et la déconnexion.',
     ],
     action: { libelle: 'Lancer la visite guidée', cible: 'visite' },
+  },
+  {
+    id: 'position',
+    titre: 'Comment enregistrer la position d’un abonné ?',
+    mots: ['position', 'gps', 'localisation', 'geolocalisation', 'itineraire', 'trouver la maison', 'carte'],
+    reponse: [
+      'Devant l’entrée de l’abonné, sous sa carte dans « Tournée » : « Enregistrer la position ici ». Le téléphone doit avoir le GPS activé ; à découvert, la position est plus précise.',
+      'Quand la position est connue, « Itinéraire jusqu’à l’entrée » ouvre le trajet dans Google Maps.',
+    ],
+    pour: COLLECTE,
+    action: { libelle: 'Ouvrir la tournée', cible: 'page:tournee' },
+  },
+  {
+    id: 'inscrire',
+    titre: 'Comment inscrire un nouvel abonné ?',
+    mots: ['inscrire', 'inscription', 'nouvel abonne', 'nouveau client', 'prospecter', 'commercial'],
+    reponse: [
+      'Onglet « Inscrire » : nom, téléphone, commune, quartier, avenue, parcelle, puis « Prendre la position de l’entrée » devant la maison. « Inscrire cet abonné » envoie la fiche au bureau.',
+      'Le bureau valide le compte et fixe le prix ; l’abonné reçoit alors un SMS. Vos inscriptions des 30 derniers jours sont listées en dessous, avec leur état.',
+    ],
+    pour: ['BUREAU', 'RECOUVREMENT', 'SUPERVISEUR', 'ADMIN'],
+    action: { libelle: 'Inscrire un abonné', cible: 'page:inscrire' },
   },
   {
     id: 'visite',

@@ -6,6 +6,7 @@ import { COORDONNEES, MENTIONS, telLien } from '@/lib/societe';
 const PAGES: Array<keyof typeof CHEMINS> = [
   'services',
   'travaux',
+  'actualites',
   'zones',
   'valorisation',
   'formules',

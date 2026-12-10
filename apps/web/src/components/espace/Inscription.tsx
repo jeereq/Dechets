@@ -1,5 +1,6 @@
 'use client';
 
+import { positionDuTelephone } from '@/lib/geo';
 import { useState } from 'react';
 import type { CommunePublique } from '@benime/shared';
 import { appeler, garderJeton, type Formule, type Menage } from '@/lib/espace-api';
@@ -31,6 +32,8 @@ export function Inscription({
   const [parcelle, setParcelle] = useState('');
   const [repere, setRepere] = useState('');
   const [formule, setFormule] = useState<Formule>('MENSUELLE');
+  const [position, setPosition] = useState<{ latitude: number; longitude: number; precision: number } | null>(null);
+  const [messagePosition, setMessagePosition] = useState<string | null>(null);
   const choisie = communes.find((c) => c.slug === communeSlug);
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -47,6 +50,7 @@ export function Inscription({
           avenue,
           parcelle,
           repere: repere || undefined,
+          ...(position && position.precision <= 150 ? { position } : {}),
           formule,
           langue: locale === 'en' ? 'EN' : 'FR',
         },
@@ -138,6 +142,32 @@ export function Inscription({
             <label htmlFor="ins-repere">{t.inscription.repere}</label>
             <input id="ins-repere" value={repere} onChange={(e) => setRepere(e.target.value)} />
             <span className="champ__aide">{t.inscription.repereAide}</span>
+          </div>
+
+          <div className="champ">
+            <button
+              type="button"
+              className="bouton bouton--secondaire"
+              onClick={() =>
+                void positionDuTelephone({
+                  indisponible: t.profil.positionIndisponible,
+                  refuse: t.profil.positionRefusee,
+                  delai: t.profil.positionDelai,
+                })
+                  .then((p) => {
+                    setPosition(p);
+                    setMessagePosition(
+                      p.precision > 150
+                        ? remplir(t.profil.positionImprecise, { m: String(Math.round(p.precision)) })
+                        : remplir(t.inscription.positionPrise, { m: String(Math.round(p.precision)) }),
+                    );
+                  })
+                  .catch((e: Error) => setMessagePosition(e.message))
+              }
+            >
+              {t.inscription.position}
+            </button>
+            <span className="champ__aide" role="status">{messagePosition ?? t.inscription.positionAide}</span>
           </div>
 
           <fieldset className="app-choix">

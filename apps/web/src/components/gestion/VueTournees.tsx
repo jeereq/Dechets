@@ -14,6 +14,7 @@ import { DetailTournee } from './DetailTournee';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { dateFr, JOURS, POSTES, RESULTAT_PASSAGE, STATUT_PASSAGE } from './libelles';
 import { BoutonDetail, cliquable, Lignes, SectionDetail, Tiroir } from './Fiche';
+import { ChoixSecteur, RattacherSecteur } from './SecteurEquipe';
 import { BoutonAjout, Chargement, Chiffres, EnTete, Etat, ModaleFormulaire, Onglets, Personne, Vide, usePageLocale } from './Petits';
 import { trad, tradf } from '@/lib/i18n-gestion';
 
@@ -148,7 +149,7 @@ function Passages({ ctx, dateInitiale, equipeInitiale, detailInitial }: { ctx: C
                 <span className="gt-barre" aria-hidden="true"><span style={{ width: `${pc}%` }} /></span>
                 <p className="gs-discret">
                   {t.passages.total
-                    ? `${faits}/${t.passages.total} passages · ${t.passages.faits} à valider · ${t.sacs} sac${t.sacs > 1 ? 's' : ''}`
+                    ? tradf('{0}/{1} passages · {2} à valider · {3} sac(s)', faits, t.passages.total, t.passages.faits, t.sacs)
                     : trad('Aucun passage préparé')}
                 </p>
                 <div className="gs-actions-ligne">
@@ -337,6 +338,7 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
   const [vehicule, setVehicule] = useState<'CAMION' | 'TRICYCLE'>('TRICYCLE');
   const [jours, setJours] = useState<number[]>([]);
   const [communeSlug, setCommuneSlug] = useState('');
+  const [secteur, setSecteur] = useState<{ quartiers: string[]; avenues: string[] }>({ quartiers: [], avenues: [] });
 
   function ouvrir(e: EquipeGestion | 'nouvelle') {
     setEdition(e);
@@ -345,11 +347,13 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
       setVehicule('TRICYCLE');
       setJours([]);
       setCommuneSlug('');
+      setSecteur({ quartiers: [], avenues: [] });
     } else {
       setNom(e.nom);
       setVehicule(e.vehicule);
       setJours(e.jours);
       setCommuneSlug(e.commune?.slug ?? '');
+      setSecteur({ quartiers: e.quartiers ?? [], avenues: e.avenues ?? [] });
     }
   }
 
@@ -415,7 +419,15 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
           desactive={jours.length === 0}
           onFermer={() => setEdition(null)}
           onEnvoyer={() => {
-            const corps = { nom, vehicule, jours, communeSlug: communeSlug || null };
+            const corps = {
+              nom,
+              vehicule,
+              jours,
+              communeSlug: communeSlug || null,
+              // Le secteur n'a de sens que dans la commune de l'équipe.
+              quartiers: communeSlug ? secteur.quartiers : [],
+              avenues: communeSlug ? secteur.avenues : [],
+            };
             void agir(
               () => (edition === 'nouvelle' ? g('/equipes', { corps }) : g(`/equipes/${edition.id}`, { methode: 'PATCH', corps })),
               edition === 'nouvelle' ? tradf('{0} créée.', nom) : trad('Équipe enregistrée.'),
@@ -440,7 +452,14 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
             </label>
             <label>
               {trad('Commune')}
-              <select className="gs-champ" value={communeSlug} onChange={(e) => setCommuneSlug(e.target.value)}>
+              <select
+                className="gs-champ"
+                value={communeSlug}
+                onChange={(e) => {
+                  setCommuneSlug(e.target.value);
+                  setSecteur({ quartiers: [], avenues: [] });
+                }}
+              >
                 <option value="">{trad('Aucune')}</option>
                 {(communes ?? []).filter((c) => c.statut === 'OUVERTE').map((c) => (
                   <option key={c.slug} value={c.slug}>{c.nom}</option>
@@ -461,6 +480,19 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
               </label>
             ))}
           </fieldset>
+          {communeSlug ? (
+            <details className="gs-secteur__bloc" open={secteur.quartiers.length + secteur.avenues.length > 0}>
+              <summary>{trad('Secteur : quartiers et avenues (au choix)')}</summary>
+              <ChoixSecteur
+                ctx={ctx}
+                commune={communeSlug}
+                equipeId={edition === 'nouvelle' ? null : edition.id}
+                quartiers={secteur.quartiers}
+                avenues={secteur.avenues}
+                onChange={setSecteur}
+              />
+            </details>
+          ) : null}
         </ModaleFormulaire>
       ) : null}
 
@@ -481,6 +513,13 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
               <p className="gs-demande__corps">
                 {e.commune?.nom ?? trad('Sans commune')} · {e.menages} {trad('abonné')}{e.menages > 1 ? 's' : ''}
                 <br />
+                {e.commune && (e.quartiers?.length || e.avenues?.length) ? (
+                  <>
+                    {trad('Secteur')} : {[...(e.quartiers ?? []), ...(e.avenues ?? [])].slice(0, 4).join(', ')}
+                    {(e.quartiers?.length ?? 0) + (e.avenues?.length ?? 0) > 4 ? tradf(' et {0} autre(s)', (e.quartiers?.length ?? 0) + (e.avenues?.length ?? 0) - 4) : ''}
+                    <br />
+                  </>
+                ) : null}
                 {e.jours.length ? e.jours.map((j) => JOURS[j - 1]).join(', ') : trad('Aucun jour défini')}
                 <br />
                 {e.membres.length ? e.membres.map((m) => m.nom).join(', ') : trad('Aucun membre')}
@@ -519,17 +558,21 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
             <Lignes
               lignes={[
                 [trad('Commune'), e.commune?.nom ?? trad('Sans commune')],
+                [trad('Quartiers'), e.quartiers?.length ? e.quartiers.join(', ') : null],
+                [trad('Avenues'), e.avenues?.length ? e.avenues.join(', ') : null],
+                [trad('Secteur'), e.commune && !e.quartiers?.length && !e.avenues?.length ? trad('Toute la commune') : null],
                 [trad('Jours de passage'), e.jours.length ? e.jours.map((j) => JOURS[j - 1]).join(', ') : trad('Aucun jour défini')],
                 [trad('Abonnés'), String(e.menages)],
                 [trad('Véhicule habituel'), e.vehicule === 'CAMION' ? trad('Camion') : trad('Tricycle')],
               ]}
             />
+            <RattacherSecteur equipe={e} onFini={recharger} />
             <SectionDetail
               titre={trad('Membres')}
               vide={trad('Aucun membre')}
               elements={e.membres.map((m) => (
                 <>
-                  <strong>{m.nom}</strong> <span className="gs-discret">{POSTES[m.poste as keyof typeof POSTES] ?? m.poste}</span>
+                  <strong>{m.nom}</strong> <span className="gs-discret">{m.role?.nom ? trad(m.role.nom) : POSTES[m.poste as keyof typeof POSTES] ?? m.poste}</span>
                 </>
               ))}
             />

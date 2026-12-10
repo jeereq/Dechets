@@ -8,7 +8,8 @@ import { BandeauContact } from '@/components/BandeauContact';
 import { Entete } from '@/components/Entete';
 import { Icone } from '@/components/Icone';
 import { PiedDePage } from '@/components/PiedDePage';
-import { getCommunes, getEquipeSite, getReglages } from '@/lib/api';
+import { getActualites, getCommunes, getEquipeSite, getReglages } from '@/lib/api';
+import { DernieresActualites } from '@/components/ActualitesSite';
 import { formaterPrix } from '@/lib/format';
 import { estLocale, getDictionnaire, lien } from '@/lib/i18n';
 import { VISUELS_SERVICES } from '@/lib/services';
@@ -41,7 +42,7 @@ export default async function Accueil({ params }: { params: Promise<{ locale: st
   if (!estLocale(locale)) notFound();
 
   const t = await getDictionnaireCommunes(locale);
-  const [communes, reglages, equipe] = await Promise.all([getCommunes(), getReglages(), getEquipeSite()]);
+  const [communes, reglages, equipe, actualites] = await Promise.all([getCommunes(), getReglages(), getEquipeSite(), getActualites(1, 3)]);
   const ouvertes = communes.filter((c) => c.statut === 'OUVERTE');
 
   const materiel: Array<[string, string]> = [
@@ -287,6 +288,8 @@ export default async function Accueil({ params }: { params: Promise<{ locale: st
             </ul>
           </div>
         </section>
+
+        <DernieresActualites elements={actualites.elements} locale={locale} />
       </main>
 
       <BandeauContact locale={locale} />

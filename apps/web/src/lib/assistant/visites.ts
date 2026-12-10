@@ -111,6 +111,15 @@ export const PAGES_VISITE_GESTION: PageVisite[] = [
     ],
   },
   {
+    page: 'actualites',
+    titre: trad('Actualités'),
+    etapes: [
+      { cible: 'menu-actualites', titre: trad('Actualités'), texte: trad('Le fil d’actualités : sur le site, dans l’espace des abonnés et dans l’application des équipes.') },
+      { selecteur: 'main .gs-entete__actions', titre: trad('Nouvelle publication'), texte: trad('Titre, texte, photo et, si besoin, la version anglaise. Cochez qui la voit : site public, abonnés, équipes de terrain.') },
+      { selecteur: 'main .gs-cartes-liste' + OU_VIDE, titre: trad('Les publications'), texte: trad('Publiez, retirez ou modifiez chaque publication. Un brouillon n’apparaît nulle part.') },
+    ],
+  },
+  {
     page: 'realisations',
     titre: trad('Réalisations'),
     etapes: [

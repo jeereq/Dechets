@@ -88,6 +88,8 @@ export interface Menage {
   credit: number;
   statut: 'A_VALIDER' | 'ACTIF' | 'SUSPENDU' | 'RESILIE' | string;
   motDePasseDefini?: boolean;
+  /** Position GPS de l'entrée, si elle est enregistrée. */
+  position?: { latitude: number; longitude: number; le: string | null } | null;
 }
 
 export interface Demande {

@@ -119,7 +119,7 @@ export const STATUT_VEHICULE: Record<string, string> = {
   HORS_SERVICE: trad('Hors service'),
 };
 export const TYPE_VEHICULE: Record<string, string> = { CAMION: trad('Camion'), TRICYCLE: trad('Tricycle') };
-export const ROLE_AFFECTATION: Record<string, string> = { SUPERVISEUR: trad('Superviseur'), CHAUFFEUR: trad('Chauffeur'), EBOUEUR: trad('Éboueur') };
+export const ROLE_AFFECTATION: Record<string, string> = { SUPERVISEUR: trad('Superviseur'), CHAUFFEUR: trad('Chauffeur'), EBOUEUR: trad('Éboueur'), COMMERCIAL: trad('Agent commercial') };
 
 export const TYPE_INCIDENT: Record<string, string> = { PANNE: trad('Panne'), ACCIDENT: trad('Accident'), EQUIPEMENT: trad('Équipement'), AUTRE: trad('Autre') };
 export const NIVEAU_CARBURANT: Record<string, string> = { VIDE: trad('Vide'), QUART: '¼', MOITIE: '½', TROIS_QUARTS: '¾', PLEIN: trad('Plein') };

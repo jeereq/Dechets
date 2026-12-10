@@ -2,6 +2,14 @@
 
 /** Messages fixes. */
 export const EN_API: Record<string, string> = {
+  "Position hors de la RD Congo.": "Location outside the DR Congo.",
+  "Cet abonné n’est pas suivi par votre équipe.": "This subscriber is not followed by your team.",
+  "Choisissez au moins un public : site, abonnés ou équipes.": "Choose at least one audience: site, subscribers or teams.",
+  "Publication introuvable.": "Post not found.",
+  "Choisissez d’abord la commune de l’équipe.": "Choose the team’s commune first.",
+  "Donnez un titre à la publication.": "Give the post a title.",
+  "Écrivez le texte de la publication.": "Write the post’s text.",
+  "Type d’abonné inconnu.": "Unknown subscriber type.",
   "Seul un administrateur, connecté avec son propre compte, peut se connecter en tant qu’un autre.": "Only an administrator, signed in with their own account, can sign in as someone else.",
   "Vous avez déjà tous les droits de l’administrateur.": "You already have all the administrator’s permissions.",
   "On ne peut pas se connecter en tant qu’un autre administrateur.": "You cannot sign in as another administrator.",

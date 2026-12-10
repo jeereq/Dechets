@@ -34,6 +34,10 @@ export interface AgentTerrain {
   motDePasseDefini?: boolean;
   peutCollecter: boolean;
   peutEncaisser: boolean;
+  /** Agent commercial (bureau) rattaché à une équipe de terrain. */
+  commercial?: boolean;
+  /** Peut inscrire de nouveaux abonnés depuis le terrain. */
+  peutInscrire?: boolean;
   aujourdhui: string;
   /** Connexion « en tant que » ouverte par un administrateur. */
   incarnation?: Incarnation | null;
@@ -53,6 +57,8 @@ export interface PassageTerrain {
     avenue: string;
     parcelle: string;
     repere: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
     commune: { nom: string };
   };
   equipe: { id: string; nom: string };

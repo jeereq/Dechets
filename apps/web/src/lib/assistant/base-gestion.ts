@@ -184,6 +184,42 @@ export const BASE_GESTION: Fiche[] = [
     pour: ['ADMIN'],
   },
   {
+    id: 'carte-abonnes',
+    titre: 'Comment voir les abonnés sur une carte ?',
+    mots: ['carte', 'geolocalisation', 'gps', 'position', 'localiser', 'itineraire', 'coordonnees', 'map'],
+    reponse: [
+      'Dans « Abonnés », le bouton « Carte » montre tous les abonnés dont la position est connue, avec les mêmes filtres que la liste. Touchez un point pour ouvrir sa fiche.',
+      'La position est relevée par l’agent sur place (« Enregistrer la position ici » dans l’application terrain), par l’abonné depuis son espace, ou placée par le bureau : dans la fiche, « Placer sur la carte ». « Itinéraire » ouvre le trajet jusqu’à l’entrée.',
+    ],
+  },
+  {
+    id: 'secteurs',
+    titre: 'Comment donner des quartiers et des avenues à une équipe ?',
+    mots: ['secteur', 'quartier', 'quartiers', 'avenue', 'avenues', 'zone equipe', 'rattacher', 'repartir'],
+    reponse: [
+      'Dans « Évacuations › Équipes », modifiez l’équipe, choisissez sa commune puis ouvrez « Secteur : quartiers et avenues ». Cochez des quartiers entiers et/ou des avenues : la liste vient des adresses des abonnés, avec leur nombre. Rien de coché : toute la commune.',
+      'Chaque nouvel abonné est alors rattaché tout seul à l’équipe de son avenue, sinon de son quartier. Pour les abonnés existants : détail de l’équipe › « Voir qui rattacher à cette équipe ».',
+    ],
+  },
+  {
+    id: 'actualites',
+    titre: 'Comment publier une actualité ?',
+    mots: ['actualite', 'actualites', 'publication', 'publier', 'annonce', 'nouvelle', 'fil', 'news'],
+    reponse: [
+      'Dans « Actualités », « Nouvelle publication » : titre, texte, photo et, si besoin, la version anglaise. Cochez qui la voit : site public, espace des abonnés, application des équipes.',
+      'Une publication en brouillon n’apparaît nulle part ; « Publier » la met en ligne, « Retirer » la cache sans la supprimer.',
+    ],
+  },
+  {
+    id: 'commercial-terrain',
+    titre: 'Comment mettre un agent commercial dans une équipe de terrain ?',
+    mots: ['commercial', 'agent commercial', 'prospection', 'inscrire terrain', 'inscription terrain', 'demarchage'],
+    reponse: [
+      'Dans « Équipe terrain », rattachez l’agent commercial à une équipe. Dans « Planning du jour », choisissez-le dans la colonne « Agent commercial » de l’équipe du jour.',
+      'Sur son téléphone, l’application terrain lui donne l’onglet « Inscrire » : il inscrit un nouvel abonné sur place, avec la position de l’entrée. Le compte arrive dans « Abonnés › À valider » ; la fiche indique qui l’a inscrit.',
+    ],
+  },
+  {
     id: 'equipe-site',
     titre: 'Comment modifier l’équipe affichée sur le site ?',
     mots: ['equipe du site', 'notre equipe', 'photo equipe', 'membres site', 'afficher sur le site'],

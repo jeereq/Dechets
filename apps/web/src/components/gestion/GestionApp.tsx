@@ -35,6 +35,7 @@ import { useVisite, VisiteGuidee } from '../aide/VisiteGuidee';
 import { BandeauIncarnation } from '../aide/BandeauIncarnation';
 import { estIncarne, revenirAMonCompte } from '@/lib/incarnation';
 import { ModaleEnTantQue } from './ModaleEnTantQue';
+import { VueActualites } from './VueActualites';
 import { BASE_GESTION } from '@/lib/assistant/base-gestion';
 import { BASE_GESTION_EN } from '@/lib/assistant/base-gestion-en';
 import { pourPoste } from '@/lib/assistant/moteur';
@@ -66,6 +67,7 @@ const GROUPES: Array<{ titre: string; entrees: Entree[] }> = [
     titre: trad('Site et zones'),
     entrees: [
       { page: 'zones', libelle: trad('Zones et contacts'), icone: 'zones', droits: ['zones.voir'] },
+      { page: 'actualites', libelle: trad('Actualités'), icone: 'actualites', droits: ['site.gerer'] },
       { page: 'realisations', libelle: trad('Réalisations'), icone: 'realisations', droits: ['site.gerer'] },
       { page: 'equipeSite', libelle: trad('Équipe dirigeante'), icone: 'equipeSite', droits: ['site.gerer'] },
     ],
@@ -285,6 +287,7 @@ export function GestionApp({ locale }: { locale: Locale }) {
         {courante === 'paiements' ? <VuePaiements ctx={ctx} /> : null}
         {courante === 'zones' ? <VueZones ctx={ctx} /> : null}
         {courante === 'realisations' ? <VueRealisations ctx={ctx} /> : null}
+        {courante === 'actualites' ? <VueActualites ctx={ctx} /> : null}
         {courante === 'equipe' ? <VueEquipe ctx={ctx} /> : null}
         {courante === 'equipeSite' ? <VueEquipeSite ctx={ctx} /> : null}
         {courante === 'reglages' ? <VueReglages ctx={ctx} /> : null}

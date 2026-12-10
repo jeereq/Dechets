@@ -3,7 +3,10 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { ErreurMetier, lire } from '../lib/erreurs.js';
 import { signerJeton } from '../lib/jeton.js';
+import { arrondir, corpsPosition } from '../lib/position.js';
 import { prochaineReference } from '../lib/references.js';
+import { equipePourAdresse } from '../lib/secteurs.js';
+import { publicationsPour } from './gestion/publications.js';
 import { exiger, sessionDe } from '../lib/session.js';
 import { env } from '../env.js';
 import { prisma } from '../prisma.js';
@@ -18,6 +21,8 @@ const corpsInscription = z.object({
   repere: z.string().trim().max(200).optional(),
   formule: z.enum(['PAR_PASSAGE', 'MENSUELLE']),
   langue: z.enum(['FR', 'EN']).default('FR'),
+  /** Position GPS du téléphone, si l'abonné l'a partagée en s'inscrivant de chez lui. */
+  position: corpsPosition.optional(),
 });
 
 const corpsProfil = z
@@ -60,6 +65,11 @@ export async function menagesRoutes(app: FastifyInstance) {
             repere: corps.repere || null,
             formule: corps.formule,
             langue: corps.langue,
+            // L'équipe dont le secteur couvre l'adresse (sinon le bureau choisira).
+            equipeId: await equipePourAdresse(commune.id, null, corps.avenue, tx),
+            ...(corps.position
+              ? { latitude: arrondir(corps.position.latitude), longitude: arrondir(corps.position.longitude), positionLe: new Date(), positionSource: 'ABONNE' as const }
+              : {}),
             // Le compte existe tout de suite, mais l'equipe verifie l'adresse avant de l'activer.
             statut: 'A_VALIDER',
             attendOuverture: commune.statut !== 'OUVERTE',
@@ -83,6 +93,23 @@ export async function menagesRoutes(app: FastifyInstance) {
     // La session de visiteur devient une session de menage.
     const jeton = signerJeton({ tel: session.tel, typ: 'MENAGE', id: menage.id }, env.SESSION_JOURS * 24 * 3600);
     return reply.status(201).send({ data: { jeton, menage: await profilMenage(menage.id) } });
+  });
+
+  /** L'abonné enregistre lui-même la position de son entrée, avec le GPS de son téléphone. */
+  app.put('/moi/position', { preHandler: exiger('MENAGE') }, async (request, reply) => {
+    const session = sessionDe(request);
+    const pos = lire(corpsPosition, request.body);
+    await prisma.menage.update({
+      where: { id: session.id as string },
+      data: { latitude: arrondir(pos.latitude), longitude: arrondir(pos.longitude), positionLe: new Date(), positionSource: 'ABONNE' },
+    });
+    return reply.send({ data: await profilMenage(session.id as string) });
+  });
+
+  /** Les actualités publiées pour les abonnés. */
+  app.get('/moi/actualites', { preHandler: exiger('MENAGE') }, async (request, reply) => {
+    const { page } = lire(z.object({ page: z.coerce.number().int().min(1).default(1) }), request.query);
+    return reply.send({ data: await publicationsPour('abonnes', 10, page) });
   });
 
   app.patch('/moi', { preHandler: exiger('MENAGE') }, async (request, reply) => {

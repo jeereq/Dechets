@@ -40,7 +40,7 @@ function CarteEquipe({
 
   const personnes = (poste: string) =>
     planning.personnel
-      .filter((p) => p.poste === poste || (poste === 'SUPERVISEUR' && p.poste === 'ADMIN'))
+      .filter((p) => (poste === 'COMMERCIAL' ? p.commercial : p.poste === poste || (poste === 'SUPERVISEUR' && p.poste === 'ADMIN')))
       .sort((x, y) => Number(y.equipeHabituelle === equipe.id) - Number(x.equipeHabituelle === equipe.id) || x.nom.localeCompare(y.nom));
   const libre = (p: { equipeId: string | null }) => p.equipeId === null || p.equipeId === equipe.id;
   const etiquette = (p: { nom: string; equipeHabituelle: string | null; equipeId: string | null }) =>
@@ -52,7 +52,7 @@ function CarteEquipe({
       () =>
         g(`/planning/${planning.date}/${equipe.id}`, {
           methode: 'PUT',
-          corps: { vehiculeId: s.vehiculeId || null, chauffeurId: s.chauffeurId || null, superviseurId: s.superviseurId || null, eboueurIds: s.eboueurIds },
+          corps: { vehiculeId: s.vehiculeId || null, chauffeurId: s.chauffeurId || null, superviseurId: s.superviseurId || null, eboueurIds: s.eboueurIds, commercialIds: s.commercialIds },
         }),
       tradf('{0} enregistrée pour {1}.', equipe.nom, longue(planning.date).toLowerCase()),
       onChange,
@@ -90,7 +90,7 @@ function CarteEquipe({
 
       {a && a.alertes.length > 0 ? (
         <ul className="gp-alertes">
-          {a.alertes.map((t) => <li key={t}>{t}</li>)}
+          {a.alertes.map((t) => <li key={t}>{trad(t)}</li>)}
         </ul>
       ) : null}
 
@@ -144,6 +144,22 @@ function CarteEquipe({
             ))}
           </select>
         </label>
+        {personnes('COMMERCIAL').length ? (
+          <label>
+            {trad('Agent commercial')}
+            <select
+              className="gs-champ"
+              disabled={ferme}
+              value={s.commercialIds[0] ?? ''}
+              onChange={(e) => setS({ ...s, commercialIds: e.target.value ? [e.target.value] : [] })}
+            >
+              <option value="">{trad('Aucun')}</option>
+              {personnes('COMMERCIAL').map((p) => (
+                <option key={p.id} value={p.id} disabled={!libre(p) && !s.commercialIds.includes(p.id)}>{etiquette(p)}</option>
+              ))}
+            </select>
+          </label>
+        ) : null}
       </div>
 
       <fieldset className="gp-eboueurs" disabled={ferme}>
