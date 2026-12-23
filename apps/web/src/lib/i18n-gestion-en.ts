@@ -1415,4 +1415,6 @@ export const EN: Record<string, string> = {
   "Panne ou problème signalé sur le terrain, aux superviseurs et à la direction.": "Breakdown or problem reported in the field, to supervisors and management.",
   "Actualités pour les équipes": "News for teams",
   "Une nouvelle publication pour les équipes de terrain.": "A new post for field teams.",
+  "Rubrique": "Topic",
+  "Sert de filtre sur la page Actualités du site.": "Used as a filter on the website’s News page.",
 };

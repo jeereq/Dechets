@@ -1,3 +1,4 @@
+import type { Rubrique } from '@benime/shared';
 import { appeler, ErreurApi, HORS_RESEAU } from './espace-api';
 import type { Incarnation } from './incarnation';
 
@@ -279,6 +280,7 @@ export interface PublicationGestion {
   texteEn: string | null;
   photo: string | null;
   video: string | null;
+  rubrique: Rubrique;
   publiee: boolean;
   publieLe: string | null;
   surSite: boolean;

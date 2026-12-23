@@ -3,7 +3,8 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { BandeauContact } from '@/components/BandeauContact';
 import { BoutonPartager } from '@/components/BoutonPartager';
-import { CarteActualitePublique, dateLisible, enLangue } from '@/components/ActualitesSite';
+import { CarteActualitePublique, dateLisible, enLangue, IconeRubrique, lienRubrique, nomRubrique } from '@/components/ActualitesSite';
+import { minutesDeLecture } from '@benime/shared';
 import { Entete } from '@/components/Entete';
 import { PiedDePage } from '@/components/PiedDePage';
 import { cheminActualite, getActualite, idDepuisChemin } from '@/lib/api';
@@ -34,41 +35,61 @@ export default async function DetailActualite({ params }: Parametres) {
   // Titre changé depuis : l'ancienne adresse mène à la nouvelle.
   if (decodeURIComponent(chemin) !== cheminActualite(a)) permanentRedirect(`${lien(locale, 'actualites')}/${cheminActualite(a)}`);
   const { titre, texte } = enLangue(a, locale);
+  const ta = t.actualites;
+  const rubrique = a.rubrique ?? 'ANNONCE';
+  const paragraphes = texte.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
 
   return (
     <>
       <Entete locale={locale} page="actualites" />
       <main>
-        <article className="section actu-detail">
-          <div className="conteneur actu-detail__conteneur">
-            <nav className="actu-detail__fil" aria-label={t.actualites.titre}>
-              <Link href={lien(locale, 'actualites')}>← {t.actualites.retour}</Link>
-            </nav>
-            <header className="actu-detail__tete">
-              <time className="actu__date" dateTime={a.publieLe ?? undefined}>
-                {dateLisible(a.publieLe, locale)}
-              </time>
+        <article className="actu-detail">
+          <header className={`actu-detail__bandeau actu-detail__bandeau--${rubrique.toLowerCase()}`}>
+            <div className="conteneur actu-detail__entete">
+              <nav className="actu-detail__fil" aria-label={ta.titre}>
+                <Link href={lien(locale, 'actualites')}>{ta.titre}</Link>
+                <span aria-hidden="true">/</span>
+                <Link href={lienRubrique(rubrique, locale)}>{nomRubrique(rubrique, locale)}</Link>
+              </nav>
+              <Link href={lienRubrique(rubrique, locale)} className={`actu__rubrique actu__rubrique--${rubrique.toLowerCase()} actu-detail__rubrique`}>
+                <IconeRubrique r={rubrique} taille={16} />
+                {nomRubrique(rubrique, locale)}
+              </Link>
               <h1 className="actu-detail__titre">{titre}</h1>
-            </header>
+              <p className="actu-detail__meta">
+                <span>{ta.par}</span>
+                <span aria-hidden="true">·</span>
+                <time dateTime={a.publieLe ?? undefined}>{dateLisible(a.publieLe, locale)}</time>
+                <span aria-hidden="true">·</span>
+                <span>{ta.minutes.replace('{n}', String(minutesDeLecture(texte)))}</span>
+              </p>
+            </div>
+          </header>
+
+          <div className="conteneur actu-detail__corps">
             {a.video ? (
               <video className="actu-detail__media" src={videoOptimisee(a.video)} poster={afficheVideo(a.video) ?? imageOptimisee(a.photo, 1200, 675)} controls playsInline preload="metadata" />
             ) : a.photo ? (
               <img className="actu-detail__media" src={imageOptimisee(a.photo, 1200, 675)} alt="" />
             ) : null}
             <div className="actu-detail__texte">
-              {texte
-                .split(/\n{2,}/)
-                .filter((p) => p.trim())
-                .map((p, i) => (
-                  <p key={i}>{p.trim()}</p>
-                ))}
+              {paragraphes.map((p, i) => (
+                <p key={i} className={i === 0 && paragraphes.length > 1 ? 'actu-detail__chapeau' : undefined}>
+                  {p}
+                </p>
+              ))}
             </div>
-            <div className="actu-detail__pied">
-              <BoutonPartager titre={titre} libelle={t.actualites.partager} copie={t.actualites.lienCopie} />
-              <Link className="bouton bouton--secondaire" href={lien(locale, 'actualites')}>
-                {t.actualites.retour}
-              </Link>
-            </div>
+            <footer className="actu-detail__pied">
+              <BoutonPartager titre={titre} libelle={ta.partager} copie={ta.lienCopie} copier={ta.copier} />
+              <div className="actu-detail__retours">
+                <Link className="bouton bouton--secondaire" href={lien(locale, 'actualites')}>
+                  ← {ta.retour}
+                </Link>
+                <Link className="actu-detail__lien-rubrique" href={lienRubrique(rubrique, locale)}>
+                  {ta.memeRubrique.replace('{r}', nomRubrique(rubrique, locale))} →
+                </Link>
+              </div>
+            </footer>
           </div>
         </article>
         {a.autres.length ? (

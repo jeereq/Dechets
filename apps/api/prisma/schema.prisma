@@ -331,6 +331,8 @@ model Publication {
   photo       String?
   /// Vidéo courte (Cloudinary, 60 s au plus).
   video       String?
+  /// Rubrique (filtre du site) : ANNONCE, COLLECTE, ENERGIE, ENTREPRISE, EVENEMENT ou CONSEIL.
+  rubrique    String    @default("ANNONCE")
   publiee     Boolean   @default(false)
   publieLe    DateTime?
   surSite     Boolean   @default(true)
@@ -342,6 +344,7 @@ model Publication {
   modifieLe DateTime @updatedAt
 
   @@index([publiee, publieLe])
+  @@index([rubrique])
 }
 
 /// Un vehicule reel de BENIME (le type camion / tricycle de l'equipe n'en est que l'habitude).

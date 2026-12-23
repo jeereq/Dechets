@@ -1,4 +1,4 @@
-import { COMMUNES_KINSHASA, type CommunePublique } from '@benime/shared';
+import { COMMUNES_KINSHASA, type CommunePublique, type Rubrique } from '@benime/shared';
 import { suivre } from './chargement';
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
@@ -65,16 +65,34 @@ export interface ActualitePublique {
   texteEn: string | null;
   photo: string | null;
   video?: string | null;
+  rubrique?: Rubrique;
   publieLe: string | null;
 }
 
+export interface FiltresActualites {
+  q?: string;
+  rubrique?: Rubrique;
+  annee?: number;
+  ordre?: 'recentes' | 'anciennes';
+}
+
+export interface FilActualites {
+  total: number;
+  page: number;
+  taille: number;
+  elements: ActualitePublique[];
+  /** Combien par rubrique (avec la recherche et l'année), années qui ont des publications, total sans filtre. */
+  filtres?: { rubriques: Partial<Record<Rubrique, number>>; annees: number[]; tout: number };
+}
+
 /** Les publications du fil d'actualités affichées sur le site (page Actualités et accueil). */
-export function getActualites(page = 1, taille = 9) {
-  return lire<{ total: number; page: number; taille: number; elements: ActualitePublique[] }>(
-    `/actualites?page=${page}&taille=${taille}`,
-    { total: 0, page, taille, elements: [] },
-    60,
-  );
+export function getActualites(page = 1, taille = 9, f: FiltresActualites = {}) {
+  const p = new URLSearchParams({ page: String(page), taille: String(taille) });
+  if (f.q) p.set('q', f.q);
+  if (f.rubrique) p.set('rubrique', f.rubrique);
+  if (f.annee) p.set('annee', String(f.annee));
+  if (f.ordre && f.ordre !== 'recentes') p.set('ordre', f.ordre);
+  return lire<FilActualites>(`/actualites?${p}`, { total: 0, page, taille, elements: [] }, 60);
 }
 
 /** Adresse d'une actualité : son titre lisible, puis son identifiant (seul l'identifiant compte). */

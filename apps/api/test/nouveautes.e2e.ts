@@ -143,6 +143,28 @@ try {
   assert.equal((await appel('DELETE', `/gestion/publications/${pBr}`, tAdmin)).statut, 204);
   ok('publications : chacune à son public (site, abonnés, équipes) ; brouillons hors ligne');
 
+  // --- filtres et détail sur le site ---------------------------------------------------
+  r = await appel('POST', '/gestion/publications', tAdmin, { titre: 'Test actu panneaux solaires', texte: 'Le solaire crée des emplois.', rubrique: 'ENERGIE', surSite: true, publiee: true });
+  const pEn = r.corps.data.id as string;
+  assert.equal(r.corps.data.rubrique, 'ENERGIE');
+  assert.equal((await appel('POST', '/gestion/publications', tAdmin, { titre: 'Test actu rubrique', texte: 'Inconnue.', rubrique: 'SPORT' })).statut, 400);
+  let f = await appel('GET', '/actualites?rubrique=ENERGIE');
+  assert.ok(ids(f).includes(pEn) && !ids(f).includes(pSite));
+  assert.ok(f.corps.data.filtres.rubriques.ENERGIE >= 1 && f.corps.data.filtres.annees.length >= 1);
+  f = await appel('GET', `/actualites?q=${encodeURIComponent('PANNEAUX sol')}`);
+  assert.ok(ids(f).includes(pEn) && !ids(f).includes(pSite));
+  f = await appel('GET', '/actualites?annee=2020');
+  assert.equal(f.corps.data.total, 0);
+  f = await appel('GET', '/actualites?rubrique=INCONNUE&ordre=anciennes');
+  assert.equal(f.statut, 200);
+  const d = await appel('GET', `/actualites/${pEn}`);
+  assert.equal(d.statut, 200);
+  assert.equal(d.corps.data.rubrique, 'ENERGIE');
+  assert.ok(!d.corps.data.autres.some((x: any) => x.id === pEn));
+  assert.equal((await appel('GET', `/actualites/${pEq}`)).statut, 404);
+  await appel('DELETE', `/gestion/publications/${pEn}`, tAdmin);
+  ok('site : filtres par rubrique, recherche et année ; détail d’une actualité (pas celles réservées aux équipes)');
+
   // --- agent commercial dans l'équipe de terrain -----------------------------------------------
   const tCom = await session(TEL.com);
   r = await appel('GET', '/terrain/moi', tCom);

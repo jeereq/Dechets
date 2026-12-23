@@ -1,9 +1,10 @@
 'use client';
 
+import { LIBELLES_RUBRIQUE, RUBRIQUES, type Rubrique } from '@benime/shared';
 import { useState } from 'react';
 import { g, type Page, type PublicationGestion } from '@/lib/gestion-api';
 import { afficheVideo, imageOptimisee, videoOptimisee } from '@/lib/images';
-import { trad, tradf } from '@/lib/i18n-gestion';
+import { langueGestion, trad, tradf } from '@/lib/i18n-gestion';
 import { ChampImage, ChampVideo } from './ChampImage';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { BoutonDetail, cliquable, Lignes, Tiroir } from './Fiche';
@@ -19,6 +20,7 @@ const VIDE: Saisie = {
   texteEn: '',
   photo: null,
   video: null,
+  rubrique: 'ANNONCE',
   publiee: false,
   surSite: true,
   pourAbonnes: true,
@@ -51,7 +53,7 @@ export function VueActualites({ ctx }: { ctx: ContexteGestion }) {
     setS(
       p === 'nouvelle'
         ? VIDE
-        : { titre: p.titre, texte: p.texte, titreEn: p.titreEn ?? '', texteEn: p.texteEn ?? '', photo: p.photo, video: p.video, publiee: p.publiee, surSite: p.surSite, pourAbonnes: p.pourAbonnes, pourEquipes: p.pourEquipes },
+        : { titre: p.titre, texte: p.texte, titreEn: p.titreEn ?? '', texteEn: p.texteEn ?? '', photo: p.photo, video: p.video, rubrique: p.rubrique ?? 'ANNONCE', publiee: p.publiee, surSite: p.surSite, pourAbonnes: p.pourAbonnes, pourEquipes: p.pourEquipes },
     );
   }
 
@@ -113,6 +115,17 @@ export function VueActualites({ ctx }: { ctx: ContexteGestion }) {
             );
           }}
         >
+          <label>
+            {trad('Rubrique')}
+            <select className="gs-champ" value={s.rubrique} onChange={(e) => setS({ ...s, rubrique: e.target.value as Rubrique })}>
+              {RUBRIQUES.map((r) => (
+                <option key={r} value={r}>
+                  {LIBELLES_RUBRIQUE[r][langueGestion()]}
+                </option>
+              ))}
+            </select>
+            <span className="gs-discret">{trad('Sert de filtre sur la page Actualités du site.')}</span>
+          </label>
           <label>
             {trad('Titre')}
             <input className="gs-champ" value={s.titre} onChange={(e) => setS({ ...s, titre: e.target.value })} required minLength={3} maxLength={140} autoFocus />
@@ -183,7 +196,7 @@ export function VueActualites({ ctx }: { ctx: ContexteGestion }) {
               </div>
               <p className="gs-demande__corps gs-actu__texte">{p.texte}</p>
               <p className="gs-discret">
-                {p.publieLe ? tradf('Publiée le {0}', dateFr(p.publieLe)) : tradf('Créée le {0}', dateFr(p.creeLe))} · {publics(p)}
+                {LIBELLES_RUBRIQUE[p.rubrique ?? 'ANNONCE']?.[langueGestion()]} · {p.publieLe ? tradf('Publiée le {0}', dateFr(p.publieLe)) : tradf('Créée le {0}', dateFr(p.creeLe))} · {publics(p)}
               </p>
               <div className="gs-actions-ligne">
                 {actions(p)}
