@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { agentDe, exigerDroit, pagination } from '../../lib/acces.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
-import { imageFacultative } from '../../lib/medias.js';
+import { imageFacultative, videoFacultative } from '../../lib/medias.js';
 import { prisma } from '../../prisma.js';
 
 const corps = z.object({
@@ -12,6 +12,7 @@ const corps = z.object({
   titreEn: z.string().trim().max(140).nullable().optional(),
   texteEn: z.string().trim().max(4000).nullable().optional(),
   photo: imageFacultative,
+  video: videoFacultative,
   surSite: z.boolean().default(true),
   pourAbonnes: z.boolean().default(true),
   pourEquipes: z.boolean().default(false),
@@ -25,6 +26,7 @@ const CHAMPS = {
   titreEn: true,
   texteEn: true,
   photo: true,
+  video: true,
   publieLe: true,
 } as const;
 
@@ -45,7 +47,7 @@ export async function publicationsPour(publicVise: 'site' | 'abonnes' | 'equipes
 export async function publicationsGestion(app: FastifyInstance) {
   const chef = { preHandler: exigerDroit('site.gerer') };
 
-  app.get('/publications', chef, async (request, reply) => {
+  app.get('/publications', { preHandler: exigerDroit('site.gerer', 'site.voir') }, async (request, reply) => {
     const { take, skip, page, taille } = pagination(request.query);
     const [total, elements] = await Promise.all([
       prisma.publication.count(),

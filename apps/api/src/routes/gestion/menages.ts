@@ -82,8 +82,15 @@ const corpsMaj = z
     equipeId: z.string().min(1).nullable(),
     formule: z.enum(['PAR_PASSAGE', 'MENSUELLE']),
     nom: z.string().trim().min(2).max(120),
+    telephone: telephoneSchema,
+    communeSlug: z.string().trim().min(1),
     quartier: z.string().trim().max(80).nullable(),
+    avenue: z.string().trim().min(2, 'Le nom de l’avenue').max(120),
+    parcelle: z.string().trim().min(1, 'Le numéro de parcelle').max(40),
     repere: z.string().trim().max(200).nullable(),
+    langue: z.enum(['FR', 'EN']),
+    alerteSms: z.boolean(),
+    alerteWa: z.boolean(),
     /** Position placée ou corrigée sur la carte par le bureau (null : l'effacer). */
     position: corpsPosition.nullable(),
     ...champsAbonnement,
@@ -173,6 +180,7 @@ export async function menagesGestion(app: FastifyInstance) {
 
   app.get('/menages', { preHandler: exigerDroit('abonnes.voir') }, async (request, reply) => {
     const f = lire(filtres, request.query);
+    const montants = aDroit(request, 'abonnes.montants');
     const { take, skip, page, taille } = pagination(request.query);
 
     const where: Prisma.MenageWhereInput = {
@@ -223,9 +231,10 @@ export async function menagesGestion(app: FastifyInstance) {
           parcelle: m.parcelle,
           formule: m.formule,
           typeAbonne: m.typeAbonne,
-          prix: m.prix,
-          prixDevise: m.prixDevise,
-          credit: m.credit,
+          // Sans le droit « voir les montants », ni prix ni crédit ne quittent le serveur.
+          prix: montants ? m.prix : null,
+          prixDevise: montants ? m.prixDevise : null,
+          credit: montants ? m.credit : null,
           statut: m.statut,
           equipe: m.equipe,
           creeLe: m.creeLe,
@@ -294,6 +303,11 @@ export async function menagesGestion(app: FastifyInstance) {
       },
     });
     if (!m) throw new ErreurMetier(404, 'Abonné introuvable.');
+    if (!aDroit(request, 'abonnes.montants')) {
+      return reply.send({
+        data: { ...m, prix: null, prixDevise: null, credit: null, paiements: m.paiements.map((p) => ({ ...p, montant: null, montantDevise: null })) },
+      });
+    }
     return reply.send({ data: m });
   });
 
@@ -304,9 +318,19 @@ export async function menagesGestion(app: FastifyInstance) {
       const equipe = await prisma.equipe.findUnique({ where: { id: corps.equipeId } });
       if (!equipe) throw new ErreurMetier(404, 'Équipe introuvable');
     }
-    const actuel = await prisma.menage.findUnique({ where: { id }, select: { formule: true, evacuationsParSemaine: true, joursPassage: true } });
+    const actuel = await prisma.menage.findUnique({ where: { id }, select: { formule: true, evacuationsParSemaine: true, joursPassage: true, telephone: true } });
     if (!actuel) throw new ErreurMetier(404, 'Abonné introuvable.');
-    const { tarifId, prix, prixDevise, evacuationsParSemaine, joursPassage, position, ...simples } = corps;
+    const { tarifId, prix, prixDevise, evacuationsParSemaine, joursPassage, position, communeSlug, telephone, ...simples } = corps;
+    let communeId: string | undefined;
+    if (communeSlug) {
+      const commune = await prisma.commune.findUnique({ where: { slug: communeSlug }, select: { id: true } });
+      if (!commune) throw new ErreurMetier(404, 'Commune inconnue.');
+      communeId = commune.id;
+    }
+    const nouveauTel = telephone && telephone !== actuel.telephone ? telephone : undefined;
+    if (nouveauTel && (await prisma.menage.findUnique({ where: { telephone: nouveauTel }, select: { id: true } }))) {
+      throw new ErreurMetier(409, 'Ce numéro de téléphone a déjà un compte d’abonné.');
+    }
     const formule = corps.formule ?? actuel.formule;
     const touche = [tarifId, prix, prixDevise, evacuationsParSemaine, joursPassage].some((v) => v !== undefined) || corps.formule !== undefined;
     const abonnement = touche
@@ -324,6 +348,8 @@ export async function menagesGestion(app: FastifyInstance) {
         where: { id },
         data: {
           ...simples,
+          ...(communeId ? { communeId } : {}),
+          ...(nouveauTel ? { telephone: nouveauTel } : {}),
           ...(position === null
             ? { latitude: null, longitude: null, positionLe: null, positionSource: null }
             : position
@@ -339,6 +365,13 @@ export async function menagesGestion(app: FastifyInstance) {
             : {}),
         },
       });
+      // Nouveau numéro : le mot de passe suit l'abonné (s'il n'existe pas déjà pour ce numéro).
+      if (nouveauTel) {
+        const ancien = await prisma.identifiant.findUnique({ where: { telephone: actuel.telephone } });
+        if (ancien && !(await prisma.identifiant.findUnique({ where: { telephone: nouveauTel } }))) {
+          await prisma.identifiant.update({ where: { telephone: actuel.telephone }, data: { telephone: nouveauTel } });
+        }
+      }
       return reply.send({ data: { id: m.id, statut: m.statut, equipeId: m.equipeId, formule: m.formule } });
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') {
@@ -346,6 +379,33 @@ export async function menagesGestion(app: FastifyInstance) {
       }
       throw e;
     }
+  });
+
+  /**
+   * Supprimer un abonné : seulement s'il n'a encore rien (ni paiement, ni passage, ni demande, ni achat) ;
+   * sinon on le résilie, pour garder son historique et la comptabilité.
+   */
+  app.delete('/menages/:id', { preHandler: exigerDroit('abonnes.gerer') }, async (request, reply) => {
+    const { id } = lire(z.object({ id: z.string().min(1) }), request.params);
+    const m = await prisma.menage.findUnique({
+      where: { id },
+      select: { id: true, telephone: true, _count: { select: { paiements: true, passages: true, demandes: true, ventes: true, avis: true } } },
+    });
+    if (!m) throw new ErreurMetier(404, 'Abonné introuvable.');
+    const c = m._count;
+    if (c.paiements + c.passages + c.demandes + c.ventes + c.avis > 0) {
+      throw new ErreurMetier(409, 'Cet abonné a déjà un historique (paiements, passages ou demandes) : résiliez-le au lieu de le supprimer.');
+    }
+    // Le mot de passe est rangé par numéro : on le garde si un membre du personnel a le même numéro.
+    const aussiPersonnel = (await prisma.personnel.count({ where: { telephone: m.telephone } })) > 0;
+    await prisma.$transaction([
+      prisma.notification.deleteMany({ where: { menageId: id } }),
+      prisma.menage.delete({ where: { id } }),
+      ...(aussiPersonnel
+        ? []
+        : [prisma.identifiant.deleteMany({ where: { telephone: m.telephone } }), prisma.codeConnexion.deleteMany({ where: { telephone: m.telephone } })]),
+    ]);
+    return reply.send({ data: { supprime: true } });
   });
 
   /**

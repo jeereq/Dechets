@@ -24,6 +24,7 @@ export const OBJETS: Record<string, string> = {
   PASSAGE: trad('Passage'),
   ABONNEMENT: trad('Abonnement'),
   RECHARGE_CREDIT: trad('Recharge de crédit'),
+  FOURNITURE: trad('Achat de fournitures'),
 };
 
 /** Le mois en cours, « 2026-12 », à l'heure de Kinshasa. */
@@ -130,7 +131,7 @@ export const POINT_DE_CONTROLE: Record<string, string> = {
   carrosserie: trad('Carrosserie, benne ou plateau'),
   proprete: trad('Véhicule propre'),
 };
-export const CATEGORIE_EQUIPEMENT: Record<string, string> = { EPI: trad('Protection'), OUTIL: trad('Outil') };
+export const CATEGORIE_EQUIPEMENT: Record<string, string> = { EPI: trad('Protection'), OUTIL: trad('Outil'), TENUE: trad('Tenue'), FOURNITURE: trad('Fournitures') };
 
 export const TYPE_ENTRETIEN: Record<string, string> = {
   VIDANGE: trad('Vidange'),

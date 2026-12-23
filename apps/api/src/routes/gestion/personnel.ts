@@ -36,7 +36,7 @@ async function roleDemande(request: FastifyRequest, corps: { roleId?: string | n
 export async function personnelGestion(app: FastifyInstance) {
   const chef = { preHandler: exigerDroit('personnel.gerer') };
 
-  app.get('/personnel', { preHandler: exigerDroit('personnel.gerer', 'parc.gerer', 'planning.gerer') }, async (_request, reply) => {
+  app.get('/personnel', { preHandler: exigerDroit('personnel.gerer', 'personnel.voir', 'parc.gerer', 'planning.gerer') }, async (_request, reply) => {
     const gens = await prisma.personnel.findMany({
       orderBy: [{ actif: 'desc' }, { nom: 'asc' }],
       include: { equipe: { select: { id: true, nom: true } }, role: { select: { id: true, nom: true } } },

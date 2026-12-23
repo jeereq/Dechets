@@ -44,6 +44,7 @@ export function Barre({
   onSortie,
   onEnTantQue,
   locale,
+  pastilles = {},
 }: {
   groupes: GroupeMenu[];
   courante: PageGestion;
@@ -57,6 +58,8 @@ export function Barre({
   /** Administrateur sous son propre compte : ouvre « Se connecter en tant que ». */
   onEnTantQue?: () => void;
   locale: Locale;
+  /** Petits nombres à côté d'une page (notifications non lues…). */
+  pastilles?: Partial<Record<PageGestion, number>>;
 }) {
   // En mode réduit, un libellé flottant (position fixe : la liste défile, elle couperait une bulle normale).
   const [bulle, setBulle] = useState<{ texte: string; x: number; y: number } | null>(null);
@@ -88,6 +91,11 @@ export function Barre({
     >
       <IconeGestion nom={icone} />
       <span className="gs-menu__texte">{libelle}</span>
+      {pastilles[page] ? (
+        <span className="gs-menu__pastille" aria-label={tradf('{0} non lue(s)', pastilles[page])}>
+          {pastilles[page]! > 99 ? '99+' : pastilles[page]}
+        </span>
+      ) : null}
     </button>
   );
 

@@ -36,7 +36,7 @@ export async function tourneesGestion(app: FastifyInstance) {
 
   // --- equipes ---------------------------------------------------------------
 
-  app.get('/equipes', { preHandler: exigerDroit('tournees.gerer', 'abonnes.gerer', 'planning.gerer', 'personnel.gerer', 'demandes.traiter') }, async (_request, reply) => {
+  app.get('/equipes', { preHandler: exigerDroit('tournees.gerer', 'abonnes.gerer', 'planning.gerer', 'personnel.gerer', 'personnel.voir', 'demandes.traiter') }, async (_request, reply) => {
     const equipes = await prisma.equipe.findMany({
       orderBy: { nom: 'asc' },
       include: {
@@ -306,6 +306,71 @@ export async function tourneesGestion(app: FastifyInstance) {
         incidents: incidents.map((i) => ({ id: i.id, type: i.type, description: i.description, statut: i.statut, creeLe: i.creeLe, vehicule: i.vehicule?.nom ?? null, signalePar: i.signalePar.nom })),
       },
     });
+  });
+
+  /**
+   * Abonnés qu'on peut ajouter à l'évacuation d'une équipe un jour donné : actifs, sans passage ce jour-là.
+   * Ceux de l'équipe et de sa commune d'abord ; une recherche (nom, n°, avenue, téléphone) élargit à tous.
+   */
+  app.get('/tournees/:date/:equipeId/candidats', chef, async (request, reply) => {
+    const { date, equipeId } = lire(z.object({ date: dateSchema, equipeId: z.string().min(1) }), request.params);
+    const { q } = lire(z.object({ q: z.string().trim().max(60).optional() }), request.query);
+    const { debut, fin } = journee(date);
+    const equipe = await prisma.equipe.findUnique({ where: { id: equipeId }, select: { id: true, communeId: true } });
+    if (!equipe) throw new ErreurMetier(404, 'Équipe introuvable.');
+    const deja = await prisma.passage.findMany({ where: { date: { gte: debut, lt: fin } }, select: { menageId: true } });
+    const chiffres = (q ?? '').replace(/\D/g, '').replace(/^(243|0)/, '');
+    const candidats = await prisma.menage.findMany({
+      where: {
+        statut: 'ACTIF',
+        id: { notIn: deja.map((d) => d.menageId) },
+        ...(q
+          ? {
+              OR: [
+                { nom: { contains: q, mode: 'insensitive' } },
+                { code: { contains: q, mode: 'insensitive' } },
+                { avenue: { contains: q, mode: 'insensitive' } },
+                { quartier: { contains: q, mode: 'insensitive' } },
+                ...(chiffres.length >= 3 ? [{ telephone: { contains: chiffres } }] : []),
+              ],
+            }
+          : { OR: [{ equipeId: equipe.id }, ...(equipe.communeId ? [{ communeId: equipe.communeId }] : [])] }),
+      },
+      orderBy: [{ avenue: 'asc' }, { nom: 'asc' }],
+      take: 60,
+      select: { id: true, code: true, nom: true, telephone: true, quartier: true, avenue: true, parcelle: true, equipe: { select: { id: true, nom: true } }, commune: { select: { nom: true } } },
+    });
+    // L'équipe elle-même d'abord.
+    candidats.sort((x, y) => Number(y.equipe?.id === equipe.id) - Number(x.equipe?.id === equipe.id));
+    return reply.send({ data: candidats });
+  });
+
+  /** Ajoute des abonnés à l'évacuation d'une équipe ce jour-là (un abonné n'a qu'un passage par jour). */
+  app.post('/tournees/:date/:equipeId/passages', chef, async (request, reply) => {
+    const { date, equipeId } = lire(z.object({ date: dateSchema, equipeId: z.string().min(1) }), request.params);
+    const { menageIds } = lire(z.object({ menageIds: z.array(z.string().min(1)).min(1, 'Choisissez au moins un abonné.').max(200) }), request.body);
+    const { debut, fin } = journee(date);
+    if (!(await prisma.equipe.findUnique({ where: { id: equipeId }, select: { id: true } }))) throw new ErreurMetier(404, 'Équipe introuvable.');
+    const ids = [...new Set(menageIds)];
+    const [actifs, deja] = await Promise.all([
+      prisma.menage.findMany({ where: { id: { in: ids }, statut: 'ACTIF' }, select: { id: true } }),
+      prisma.passage.findMany({ where: { date: { gte: debut, lt: fin }, menageId: { in: ids } }, select: { menageId: true } }),
+    ]);
+    const pris = new Set(deja.map((d) => d.menageId));
+    const aCreer = actifs.map((m) => m.id).filter((id) => !pris.has(id));
+    if (aCreer.length) await prisma.passage.createMany({ data: aCreer.map((menageId) => ({ menageId, equipeId, date: debut })) });
+    return reply.status(201).send({ data: { ajoutes: aCreer.length, dejaPrevus: pris.size, ignores: ids.length - actifs.length } });
+  });
+
+  /** Retire un passage pas encore fait (abonné ajouté par erreur, absent prévu…). */
+  app.delete('/passages/:id', chef, async (request, reply) => {
+    const { id } = lire(z.object({ id: z.string().min(1) }), request.params);
+    const retire = await prisma.passage.deleteMany({ where: { id, statut: 'A_FAIRE' } });
+    if (retire.count === 0) {
+      const existe = await prisma.passage.findUnique({ where: { id }, select: { id: true } });
+      throw existe ? new ErreurMetier(409, 'Ce passage est déjà noté : il ne peut plus être retiré.') : new ErreurMetier(404, 'Passage introuvable.');
+    }
+    return reply.send({ data: { retire: true } });
   });
 
   /**

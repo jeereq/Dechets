@@ -82,6 +82,8 @@ export interface Menage {
   parcelle: string;
   repere: string | null;
   formule: Formule;
+  /** Jours d'évacuation (1 = lundi … 7 = dimanche) : les siens, sinon ceux de son équipe. */
+  joursPassage?: number[];
   langue: 'FR' | 'EN';
   alerteSms: boolean;
   alerteWa: boolean;

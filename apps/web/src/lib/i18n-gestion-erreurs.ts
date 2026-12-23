@@ -158,6 +158,12 @@ export const EN_API: Record<string, string> = {
   "Équipe introuvable": "Team not found",
   "Équipe introuvable.": "Team not found.",
   "Équipement introuvable.": "Equipment not found.",
+  "Fourniture introuvable.": "Supply item not found.",
+  "Seules les fournitures (catégorie « Fournitures ») se vendent aux abonnés.": "Only supplies (“Supplies” category) can be sold to subscribers.",
+  "Cet abonné a déjà un historique (paiements, passages ou demandes) : résiliez-le au lieu de le supprimer.": "This subscriber already has a history (payments, stops or requests): cancel their subscription instead of deleting them.",
+  "Ce passage est déjà noté : il ne peut plus être retiré.": "This stop is already recorded: it can no longer be removed.",
+  "Choisissez au moins un abonné.": "Choose at least one subscriber.",
+  "Vidéo : un envoi vers Cloudinary": "Video: an upload to Cloudinary",
 };
 
 /** Messages à trous : motif français → texte anglais ($1, $2… = parties capturées). */
@@ -183,6 +189,9 @@ export const ERREURS_EN: Array<[RegExp, string]> = [
   [/^Choisissez\ (.+?)\ jour(.+?)\ de\ passage\ pour\ (.+?)\ évacuation(.+?)\ par\ semaine\.$/, "Choose $1 pickup day$2 for $3 collection$4 per week."],
   [/^Choisissez\ un\ jour\ entre\ demain\ et\ dans\ (.+?)\ jours$/, "Choose a day between tomorrow and in $1 days"],
   [/^Il\ ne\ reste\ que\ (.+?)\ «\ (.+?)\ »\ disponible(.+?)\.$/, "Only $1 “$2” left available$3."],
+  [/^Il\ ne\ reste\ que\ (.+?)\ «\ (.+?)\ »\ en\ stock\.$/, "Only $1 “$2” left in stock."],
+  [/^Indiquez\ d’abord\ le\ prix\ de\ vente\ de\ «\ (.+?)\ »\.$/, "First set the sale price of “$1”."],
+  [/^Crédit\ insuffisant\ :\ (.+?)\ FC\ pour\ (.+?)\ FC\ à\ payer\.$/, "Not enough credit: $1 FC for $2 FC to pay."],
   [/^La\ devise\ (.+?)\ existe\ déjà\.$/, "The currency $1 already exists."],
   [/^La\ devise\ (.+?)\ n’est\ pas\ dans\ la\ liste\ des\ devises\ actives\.$/, "The currency $1 is not in the list of active currencies."],
   [/^Le\ compteur\ de\ retour\ \((.+?)\)\ est\ plus\ bas\ que\ celui\ du\ départ\ \((.+?)\)\.$/, "The return odometer ($1) is lower than at departure ($2)."],

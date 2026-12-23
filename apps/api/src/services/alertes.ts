@@ -64,8 +64,8 @@ const TEXTES: Record<Modele, { fr: (v: Record<string, string>) => string; en: (v
     en: (v) => `BENIME: request ${v.reference} received. We will tell you as soon as the pickup is scheduled.`,
   },
   demande_planifiee: {
-    fr: (v) => `BENIME : demande ${v.reference} planifiee le ${v.date}. Preparez vos sacs devant la parcelle.`,
-    en: (v) => `BENIME: request ${v.reference} scheduled for ${v.date}. Please leave your bags in front of the plot.`,
+    fr: (v) => `BENIME : demande ${v.reference} planifiee le ${v.date}. Préparez vos sacs poubelle.`,
+    en: (v) => `BENIME: request ${v.reference} scheduled for ${v.date}. Please get your rubbish bags ready.`,
   },
   demande_annulee: {
     fr: (v) => `BENIME : demande ${v.reference} annulee. ${v.montant} FC ont ete rendus a votre credit.`,

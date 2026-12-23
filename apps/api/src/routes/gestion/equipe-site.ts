@@ -31,7 +31,7 @@ const corps = z.object({
 export async function equipeSiteGestion(app: FastifyInstance) {
   const chef = { preHandler: exigerDroit('site.gerer') };
 
-  app.get('/equipe-site', chef, async (_request, reply) => {
+  app.get('/equipe-site', { preHandler: exigerDroit('site.gerer', 'site.voir') }, async (_request, reply) => {
     const membres = await prisma.membreSite.findMany({ orderBy: [{ ordre: 'asc' }, { creeLe: 'asc' }] });
     return reply.send({ data: membres });
   });

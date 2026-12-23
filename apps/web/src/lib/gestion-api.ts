@@ -150,18 +150,34 @@ export interface IncidentGestion {
 }
 
 export interface EquipementsGestion {
-  types: Array<{ id: string; nom: string; categorie: 'EPI' | 'OUTIL'; quantiteTotale: number; enDotation: number; disponible: number }>;
+  types: Array<{ id: string; nom: string; categorie: CategorieEquipement; prix: number | null; quantiteTotale: number; enDotation: number; disponible: number }>;
   dotations: Array<{
     id: string;
     type: string;
-    categorie: 'EPI' | 'OUTIL';
-    personne: { id: string; nom: string; poste: string };
+    categorie: CategorieEquipement;
+    personne: { id: string; nom: string; poste: string; role?: { nom: string } | null };
     quantite: number;
     remisLe: string;
     confirmeLe: string | null;
     note: string | null;
   }>;
+  /** Fournitures vendues aux abonnés (les 30 dernières). */
+  ventes: Array<{
+    id: string;
+    type: string;
+    menage: { id: string; code: string; nom: string };
+    quantite: number;
+    prixUnitaire: number;
+    montant: number;
+    reglement: 'ESPECES' | 'CREDIT';
+    paiement: { reference: string; montantDevise: number | null; deviseCode: string | null } | null;
+    agent: string;
+    creeLe: string;
+  }>;
 }
+
+/** Protection, outil, tenue (polo, képi) ou fourniture vendue aux abonnés (sachets). */
+export type CategorieEquipement = 'EPI' | 'OUTIL' | 'TENUE' | 'FOURNITURE';
 
 export interface Tableau {
   menagesActifs: number;
@@ -260,6 +276,7 @@ export interface PublicationGestion {
   titreEn: string | null;
   texteEn: string | null;
   photo: string | null;
+  video: string | null;
   publiee: boolean;
   publieLe: string | null;
   surSite: boolean;

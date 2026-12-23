@@ -18,7 +18,7 @@ const corps = z.object({
 export async function realisationsGestion(app: FastifyInstance) {
   const chef = { preHandler: exigerDroit('site.gerer') };
 
-  app.get('/realisations', chef, async (_request, reply) => {
+  app.get('/realisations', { preHandler: exigerDroit('site.gerer', 'site.voir') }, async (_request, reply) => {
     return reply.send({ data: await prisma.realisation.findMany({ orderBy: [{ date: 'desc' }, { id: 'asc' }] }) });
   });
 

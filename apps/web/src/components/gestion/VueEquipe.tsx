@@ -21,7 +21,8 @@ export function VueEquipe({ ctx }: { ctx: ContexteGestion }) {
   const donnables = (roles ?? []).filter(
     (r) => ctx.estAdmin || (!DIRECTION.includes(r.base) && r.droits.every((d) => ctx.peut(d))),
   );
-  const modifiable = (p: MembrePersonnel) => ctx.estAdmin || !DIRECTION.includes(p.poste) || p.id === ctx.agent.id;
+  const gere = ctx.peut('personnel.gerer');
+  const modifiable = (p: MembrePersonnel) => gere && (ctx.estAdmin || !DIRECTION.includes(p.poste) || p.id === ctx.agent.id);
 
   return (
     <>
@@ -35,10 +36,11 @@ export function VueEquipe({ ctx }: { ctx: ContexteGestion }) {
                 {trad('Gérer les rôles')}
               </button>
             ) : null}
-            <BoutonAjout onClick={() => setFiche('nouveau')}>{trad('Ajouter une personne')}</BoutonAjout>
+            {gere ? <BoutonAjout onClick={() => setFiche('nouveau')}>{trad('Ajouter une personne')}</BoutonAjout> : null}
           </>
         }
       />
+      {gere ? null : <p className="gs-lecture-seule">{trad('Lecture seule : vous voyez le personnel et la composition des équipes ; seuls les rôles qui gèrent le personnel peuvent ajouter, modifier ou désactiver.')}</p>}
 
       {donnees && donnees.length > 0 ? (
         <Chiffres
@@ -69,7 +71,7 @@ export function VueEquipe({ ctx }: { ctx: ContexteGestion }) {
       {!donnees ? (
         <Chargement erreur={erreur} onReessayer={recharger} forme="tableau" />
       ) : donnees.length === 0 ? (
-        <Vide icone="equipe" action={<BoutonAjout onClick={() => setFiche('nouveau')}>{trad('Ajouter une personne')}</BoutonAjout>}>{trad('Personne pour l’instant.')}</Vide>
+        <Vide icone="equipe" action={gere && <BoutonAjout onClick={() => setFiche('nouveau')}>{trad('Ajouter une personne')}</BoutonAjout>}>{trad('Personne pour l’instant.')}</Vide>
       ) : (
         <div className="gs-tableau-boite">
           <table className="gs-tableau">
@@ -106,9 +108,9 @@ export function VueEquipe({ ctx }: { ctx: ContexteGestion }) {
                           </button>
                         ) : null}
                       </span>
-                    ) : (
+                    ) : gere ? (
                       <span className="gs-discret">{trad('Direction')}</span>
-                    )}
+                    ) : null}
                   </td>
                 </tr>
               ))}

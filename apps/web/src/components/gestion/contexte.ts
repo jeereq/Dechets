@@ -19,6 +19,7 @@ export type PageGestion =
   | 'realisations'
   | 'actualites'
   | 'reglages'
+  | 'notifications'
   | 'compte';
 
 export interface ContexteGestion {

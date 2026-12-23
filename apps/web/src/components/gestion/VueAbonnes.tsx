@@ -26,6 +26,7 @@ import { useDevises } from './ChampMontant';
 import { ChampsAbonnement, corpsAbonnement, erreurAbonnement, rythme, useGrille, type SaisieAbonnement } from './ChampsAbonnement';
 import { FiltreZone } from './FiltreZone';
 import { FormulaireAbonne } from './FormulaireAbonne';
+import { ModaleInfosAbonne, SupprimerAbonne } from './InfosAbonne';
 import { BoutonAjout, Chargement, Chiffres, EnTete, Etat, ModaleFormulaire, Onglets, Pagination, Personne, Vide } from './Petits';
 import { langueGestion, localeDates, trad, tradf } from '@/lib/i18n-gestion';
 import { ouvrirEnTantQue, type EspaceIncarne } from '@/lib/incarnation';
@@ -37,6 +38,8 @@ export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
   const filtreZone = ctx.filtre?.valeur.startsWith('zone:') ? ctx.filtre.valeur.slice(5) : null;
   const [statut, setStatut] = useState(filtreZone === null ? (ctx.filtre?.valeur ?? '') : '');
   const [page, setPage] = useState(1);
+  // Les montants (prix convenu, crédit) restent au bureau : certains rôles de terrain ne les voient pas.
+  const voirMontants = ctx.peut('abonnes.montants');
   const [ouvert, setOuvert] = useState<string | null>(null);
   const [ajout, setAjout] = useState(false);
   const [zone, setZone] = useState(filtreZone ?? '');
@@ -159,7 +162,7 @@ export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
                 <th>{trad('Abonné')}</th>
                 <th>{trad('Adresse')}</th>
                 <th>{trad('Formule')}</th>
-                <th className="gs-droite">{trad('Montant')}</th>
+                {voirMontants ? <th className="gs-droite">{trad('Montant')}</th> : null}
                 <th>{trad('État')}</th>
               </tr>
             </thead>
@@ -176,7 +179,7 @@ export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
                     {m.avenue}, {m.parcelle}{m.quartier ? ` · ${m.quartier}` : ''} · {m.commune.nom}
                   </td>
                   <td>{FORMULE[m.formule]}{m.typeAbonne ? <span className="gs-discret">{trad(m.typeAbonne)}</span> : null}</td>
-                  <td className="gs-droite"><MontantContrat prix={m.prix} devise={m.prixDevise} formule={m.formule} devises={devises} /></td>
+                  {voirMontants ? <td className="gs-droite"><MontantContrat prix={m.prix} devise={m.prixDevise} formule={m.formule} devises={devises} /></td> : null}
                   <td>
                     <Etat statut={m.statut} libelle={STATUT_MENAGE[m.statut] ?? m.statut} />
                   </td>
@@ -211,6 +214,8 @@ function FicheAbonne({
   const [statut, setStatut] = useState<string | null>(null);
   const [equipeId, setEquipeId] = useState<string | null>(null);
   const [abonnement, setAbonnement] = useState(false);
+  const [infos, setInfos] = useState(false);
+  const montants = ctx.peut('abonnes.montants');
 
   const statutActuel = statut ?? m?.statut ?? 'ACTIF';
   const equipeActuelle = equipeId ?? m?.equipe?.id ?? '';
@@ -237,12 +242,22 @@ function FicheAbonne({
               <div><dt>{trad('Adresse')}</dt><dd>{m.avenue}{trad(', parcelle')}{' '}{m.parcelle}{m.quartier ? ` · ${m.quartier}` : ''} · {m.commune.nom}</dd></div>
               {m.repere ? <div><dt>{trad('Repère')}</dt><dd>{m.repere}</dd></div> : null}
               <div><dt>{trad('Formule')}</dt><dd>{FORMULE[m.formule]}{m.typeAbonne ? ` · ${trad(m.typeAbonne)}` : ''}</dd></div>
-              <div><dt>{trad('Prix à payer')}</dt><dd>{m.prix !== null ? <MontantContrat prix={m.prix} devise={m.prixDevise} formule={m.formule} devises={devisesFiche} detail /> : <span className="gs-discret">{trad('Non renseigné')}</span>}</dd></div>
+              {!montants ? null : <div><dt>{trad('Prix à payer')}</dt><dd>{m.prix !== null ? <MontantContrat prix={m.prix} devise={m.prixDevise} formule={m.formule} devises={devisesFiche} detail /> : <span className="gs-discret">{trad('Non renseigné')}</span>}</dd></div>}
               {m.formule === 'MENSUELLE' ? <div><dt>{trad('Évacuations')}</dt><dd>{rythme(m.evacuationsParSemaine, m.joursPassage) ?? <span className="gs-discret">{trad('Non renseignées')}</span>}</dd></div> : null}
-              {m.formule === 'PAR_PASSAGE' ? <div><dt>{trad('Crédit collecte')}</dt><dd>{formaterPrix(m.credit)}</dd></div> : null}
+              {m.formule === 'PAR_PASSAGE' && montants ? <div><dt>{trad('Crédit collecte')}</dt><dd>{formaterPrix(m.credit)}</dd></div> : null}
               <div><dt>{trad('Alertes')}</dt><dd>{[m.alerteSms ? 'SMS' : null, m.alerteWa ? trad('WhatsApp') : null].filter(Boolean).join(' + ') || trad('Aucune')} · {m.langue === 'EN' ? trad('English') : trad('Français')}</dd></div>
               <div><dt>{trad('Inscrit le')}</dt><dd>{dateFr(m.creeLe)}{m.inscritPar ? ` · ${tradf('sur le terrain par {0}', m.inscritPar.nom)}` : ''}</dd></div>
             </dl>
+            {ctx.peut('abonnes.gerer') ? (
+              <div className="gs-actions-ligne gs-fiche-actions">
+                <button type="button" className="gs-bouton" onClick={() => setInfos(true)}>
+                  {trad('Modifier les informations')}
+                </button>
+                {m.statut !== 'A_VALIDER' ? (
+                  <button type="button" className="gs-bouton" onClick={() => setAbonnement(true)}>
+                    {trad('Modifier l’abonnement')}
+                  </button>
+                ) : null}
 
             <PositionAbonne ctx={ctx} m={m} onChange={recharger} />
 
@@ -313,10 +328,31 @@ function FicheAbonne({
               </form>
             ) : null}
 
-            {ctx.peut('abonnes.gerer') && m.statut !== 'A_VALIDER' ? (
-              <button type="button" className="gs-bouton" onClick={() => setAbonnement(true)}>
-                {trad('Modifier l’abonnement')}
-              </button>
+                <SupprimerAbonne
+                  ctx={ctx}
+                  m={m}
+                  onSupprime={() => {
+                    onMaj();
+                    onFermer();
+                  }}
+                  onResilie={() => {
+                    recharger();
+                    onMaj();
+                  }}
+                />
+              </div>
+            ) : null}
+            {infos ? (
+              <ModaleInfosAbonne
+                ctx={ctx}
+                m={m}
+                onFermer={() => setInfos(false)}
+                onFini={() => {
+                  setInfos(false);
+                  recharger();
+                  onMaj();
+                }}
+              />
             ) : null}
             {ctx.estAdmin && !ctx.agent.incarnation ? (
               <button
@@ -363,7 +399,7 @@ function FicheAbonne({
               <ul className="gs-liste">
                 {m.paiements.map((p) => (
                   <li key={p.id}>
-                    {formaterPrix(p.montant)} · {MODES[p.mode] ?? p.mode} <Etat statut={p.statut} libelle={STATUT_PAIEMENT[p.statut] ?? p.statut} />
+                    {montants ? `${formaterPrix(p.montant)} · ` : ''}{MODES[p.mode] ?? p.mode} <Etat statut={p.statut} libelle={STATUT_PAIEMENT[p.statut] ?? p.statut} />
                     <span className="gs-discret">{p.reference} · {dateFr(p.creeLe)}</span>
                   </li>
                 ))}

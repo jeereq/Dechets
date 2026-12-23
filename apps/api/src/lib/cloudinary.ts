@@ -23,6 +23,7 @@ export function signerParametres(parametres: Record<string, string | number>, se
 }
 
 export type DossierMedia = 'equipe' | 'realisations' | 'personnel' | 'actualites';
+// La même signature sert aux images et aux vidéos courtes des actualités (envoi « video/upload »).
 
 /** Tout ce dont le navigateur a besoin pour envoyer une image, signe pour une minute. */
 export function preparerEnvoi(dossier: DossierMedia) {

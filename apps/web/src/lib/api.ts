@@ -61,6 +61,7 @@ export interface ActualitePublique {
   titreEn: string | null;
   texteEn: string | null;
   photo: string | null;
+  video?: string | null;
   publieLe: string | null;
 }
 

@@ -13,6 +13,7 @@ import { trad, tradf } from '@/lib/i18n-gestion';
 export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
   const { donnees, erreur, recharger } = useCharge<RealisationGestion[]>('/realisations', ctx);
   const { occupe, agir } = useAction(ctx);
+  const gere = ctx.peut('site.gerer');
   const [ajout, setAjout] = useState(false);
   const [detail, setDetail] = useState<string | null>(null);
   const [filtre, setFiltre] = useState<'toutes' | 'publiees' | 'brouillons'>('toutes');
@@ -30,8 +31,9 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
       <EnTete
         titre={trad('Réalisations')}
         aide={trad('Les chantiers et nettoyages montrés sur la page « Nos réalisations ». Une réalisation apparaît sur le site quand elle est publiée et qu’elle a ses deux photos ; sans aucune, la section disparaît.')}
-        actions={<BoutonAjout onClick={() => setAjout(true)}>{trad('Ajouter une réalisation')}</BoutonAjout>}
+        actions={gere ? <BoutonAjout onClick={() => setAjout(true)}>{trad('Ajouter une réalisation')}</BoutonAjout> : undefined}
       />
+      {gere ? null : <p className="gs-lecture-seule">{trad('Lecture seule : votre rôle permet de consulter cette page, pas de la modifier.')}</p>}
 
       {ajout ? (
         <ModaleFormulaire
@@ -100,7 +102,7 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
       {!donnees ? (
         <Chargement erreur={erreur} onReessayer={recharger} />
       ) : liste.length === 0 ? (
-        <Vide icone="realisations" action={donnees.length === 0 ? <BoutonAjout onClick={() => setAjout(true)}>{trad('Ajouter une réalisation')}</BoutonAjout> : undefined}>{donnees.length === 0 ? trad('Aucune réalisation enregistrée.') : trad('Aucune réalisation dans cet onglet.')}</Vide>
+        <Vide icone="realisations" action={donnees.length === 0 && gere ? <BoutonAjout onClick={() => setAjout(true)}>{trad('Ajouter une réalisation')}</BoutonAjout> : undefined}>{donnees.length === 0 ? trad('Aucune réalisation enregistrée.') : trad('Aucune réalisation dans cet onglet.')}</Vide>
       ) : (
         <ul className="gs-cartes-liste gs-cartes-liste--grille gs-cartes-liste--larges">
           {visibles.map((r) => (
@@ -123,7 +125,7 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
                     libelle={cle === 'photoAvant' ? trad('Photo avant') : trad('Photo après')}
                     valeur={r[cle]}
                     dossier="realisations"
-                    desactive={occupe}
+                    desactive={occupe || !gere}
                     onChange={(adresse) =>
                       agir(() => g(`/realisations/${r.id}`, { methode: 'PATCH', corps: { [cle]: adresse } }), adresse ? trad('Photo enregistrée.') : trad('Photo retirée.'), recharger).then(() => undefined)
                     }
@@ -131,15 +133,15 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
                 ))}
               </div>
               <div className="gs-actions-ligne">
-                <button
+                {gere ? <button
                   className="gs-bouton"
                   disabled={occupe}
                   onClick={() => void agir(() => g(`/realisations/${r.id}`, { methode: 'PATCH', corps: { publiee: !r.publiee } }), r.publiee ? trad('Retirée de la publication.') : trad('Publiée.'), recharger)}
                 >
                   {r.publiee ? trad('Dépublier') : trad('Publier')}
-                </button>
+                </button> : null}
                 <BoutonDetail onClick={() => setDetail(r.id)} />
-                <Confirmer libelle={trad('Supprimer')} question={trad('Supprimer définitivement cette réalisation ?')} occupe={occupe} onConfirme={() => void agir(() => g(`/realisations/${r.id}`, { methode: 'DELETE' }), trad('Réalisation supprimée.'), recharger)} />
+                {gere ? <Confirmer libelle={trad('Supprimer')} question={trad('Supprimer définitivement cette réalisation ?')} occupe={occupe} onConfirme={() => void agir(() => g(`/realisations/${r.id}`, { methode: 'DELETE' }), trad('Réalisation supprimée.'), recharger)} /> : null}
               </div>
             </li>
           ))}

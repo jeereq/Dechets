@@ -47,7 +47,7 @@ const doublon = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestErro
 export async function rolesGestion(app: FastifyInstance) {
   const gerer = { preHandler: exigerDroit('roles.gerer') };
 
-  app.get('/roles', { preHandler: exigerDroit('roles.gerer', 'personnel.gerer') }, async (_request, reply) => {
+  app.get('/roles', { preHandler: exigerDroit('roles.gerer', 'personnel.gerer', 'personnel.voir') }, async (_request, reply) => {
     const roles = await prisma.role.findMany({ orderBy: [{ creeLe: 'asc' }], include: { _count: { select: { personnel: { where: { actif: true } } } } } });
     return reply.send({ data: roles.map(present) });
   });

@@ -120,9 +120,11 @@ async function ouvrirSession(telephone: string, espace: 'MENAGE' | 'PERSONNEL' |
 export async function profilMenage(id: string) {
   const menage = await prisma.menage.findUnique({
     where: { id },
-    include: { commune: { select: { slug: true, nom: true, statut: true } } },
+    include: { commune: { select: { slug: true, nom: true, statut: true } }, equipe: { select: { jours: true } } },
   });
   if (!menage) return null;
+  // Jours d'évacuation : ceux de l'abonné, sinon ceux de son équipe.
+  const jours = (menage.joursPassage.length ? menage.joursPassage : (menage.equipe?.jours ?? [])).slice().sort((a, b) => a - b);
   return {
     id: menage.id,
     code: menage.code,
@@ -134,6 +136,7 @@ export async function profilMenage(id: string) {
     parcelle: menage.parcelle,
     repere: menage.repere,
     formule: menage.formule,
+    joursPassage: jours,
     langue: menage.langue,
     alerteSms: menage.alerteSms,
     alerteWa: menage.alerteWa,

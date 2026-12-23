@@ -20,6 +20,7 @@ import { Barre } from './Barre';
 import { IconeGestion, type NomIconeGestion } from './IconesGestion';
 import Image from 'next/image';
 import { VueCompte } from './VueCompte';
+import { VueNotifications } from './VueNotifications';
 import { VueEquipe } from './VueEquipe';
 import { VueEquipeSite } from './VueEquipeSite';
 import { VuePaiements } from './VuePaiements';
@@ -67,16 +68,17 @@ const GROUPES: Array<{ titre: string; entrees: Entree[] }> = [
     titre: trad('Site et zones'),
     entrees: [
       { page: 'zones', libelle: trad('Zones et contacts'), icone: 'zones', droits: ['zones.voir'] },
-      { page: 'actualites', libelle: trad('Actualités'), icone: 'actualites', droits: ['site.gerer'] },
-      { page: 'realisations', libelle: trad('Réalisations'), icone: 'realisations', droits: ['site.gerer'] },
-      { page: 'equipeSite', libelle: trad('Équipe dirigeante'), icone: 'equipeSite', droits: ['site.gerer'] },
+      { page: 'actualites', libelle: trad('Actualités'), icone: 'actualites', droits: ['site.gerer', 'site.voir'] },
+      { page: 'realisations', libelle: trad('Réalisations'), icone: 'realisations', droits: ['site.gerer', 'site.voir'] },
+      { page: 'equipeSite', libelle: trad('Équipe dirigeante'), icone: 'equipeSite', droits: ['site.gerer', 'site.voir'] },
     ],
   },
   {
     titre: trad('Administration'),
     entrees: [
-      { page: 'equipe', libelle: trad('Équipe terrain'), icone: 'equipe', droits: ['personnel.gerer'] },
+      { page: 'equipe', libelle: trad('Équipe terrain'), icone: 'equipe', droits: ['personnel.gerer', 'personnel.voir'] },
       { page: 'parc', libelle: trad('Parc et équipements'), icone: 'parc', droits: ['parc.gerer'] },
+      { page: 'notifications', libelle: trad('Notifications'), icone: 'cloche', droits: ['roles.gerer'] },
       { page: 'reglages', libelle: trad('Réglages'), icone: 'reglages', droits: ['reglages.gerer', 'roles.gerer'] },
     ],
   },
@@ -188,6 +190,24 @@ export function GestionApp({ locale }: { locale: Locale }) {
   // Un message de succès ne suit pas d'une page à l'autre.
   useEffect(() => setAnnonce(null), [page]);
 
+  // Direction : nombre de modifications (parc, équipements) faites par d'autres depuis sa dernière lecture.
+  const [nonLues, setNonLues] = useState(0);
+  const direction = etat.nom === 'connecte' && etat.agent.droits.includes('roles.gerer');
+  useEffect(() => {
+    if (!direction) return;
+    let fini = false;
+    const lire = () =>
+      void g<{ nombre: number }>('/activites/nonlues')
+        .then((r) => !fini && setNonLues(r.nombre))
+        .catch(() => undefined);
+    lire();
+    const minuterie = setInterval(lire, 60_000);
+    return () => {
+      fini = true;
+      clearInterval(minuterie);
+    };
+  }, [direction, page]);
+
   const [filtre, setFiltre] = useState<{ valeur: string; cle: number } | undefined>(undefined);
   const aller = useCallback((p: PageGestion, valeur?: string) => {
     setFiltre(valeur ? { valeur, cle: Date.now() } : undefined);
@@ -272,6 +292,7 @@ export function GestionApp({ locale }: { locale: Locale }) {
         onSortie={() => deconnecter()}
         onEnTantQue={estAdmin && !agent.incarnation ? () => setEnTantQue(true) : undefined}
         locale={locale}
+        pastilles={{ notifications: nonLues }}
       />
       <button type="button" className="gs-voile" tabIndex={-1} aria-label={trad('Fermer le menu')} onClick={() => setTiroir(false)} />
 
@@ -292,6 +313,7 @@ export function GestionApp({ locale }: { locale: Locale }) {
         {courante === 'equipeSite' ? <VueEquipeSite ctx={ctx} /> : null}
         {courante === 'reglages' ? <VueReglages ctx={ctx} /> : null}
         {courante === 'compte' ? <VueCompte ctx={ctx} /> : null}
+        {courante === 'notifications' ? <VueNotifications ctx={ctx} onLues={() => setNonLues(0)} /> : null}
       </main>
       </GuideDeLaPage.Provider>
       <Assistant

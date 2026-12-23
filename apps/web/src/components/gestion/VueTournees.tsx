@@ -13,6 +13,7 @@ import { ActionsPassage } from './ActionsPassage';
 import { DetailTournee } from './DetailTournee';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { dateFr, JOURS, POSTES, RESULTAT_PASSAGE, STATUT_PASSAGE } from './libelles';
+import { AjoutPassages } from './AjoutPassages';
 import { BoutonDetail, cliquable, Lignes, SectionDetail, Tiroir } from './Fiche';
 import { ChoixSecteur, RattacherSecteur } from './SecteurEquipe';
 import { BoutonAjout, Chargement, Chiffres, EnTete, Etat, ModaleFormulaire, Onglets, Personne, Vide, usePageLocale } from './Petits';
@@ -75,6 +76,7 @@ function Passages({ ctx, dateInitiale, equipeInitiale, detailInitial }: { ctx: C
   const [commune, setCommune] = useState('');
   const [recherche, setRecherche] = useState('');
   const [passageVu, setPassageVu] = useState<string | null>(null);
+  const [ajoutPour, setAjoutPour] = useState<{ id: string; nom: string } | 'choisir' | null>(null);
   const { donnees: equipes } = useCharge<EquipeGestion[]>('/equipes', ctx);
   const { donnees: tournees, recharger: rechargerTournees } = useCharge<TourneeDuJour[]>(`/tournees?date=${date}`, ctx);
   const { donnees, erreur, recharger: rechargerPassages } = useCharge<PassageGestion[]>(`/passages?date=${date}`, ctx);
@@ -126,6 +128,9 @@ function Passages({ ctx, dateInitiale, equipeInitiale, detailInitial }: { ctx: C
         >
           {trad('Préparer l’évacuation de ce jour')}
         </button>
+        <button type="button" className="gs-bouton" onClick={() => setAjoutPour('choisir')}>
+          {trad('Ajouter des abonnés')}
+        </button>
         <button type="button" className="gs-lien-fleche" onClick={() => ctx.aller('planning', date)}>
           {trad('Planning de ce jour')}
           <IconeGestion nom="droite" taille={16} />
@@ -154,6 +159,7 @@ function Passages({ ctx, dateInitiale, equipeInitiale, detailInitial }: { ctx: C
                 </p>
                 <div className="gs-actions-ligne">
                   <button type="button" className="gs-bouton gs-bouton--plein" onClick={() => setDetail(t.equipe.id)}>{trad('Voir le détail')}</button>
+                  <button type="button" className="gs-bouton" onClick={() => setAjoutPour({ id: t.equipe.id, nom: t.equipe.nom })}>{trad('Ajouter des abonnés')}</button>
                   {t.passages.total ? (
                     <button type="button" className="gs-bouton" onClick={() => setEquipeId(t.equipe.id)}>{trad('Ses passages')}</button>
                   ) : null}
@@ -273,6 +279,19 @@ function Passages({ ctx, dateInitiale, equipeInitiale, detailInitial }: { ctx: C
         </div>
       )}
       {barre}
+      {ajoutPour ? (
+        <AjoutPassages
+          ctx={ctx}
+          date={date}
+          equipe={ajoutPour === 'choisir' ? undefined : ajoutPour}
+          equipes={equipes ?? []}
+          onFermer={() => setAjoutPour(null)}
+          onFini={() => {
+            setAjoutPour(null);
+            recharger();
+          }}
+        />
+      ) : null}
       {(() => {
         const p = passageVu ? visibles.find((x) => x.id === passageVu) : undefined;
         if (!p) return null;

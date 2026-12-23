@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { construireApp } from '../src/app.js';
 import { prisma } from '../src/prisma.js';
 import { assurerRoles } from '../src/lib/roles.js';
+import { TOUS_LES_DROITS } from '@benime/shared';
 
 /** Rôles modifiables : création, droits appliqués aux pages, règles de direction. Données de test supprimées à la fin. */
 const app = await construireApp();
@@ -11,8 +12,8 @@ const appel = async (method: 'GET' | 'POST' | 'PATCH' | 'DELETE' | 'PUT', url: s
 };
 const ok = (m: string) => console.log('  ok  ' + m);
 
-const TEL = { admin: '+243819000081', sup: '+243819000082', com: '+243819000083', nouveau: '+243819000084' };
-const NOMS = ['TEST Commercial junior', 'TEST Caissier', 'TEST Renommé'];
+const TEL = { admin: '+243819000081', sup: '+243819000082', com: '+243819000083', nouveau: '+243819000084', chef: '+243819000085' };
+const NOMS = ['TEST Commercial junior', 'TEST Caissier', 'TEST Renommé', 'TEST Chef du personnel'];
 const nettoyer = async () => {
   await prisma.codeConnexion.deleteMany({ where: { telephone: { in: Object.values(TEL) } } });
   await prisma.personnel.deleteMany({ where: { telephone: { in: Object.values(TEL) } } });
@@ -25,6 +26,11 @@ await prisma.personnel.create({ data: { nom: 'Test Admin', telephone: TEL.admin,
 await prisma.personnel.create({ data: { nom: 'Test Sup', telephone: TEL.sup, poste: 'SUPERVISEUR', roleId: (await roleCode('SUPERVISEUR')).id } });
 const commercial = await roleCode('COMMERCIAL');
 await prisma.personnel.create({ data: { nom: 'Test Com', telephone: TEL.com, poste: 'BUREAU', roleId: commercial.id } });
+// Un responsable du personnel qui n'est pas de la direction : les règles « pas plus que ses propres droits » s'appliquent à lui.
+const roleChef = await prisma.role.create({
+  data: { nom: NOMS[3], base: 'BUREAU', droits: TOUS_LES_DROITS.filter((d) => d !== 'reglages.gerer' && d !== 'roles.gerer') },
+});
+await prisma.personnel.create({ data: { nom: 'Test Chef', telephone: TEL.chef, poste: 'BUREAU', roleId: roleChef.id } });
 
 async function session(telephone: string) {
   const c = await app.inject({ method: 'POST', url: '/auth/code', payload: { telephone } });
@@ -37,6 +43,20 @@ try {
   const tAdmin = await session(TEL.admin);
   const tSup = await session(TEL.sup);
   const tCom = await session(TEL.com);
+  const tChef = await session(TEL.chef);
+
+  // --- le superviseur voit l'équipe terrain et la vitrine du site, sans les modifier ---
+  assert.equal((await appel('GET', '/gestion/personnel', tSup)).statut, 200);
+  assert.equal((await appel('GET', '/gestion/roles', tSup)).statut, 200);
+  assert.equal((await appel('POST', '/gestion/personnel', tSup, { nom: 'Refusé', telephone: TEL.nouveau, poste: 'EBOUEUR' })).statut, 403);
+  const quelquun = (await prisma.personnel.findFirstOrThrow({ where: { telephone: TEL.com } })).id;
+  assert.equal((await appel('PATCH', `/gestion/personnel/${quelquun}`, tSup, { actif: false })).statut, 403);
+  for (const url of ['/gestion/equipe-site', '/gestion/realisations', '/gestion/publications']) {
+    assert.equal((await appel('GET', url, tSup)).statut, 200, url);
+  }
+  assert.equal((await appel('POST', '/gestion/equipe-site', tSup, { nom: 'Refusé', fonctionFr: 'Test' })).statut, 403);
+  assert.equal((await appel('POST', '/gestion/publications', tSup, { titre: 'Refusée', texte: 'Refusée' })).statut, 403);
+  ok('superviseur : voit le personnel, l’équipe dirigeante et les actualités ; ne les modifie pas, ne désactive personne');
 
   // --- l'agent commercial de départ ---------------------------------------------
   let r = await appel('GET', '/gestion/moi', tCom);
@@ -80,7 +100,7 @@ try {
   assert.equal((await appel('POST', '/gestion/roles', tAdmin, { nom: NOMS[0], base: 'BUREAU', droits: [] })).statut, 409);
   ok('rôle créé (droits dédoublonnés) ; droit inconnu, second administrateur et nom en double refusés');
 
-  r = await appel('POST', '/gestion/personnel', tSup, { nom: 'Nouveau Com', telephone: TEL.nouveau, roleId: junior.id });
+  r = await appel('POST', '/gestion/personnel', tChef, { nom: 'Nouveau Com', telephone: TEL.nouveau, roleId: junior.id });
   assert.equal(r.statut, 201, JSON.stringify(r.corps));
   const nouveau = r.corps.data.id as string;
   const tNouveau = await session(TEL.nouveau);
@@ -99,16 +119,16 @@ try {
 
   // --- règles de direction -------------------------------------------------------
   const sup = await roleCode('SUPERVISEUR');
-  assert.equal((await appel('PATCH', `/gestion/personnel/${nouveau}`, tSup, { roleId: sup.id })).statut, 403);
+  assert.equal((await appel('PATCH', `/gestion/personnel/${nouveau}`, tChef, { roleId: sup.id })).statut, 403);
   const admin = await roleCode('ADMIN');
   assert.equal((await appel('PATCH', `/gestion/roles/${admin.id}`, tAdmin, { droits: [] })).statut, 409);
   assert.equal((await appel('DELETE', `/gestion/roles/${admin.id}`, tAdmin)).statut, 409);
-  ok('un superviseur ne donne pas un rôle de direction ; le rôle Administrateur ne se modifie ni ne se supprime');
+  ok('un responsable du personnel (hors direction) ne donne pas un rôle de direction ; le rôle Administrateur ne se modifie ni ne se supprime');
 
   // Un rôle « caissier » aux droits que le superviseur n'a pas : il ne peut pas le donner.
   r = await appel('POST', '/gestion/roles', tAdmin, { nom: NOMS[1], base: 'BUREAU', droits: ['reglages.gerer'] });
   assert.equal(r.statut, 201);
-  assert.equal((await appel('PATCH', `/gestion/personnel/${nouveau}`, tSup, { roleId: r.corps.data.id })).statut, 403);
+  assert.equal((await appel('PATCH', `/gestion/personnel/${nouveau}`, tChef, { roleId: r.corps.data.id })).statut, 403);
   ok('on ne donne pas un rôle qui a plus de droits que le sien');
   assert.equal((await appel('DELETE', `/gestion/roles/${r.corps.data.id}`, tAdmin)).statut, 200);
   assert.equal((await appel('DELETE', `/gestion/roles/${junior.id}`, tAdmin)).statut, 409);
@@ -119,7 +139,7 @@ try {
   assert.equal((await appel('PUT', '/gestion/moi/photo', tCom, { photo })).statut, 200);
   assert.equal((await appel('GET', '/gestion/moi', tCom)).corps.data.photo, photo);
   assert.equal((await appel('PUT', '/gestion/moi/photo', tCom, { photo: 'https://exemple.com/x.jpg' })).statut, 400);
-  assert.equal((await appel('PATCH', `/gestion/personnel/${nouveau}`, tSup, { photo })).statut, 200);
+  assert.equal((await appel('PATCH', `/gestion/personnel/${nouveau}`, tChef, { photo })).statut, 200);
   const liste = (await appel('GET', '/gestion/personnel', tSup)).corps.data as any[];
   assert.equal(liste.find((p) => p.id === nouveau).photo, photo);
   ok('photo de profil : chacun la sienne, le responsable pour son équipe ; seules les images Cloudinary sont acceptées');

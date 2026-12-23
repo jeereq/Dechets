@@ -7,7 +7,8 @@ import { ActionsPassage } from './ActionsPassage';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { IconeGestion } from './IconesGestion';
 import { NIVEAU_CARBURANT, POINT_DE_CONTROLE, RESULTAT_PASSAGE, ROLE_AFFECTATION, STATUT_PASSAGE, TYPE_INCIDENT } from './libelles';
-import { Chargement, Etat, Personne, Vide, usePageLocale } from './Petits';
+import { AjoutPassages } from './AjoutPassages';
+import { Chargement, Confirmer, Etat, Personne, Vide, usePageLocale } from './Petits';
 import { localeDates, trad, tradf } from '@/lib/i18n-gestion';
 
 const heure = (iso: string | null) =>
@@ -30,6 +31,7 @@ export function DetailTournee({ ctx, date, equipeId, onRetour }: { ctx: Contexte
   const { occupe, agir } = useAction(ctx);
   const [etat, setEtat] = useState('');
   const [recherche, setRecherche] = useState('');
+  const [ajout, setAjout] = useState(false);
   const q = recherche.trim().toLowerCase();
   const filtres = (t?.passages ?? []).filter(
     (p) =>
@@ -71,6 +73,7 @@ export function DetailTournee({ ctx, date, equipeId, onRetour }: { ctx: Contexte
           <span className="gt-barre"><span style={{ width: `${avancement}%` }} /></span>
         </div>
         <div className="gs-actions-ligne">
+          <button type="button" className="gs-bouton gs-bouton--plein" onClick={() => setAjout(true)}>{trad('Ajouter des abonnés')}</button>
           <button type="button" className="gs-bouton" onClick={() => ctx.aller('planning', date)}>{trad('Planning de ce jour')}</button>
           {aValider.length > 0 ? (
             <button
@@ -190,6 +193,7 @@ export function DetailTournee({ ctx, date, equipeId, onRetour }: { ctx: Contexte
         <div className="gt-bloc__tete">
           <h3>{trad('Passages (')}{t.passages.length})</h3>
           <div className="gt-filtres">
+            <button type="button" className="gs-bouton" onClick={() => setAjout(true)}>{trad('+ Ajouter des abonnés')}</button>
             <select className="gs-champ" value={etat} onChange={(e) => setEtat(e.target.value)} aria-label={trad('État des passages')}>
               {ETATS.map((x) => (
                 <option key={x.id} value={x.id}>
@@ -202,7 +206,9 @@ export function DetailTournee({ ctx, date, equipeId, onRetour }: { ctx: Contexte
           </div>
         </div>
         {t.passages.length === 0 ? (
-          <Vide icone="tournees">{trad('Aucun passage pour cette équipe ce jour-là. « Préparer l’évacuation » crée la liste de ses abonnés.')}</Vide>
+          <Vide icone="tournees" action={<button type="button" className="gs-bouton gs-bouton--plein" onClick={() => setAjout(true)}>{trad('Ajouter des abonnés')}</button>}>
+            {trad('Aucun passage pour cette équipe ce jour-là. « Préparer l’évacuation » crée la liste de ses abonnés ; vous pouvez aussi en ajouter un par un.')}
+          </Vide>
         ) : filtres.length === 0 ? (
           <p className="gs-discret">{trad('Aucun passage ne correspond à ces filtres.')}</p>
         ) : (
@@ -249,7 +255,17 @@ export function DetailTournee({ ctx, date, equipeId, onRetour }: { ctx: Contexte
                       </span>
                     </td>
                     <td className="gs-droite">
-                      <ActionsPassage ctx={ctx} id={p.id} statut={p.statut} onFini={recharger} />
+                      <span className="gs-actions-ligne gs-actions-ligne--fin">
+                        <ActionsPassage ctx={ctx} id={p.id} statut={p.statut} onFini={recharger} />
+                        {p.statut === 'A_FAIRE' ? (
+                          <Confirmer
+                            libelle={trad('Retirer')}
+                            question={tradf('Retirer {0} de l’évacuation de ce jour ?', p.menage.nom)}
+                            occupe={occupe}
+                            onConfirme={() => void agir(() => g(`/passages/${p.id}`, { methode: 'DELETE' }), trad('Passage retiré.'), recharger)}
+                          />
+                        ) : null}
+                      </span>
                     </td>
                   </tr>
                 ))}
@@ -259,6 +275,18 @@ export function DetailTournee({ ctx, date, equipeId, onRetour }: { ctx: Contexte
         )}
         {barre}
       </section>
+      {ajout ? (
+        <AjoutPassages
+          ctx={ctx}
+          date={date}
+          equipe={{ id: t.equipe.id, nom: t.equipe.nom }}
+          onFermer={() => setAjout(false)}
+          onFini={() => {
+            setAjout(false);
+            recharger();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

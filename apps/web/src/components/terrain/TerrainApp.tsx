@@ -247,8 +247,11 @@ export function TerrainApp({ locale }: { locale: Locale }) {
     <div className="app tr">
       <header className="app-barre">
         <h1 className="app-barre__titre">BENIME Terrain</h1>
-        <button className="app-avatar" onClick={() => aller('moi')} aria-label="Mon profil" data-visite="moi">
-          {agent.photo ? <img src={imageOptimisee(agent.photo, 96, 96)} alt="" width={44} height={44} /> : agent.nom.trim().charAt(0).toUpperCase()}
+        <button className="app-moi" onClick={() => aller('moi')} data-visite="moi" aria-current={page === 'moi' ? 'page' : undefined}>
+          <span className="app-avatar" aria-hidden="true">
+            {agent.photo ? <img src={imageOptimisee(agent.photo, 96, 96)} alt="" width={44} height={44} /> : agent.nom.trim().charAt(0).toUpperCase()}
+          </span>
+          <span className="app-moi__libelle">Mon profil</span>
         </button>
       </header>
 

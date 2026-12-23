@@ -184,6 +184,45 @@ export const BASE_GESTION: Fiche[] = [
     pour: ['ADMIN'],
   },
   {
+    id: 'ajouter-passages',
+    titre: 'Comment ajouter des abonnés à une évacuation ?',
+    mots: ['ajouter menage', 'ajouter abonne', 'evacuation', 'planning evacuation', 'passage', 'tournee', 'retirer', 'ajouter au planning'],
+    pour: ['tournees.gerer'],
+    reponse: [
+      'Dans « Évacuations », choisissez le jour puis « Ajouter des abonnés » : en haut (vous choisissez l’équipe), sur la carte de l’équipe ou dans « Voir le détail ». Les abonnés de l’équipe et de sa commune sont proposés ; la recherche trouve n’importe quel abonné actif sans passage ce jour-là. Cochez-les puis « Ajouter ».',
+      'Un passage encore « à faire » se retire avec « Retirer » dans le détail de l’évacuation. « Préparer l’évacuation de ce jour » crée d’un coup les passages de tous les abonnés des équipes qui travaillent ce jour.',
+    ],
+  },
+  {
+    id: 'modifier-abonne',
+    titre: 'Comment modifier ou supprimer un abonné ?',
+    mots: ['modifier abonne', 'supprimer abonne', 'changer telephone', 'changer adresse', 'informations', 'coordonnees', 'resilier', 'effacer'],
+    pour: ['abonnes.gerer'],
+    reponse: [
+      'Ouvrez la fiche de l’abonné dans « Abonnés » : « Modifier les informations » change le nom, le téléphone, la commune, l’adresse, la langue et les alertes ; « Modifier l’abonnement » change la formule, le prix et les jours.',
+      'Un abonné sans paiement, passage ni demande se supprime (« Supprimer l’abonné »). S’il a un historique, on le résilie : le service s’arrête et l’historique reste.',
+    ],
+  },
+  {
+    id: 'vente-fournitures',
+    titre: 'Comment vendre des sachets poubelle à un abonné ?',
+    mots: ['sachet', 'sachets', 'sac poubelle', 'vendre', 'vente', 'fourniture', 'fournitures', 'tenue', 'polo', 'kepi'],
+    pour: ['parc.gerer'],
+    reponse: [
+      'Dans « Parc et équipements › Équipements », créez un équipement de catégorie « Fournitures » avec son prix de vente (les polos et képis vont dans « Tenue »).',
+      'Puis « Vendre à un abonné » : numéro d’abonné, quantité, et paiement sur place (un paiement « fournitures » est enregistré) ou sur son crédit. Les pièces sortent du stock.',
+    ],
+  },
+  {
+    id: 'notifications-direction',
+    titre: 'Où voir ce que l’équipe a modifié au parc ?',
+    mots: ['notification', 'notifications', 'alerte admin', 'modification', 'journal', 'historique parc', 'qui a modifie'],
+    pour: ['roles.gerer'],
+    reponse: [
+      'La page « Notifications » (menu Administration) liste chaque modification des véhicules, entretiens, pleins et équipements faite par une autre personne que vous, avec son auteur et l’heure. La pastille du menu compte les nouvelles.',
+    ],
+  },
+  {
     id: 'carte-abonnes',
     titre: 'Comment voir les abonnés sur une carte ?',
     mots: ['carte', 'geolocalisation', 'gps', 'position', 'localiser', 'itineraire', 'coordonnees', 'map'],

@@ -109,7 +109,7 @@ export function VueZones({ ctx }: { ctx: ContexteGestion }) {
           </table>
         </div>
       )}
-      {communesBarre}
+      {onglet === 'communes' ? communesBarre : null}
 
       {onglet !== 'messages' ? null : !contacts ? (
         <Chargement />

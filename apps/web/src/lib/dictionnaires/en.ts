@@ -607,6 +607,7 @@ export const en: DeepPartial<Dictionnaire> = {
         PASSAGE: 'Pickup',
         ABONNEMENT: 'Subscription',
         RECHARGE_CREDIT: 'Credit top-up',
+        FOURNITURE: 'Rubbish bag purchase',
       },
       statuts: {
         EN_ATTENTE: 'Pending',
@@ -662,6 +663,12 @@ export const en: DeepPartial<Dictionnaire> = {
       aide: 'Need help?',
       appeler: 'Call the service',
       fermer: 'Close',
+      abonne: 'Subscriber no. {code}',
+      jours: 'Collection days',
+      joursAucun: 'Not set yet: we will tell you by SMS.',
+      joursAide: 'Collections: {jours}.',
+      nomsJours: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+      monProfil: 'My profile',
     },
   },
   pied: {

@@ -175,14 +175,11 @@ export function EspaceApp({
       <header className="app-barre">
         <Image src="/logo-benime-mark.png" alt="" width={34} height={34} />
         <span className="app-barre__titre">My BENIME</span>
-        <button
-          className="app-avatar"
-          data-visite="profil"
-          onClick={() => aller('profil')}
-          aria-label={t.profil.titre}
-          aria-current={vue === 'profil' ? 'page' : undefined}
-        >
-          {initiale}
+        <button className="app-moi" data-visite="profil" onClick={() => aller('profil')} aria-current={vue === 'profil' ? 'page' : undefined}>
+          <span className="app-avatar" aria-hidden="true">
+            {initiale}
+          </span>
+          <span className="app-moi__libelle">{t.profil.monProfil}</span>
         </button>
       </header>
 

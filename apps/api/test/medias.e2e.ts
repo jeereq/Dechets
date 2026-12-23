@@ -32,7 +32,8 @@ const nettoyer = async () => {
   await prisma.realisation.deleteMany({ where: { lieu: 'Test Image' } });
 };
 await nettoyer();
-await prisma.personnel.create({ data: { nom: 'Test Chef', telephone: TEL, poste: 'SUPERVISEUR' } });
+// La vitrine du site se modifie à la direction (droit « site.gerer »).
+await prisma.personnel.create({ data: { nom: 'Test Chef', telephone: TEL, poste: 'ADMIN' } });
 await prisma.personnel.create({ data: { nom: 'Test Eboueur', telephone: TEL_EBOU, poste: 'EBOUEUR' } });
 
 async function jeton(telephone: string) {

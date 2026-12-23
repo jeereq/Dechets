@@ -162,6 +162,15 @@ export const PAGES_VISITE_GESTION: PageVisite[] = [
       { onglet: trad('Entretien'), selecteur: 'main .gs-tableau-boite' + OU_VIDE, titre: trad('Échéances et historique'), texte: trad('Les entretiens à prévoir (par date ou par kilométrage) puis tout ce qui a été fait.') },
       { onglet: trad('Carburant'), selecteur: 'main .gs-tableau-boite' + OU_VIDE, titre: trad('Carburant et coûts'), texte: trad('Les pleins et le coût du mois par véhicule, comparé au mois précédent, avec un export Excel. « Ajouter un plein » note chaque passage à la pompe.') },
       { onglet: trad('Équipements'), selecteur: 'main .gs-tableau-boite' + OU_VIDE, titre: trad('Équipements'), texte: trad('Les types de matériel (gants, bottes, gilets…) et leur stock. « Remettre un équipement » l’attribue à une personne, qui confirme la réception sur son téléphone.') },
+      { onglet: trad('Équipements'), selecteur: 'main .gs-theme:last-of-type', titre: trad('Vendu aux abonnés'), texte: trad('Les sachets poubelle et autres fournitures vendus aux ménages : payés sur place ou sur leur crédit.') },
+    ],
+  },
+  {
+    page: 'notifications',
+    titre: trad('Notifications'),
+    etapes: [
+      { cible: 'menu-notifications', titre: trad('Notifications'), texte: trad('Ce que les autres ont modifié au parc et aux équipements. La pastille compte les nouvelles.') },
+      { selecteur: 'main .gs-notifs' + OU_VIDE, titre: trad('Les modifications'), texte: trad('Qui a fait quoi et quand ; « Voir » ouvre l’onglet concerné. Les nouvelles sont marquées en vert.') },
     ],
   },
   {

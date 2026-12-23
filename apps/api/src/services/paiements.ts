@@ -18,7 +18,8 @@ export async function confirmerPaiement(paiementId: string): Promise<'confirme' 
     const paiement = await tx.paiement.findUniqueOrThrow({ where: { id: paiementId } });
     const menage = await tx.menage.update({
       where: { id: paiement.menageId },
-      data: { credit: { increment: paiement.montant } },
+      // Un achat de fournitures est payé, il ne recharge pas le compte.
+      data: { credit: { increment: paiement.objet === 'FOURNITURE' ? 0 : paiement.montant } },
     });
     return { paiement, menage };
   });

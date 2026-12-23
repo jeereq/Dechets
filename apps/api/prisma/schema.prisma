@@ -136,6 +136,7 @@ model Menage {
   paiements     Paiement[]
   avis          Avis[]
   notifications Notification[]
+  ventes        Vente[]
 
   creeLe    DateTime @default(now())
   modifieLe DateTime @updatedAt
@@ -224,6 +225,10 @@ model Personnel {
   dotations         Dotation[]
   encaissements     Paiement[]          @relation("PaiementAgent")
   inscriptions      Menage[]            @relation("InscriptionsTerrain")
+  ventes            Vente[]
+  activites         Activite[]
+  /// Dernière fois que la personne a ouvert le journal des modifications.
+  activitesVuesLe   DateTime?
 
   creeLe    DateTime @default(now())
   modifieLe DateTime @updatedAt
@@ -322,6 +327,8 @@ model Publication {
   titreEn     String?
   texteEn     String?
   photo       String?
+  /// Vidéo courte (Cloudinary, 60 s au plus).
+  video       String?
   publiee     Boolean   @default(false)
   publieLe    DateTime?
   surSite     Boolean   @default(true)
@@ -466,6 +473,8 @@ model Incident {
 enum CategorieEquipement {
   EPI // gilet, gants, bottes, masque
   OUTIL // pelle, balai, bac
+  TENUE // polo, képi
+  FOURNITURE // sachets poubelle : vendus aux abonnés
 }
 
 /// Une sorte d'equipement (« Gilet ») et combien BENIME en possede.
@@ -474,7 +483,10 @@ model TypeEquipement {
   nom            String              @unique
   categorie      CategorieEquipement @default(EPI)
   quantiteTotale Int                 @default(0)
+  /// Prix de vente unitaire en francs (fournitures vendues aux abonnés).
+  prix           Int?
   dotations      Dotation[]
+  ventes         Vente[]
   creeLe         DateTime            @default(now())
   modifieLe      DateTime            @updatedAt
 }
@@ -570,6 +582,7 @@ enum ObjetPaiement {
   PASSAGE
   ABONNEMENT
   RECHARGE_CREDIT
+  FOURNITURE // achat de fournitures (sachets) : ne crédite pas le compte
 }
 
 model Paiement {
@@ -594,6 +607,7 @@ model Paiement {
   // Rempli quand un agent encaisse en especes ou par virement.
   agentId String?
   agent   Personnel? @relation("PaiementAgent", fields: [agentId], references: [id])
+  vente   Vente?
 
   creeLe    DateTime @default(now())
   modifieLe DateTime @updatedAt
@@ -779,4 +793,44 @@ model AchatCarburant {
   creeLe      DateTime     @default(now())
 
   @@index([vehiculeId, faitLe])
+}
+
+enum ReglementVente {
+  ESPECES // payé sur place : un paiement « fournitures » est enregistré
+  CREDIT // prélevé sur le crédit de l'abonné
+}
+
+/// Fournitures (sachets poubelle…) remises à un abonné contre paiement.
+model Vente {
+  id           String         @id @default(cuid())
+  typeId       String
+  type         TypeEquipement @relation(fields: [typeId], references: [id])
+  menageId     String
+  menage       Menage         @relation(fields: [menageId], references: [id])
+  quantite     Int
+  prixUnitaire Int
+  montant      Int // en francs
+  reglement    ReglementVente
+  paiementId   String?        @unique
+  paiement     Paiement?      @relation(fields: [paiementId], references: [id])
+  agentId      String
+  agent        Personnel      @relation(fields: [agentId], references: [id])
+  creeLe       DateTime       @default(now())
+
+  @@index([menageId])
+  @@index([creeLe])
+}
+
+/// Journal des modifications faites par d'autres que la direction (parc, équipements…), lu par l'administrateur.
+model Activite {
+  id        String     @id @default(cuid())
+  auteurId  String?
+  auteur    Personnel? @relation(fields: [auteurId], references: [id], onDelete: SetNull)
+  auteurNom String
+  domaine   String // parc, entretien, carburant, equipements, incidents
+  action    String // libellé fixe en français (traduit à l'écran)
+  detail    String?
+  creeLe    DateTime   @default(now())
+
+  @@index([creeLe])
 }

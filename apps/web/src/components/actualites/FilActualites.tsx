@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { imageOptimisee } from '@/lib/images';
+import { afficheVideo, imageOptimisee, videoOptimisee } from '@/lib/images';
 
 export interface Actualite {
   id: string;
@@ -10,6 +10,7 @@ export interface Actualite {
   titreEn: string | null;
   texteEn: string | null;
   photo: string | null;
+  video?: string | null;
   publieLe: string | null;
 }
 
@@ -44,7 +45,11 @@ function CarteActualite({ a, langue }: { a: Actualite; langue: 'fr' | 'en' }) {
   const long = texte.length > 220;
   return (
     <li className="fil-actu__carte">
-      {a.photo ? <img className="fil-actu__photo" src={imageOptimisee(a.photo, 720, 400)} alt="" loading="lazy" /> : null}
+      {a.video ? (
+        <video className="fil-actu__photo" src={videoOptimisee(a.video)} poster={afficheVideo(a.video) ?? imageOptimisee(a.photo, 720, 400)} controls playsInline preload="none" />
+      ) : a.photo ? (
+        <img className="fil-actu__photo" src={imageOptimisee(a.photo, 720, 400)} alt="" loading="lazy" />
+      ) : null}
       <div className="fil-actu__corps">
         <span className="fil-actu__date">{dateActualite(a.publieLe, langue)}</span>
         <h3>{titre}</h3>

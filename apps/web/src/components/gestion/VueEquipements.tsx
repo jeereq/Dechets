@@ -2,7 +2,9 @@
 
 import { cliquable, Lignes, SectionDetail, Tiroir } from './Fiche';
 import { useState } from 'react';
-import { g, type EquipementsGestion, type MembrePersonnel } from '@/lib/gestion-api';
+import { g, type CategorieEquipement, type EquipementsGestion, type MembrePersonnel } from '@/lib/gestion-api';
+import { formaterPrix } from '@/lib/format';
+import { useDevises } from './ChampMontant';
 import { Apercu, ChampUnite, ChoixCartes } from './ChampsFormulaire';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { CATEGORIE_EQUIPEMENT, dateFr, POSTES } from './libelles';
@@ -10,19 +12,24 @@ import { BoutonAjout, Chargement, Confirmer, ModaleFormulaire, Personne, Vide, u
 import { trad, tradf } from '@/lib/i18n-gestion';
 
 type Type = EquipementsGestion['types'][number];
-type Categorie = 'EPI' | 'OUTIL';
+type Categorie = CategorieEquipement;
 
 const CATEGORIES: Array<{ id: Categorie; titre: string; detail: string }> = [
   { id: 'EPI', titre: trad('Protection'), detail: trad('Gilet, gants, bottes, masque, casque') },
   { id: 'OUTIL', titre: trad('Outil'), detail: trad('Pelle, balai, râteau, bac, brouette') },
+  { id: 'TENUE', titre: trad('Tenue'), detail: trad('Polo, képi, t-shirt aux couleurs de BENIME') },
+  { id: 'FOURNITURE', titre: trad('Fournitures'), detail: trad('Sachets poubelle… vendus aux abonnés') },
 ];
 
 /** Créer ou modifier une sorte d'équipement du stock. */
 function FormulaireType({ ctx, type, onFermer, onFini }: { ctx: ContexteGestion; type: Type | null; onFermer: () => void; onFini: (e: EquipementsGestion) => void }) {
   const { occupe, agir } = useAction(ctx);
-  const [s, setS] = useState({ nom: type?.nom ?? '', categorie: (type?.categorie ?? 'EPI') as Categorie, total: type ? String(type.quantiteTotale) : '' });
+  const [s, setS] = useState({ nom: type?.nom ?? '', categorie: (type?.categorie ?? 'EPI') as Categorie, total: type ? String(type.quantiteTotale) : '', prix: type?.prix != null ? String(type.prix) : '' });
   const total = Number(s.total || 0);
   const trop = type ? total < type.enDotation : false;
+  const vendu = s.categorie === 'FOURNITURE';
+  const prix = s.prix.trim() ? Math.round(Number(s.prix.replace(/\s/g, '').replace(',', '.'))) : null;
+  const prixInvalide = vendu && (prix === null || !Number.isFinite(prix) || prix < 1);
 
   return (
     <ModaleFormulaire
@@ -30,10 +37,10 @@ function FormulaireType({ ctx, type, onFermer, onFini }: { ctx: ContexteGestion;
       aide={type ? trad('Changez le total quand vous achetez de nouvelles pièces.') : trad('Ajoutez une sorte de pièce et la quantité que BENIME possède.')}
       libelle={type ? trad('Enregistrer') : trad('Ajouter au stock')}
       occupe={occupe}
-      desactive={s.nom.trim().length < 2 || trop}
+      desactive={s.nom.trim().length < 2 || trop || prixInvalide}
       onFermer={onFermer}
       onEnvoyer={() => {
-        const corps = { nom: s.nom, categorie: s.categorie, quantiteTotale: total };
+        const corps = { nom: s.nom, categorie: s.categorie, quantiteTotale: total, prix: vendu ? prix : null };
         let etat: EquipementsGestion | null = null;
         void agir(
           async () => {
@@ -48,7 +55,7 @@ function FormulaireType({ ctx, type, onFermer, onFini }: { ctx: ContexteGestion;
       <div className="gs-modale__deux">
         <label>
           {trad('Nom')}
-          <input className="gs-champ" value={s.nom} onChange={(e) => setS({ ...s, nom: e.target.value })} required minLength={2} maxLength={40} placeholder={s.categorie === 'EPI' ? trad('Gilet') : trad('Pelle')} autoFocus />
+          <input className="gs-champ" value={s.nom} onChange={(e) => setS({ ...s, nom: e.target.value })} required minLength={2} maxLength={40} placeholder={s.categorie === 'EPI' ? trad('Gilet') : s.categorie === 'TENUE' ? trad('Polo') : s.categorie === 'FOURNITURE' ? trad('Sachets poubelle') : trad('Pelle')} autoFocus />
         </label>
         <ChampUnite
           libelle={trad('Quantité possédée')}
@@ -58,6 +65,16 @@ function FormulaireType({ ctx, type, onFermer, onFini }: { ctx: ContexteGestion;
           max={5}
           aide={type ? tradf('{0} remise(s) en ce moment : le total ne peut pas être plus bas.', type.enDotation) : undefined}
         />
+        {vendu ? (
+          <ChampUnite
+            libelle={trad('Prix de vente à l’abonné')}
+            unite={trad('FC / pièce')}
+            valeur={s.prix}
+            onChange={(x) => setS({ ...s, prix: x })}
+            max={9}
+            aide={trad('Le prix payé par l’abonné pour une pièce (un sachet).')}
+          />
+        ) : null}
       </div>
       {type ? (
         <Apercu>
@@ -91,7 +108,9 @@ function FormulaireRemise({
   const type = etat.types.find((t) => t.id === s.typeId);
   const quantite = Number(s.quantite || 0);
   const deja = etat.dotations.filter((d) => d.personne.id === s.personnelId);
-  const postes = ['CHAUFFEUR', 'EBOUEUR', 'SUPERVISEUR', 'RECOUVREMENT'] as const;
+  // Toute personne active peut recevoir un équipement, rangée par rôle.
+  const actifs = personnel.filter((x) => x.actif);
+  const groupes = [...new Set(actifs.map((x) => x.role?.nom ?? POSTES[x.poste]))].sort((a, b) => a.localeCompare(b));
   const trop = type ? quantite > type.disponible : false;
 
   return (
@@ -118,14 +137,13 @@ function FormulaireRemise({
           {trad('À qui')}
           <select className="gs-champ" value={s.personnelId} onChange={(e) => setS({ ...s, personnelId: e.target.value })} required autoFocus>
             <option value="">{trad('Choisir…')}</option>
-            {postes.map((p) => {
-              const gens = personnel.filter((x) => x.actif && x.poste === p);
-              return gens.length ? (
-                <optgroup key={p} label={POSTES[p]}>
-                  {gens.map((x) => <option key={x.id} value={x.id}>{x.nom}</option>)}
-                </optgroup>
-              ) : null;
-            })}
+            {groupes.map((groupe) => (
+              <optgroup key={groupe} label={groupe}>
+                {actifs
+                  .filter((x) => (x.role?.nom ?? POSTES[x.poste]) === groupe)
+                  .map((x) => <option key={x.id} value={x.id}>{x.nom}</option>)}
+              </optgroup>
+            ))}
           </select>
         </label>
         <label>
@@ -166,13 +184,105 @@ function FormulaireRemise({
   );
 }
 
+/** Vendre des fournitures (sachets poubelle…) à un abonné : payées sur place ou prélevées sur son crédit. */
+function FormulaireVente({ ctx, etat, onFermer, onFini }: { ctx: ContexteGestion; etat: EquipementsGestion; onFermer: () => void; onFini: (e: EquipementsGestion) => void }) {
+  const { occupe, agir } = useAction(ctx);
+  const { devises, parDefaut } = useDevises(ctx);
+  const fournitures = etat.types.filter((t) => t.categorie === 'FOURNITURE');
+  const [s, setS] = useState({ typeId: fournitures[0]?.id ?? '', code: '', quantite: '1', reglement: 'ESPECES' as 'ESPECES' | 'CREDIT', devise: '' });
+  const type = fournitures.find((t) => t.id === s.typeId);
+  const quantite = Number(s.quantite || 0);
+  const total = type?.prix ? type.prix * quantite : 0;
+  const devise = s.devise || parDefaut?.code || 'CDF';
+  const taux = devises.find((d) => d.code === devise)?.taux ?? 1;
+  const trop = type ? quantite > type.disponible : false;
+
+  return (
+    <ModaleFormulaire
+      titre={trad('Vendre des fournitures à un abonné')}
+      aide={trad('Les pièces sortent du stock. Payées sur place, un paiement « fournitures » est enregistré ; elles peuvent aussi être prélevées sur le crédit de l’abonné.')}
+      libelle={trad('Enregistrer la vente')}
+      occupe={occupe}
+      desactive={!type || !type.prix || s.code.trim().length < 3 || quantite < 1 || trop}
+      onFermer={onFermer}
+      onEnvoyer={() => {
+        let e: EquipementsGestion | null = null;
+        void agir(
+          async () => {
+            e = await g<EquipementsGestion>('/equipements/ventes', {
+              corps: { typeId: s.typeId, menageCode: s.code.trim(), quantite, reglement: s.reglement, ...(s.reglement === 'ESPECES' ? { devise } : {}) },
+            });
+          },
+          s.reglement === 'ESPECES' ? trad('Vente enregistrée avec son paiement.') : trad('Vente enregistrée : le montant est prélevé sur le crédit.'),
+          () => e && onFini(e),
+        );
+      }}
+    >
+      {fournitures.length === 0 ? (
+        <p className="gs-modale__note">{trad('Aucune fourniture en stock : ajoutez d’abord un équipement de catégorie « Fournitures » avec son prix.')}</p>
+      ) : null}
+      <div className="gs-modale__deux">
+        <label>
+          {trad('N° d’abonné')}
+          <input className="gs-champ" value={s.code} onChange={(e) => setS({ ...s, code: e.target.value.toUpperCase() })} required minLength={3} maxLength={20} placeholder="MN-0012" autoFocus />
+        </label>
+        <label>
+          {trad('Fourniture')}
+          <select className="gs-champ" value={s.typeId} onChange={(e) => setS({ ...s, typeId: e.target.value })} required>
+            {fournitures.map((t) => (
+              <option key={t.id} value={t.id} disabled={t.disponible < 1 || !t.prix}>
+                {t.nom} · {t.prix ? formaterPrix(t.prix) : trad('prix à fixer')} · {t.disponible} {trad('en stock')}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <ChampUnite libelle={trad('Quantité')} unite={trad('pièces')} valeur={s.quantite} onChange={(x) => setS({ ...s, quantite: x })} max={4} />
+      <ChoixCartes
+        legende={trad('Paiement')}
+        valeur={s.reglement}
+        onChange={(reglement) => setS({ ...s, reglement })}
+        colonnes={2}
+        options={[
+          { id: 'ESPECES', titre: trad('Payé sur place'), detail: trad('En espèces, reçu par vous') },
+          { id: 'CREDIT', titre: trad('Sur son crédit'), detail: trad('Prélevé sur le crédit de l’abonné') },
+        ]}
+      />
+      {s.reglement === 'ESPECES' && devises.length > 1 ? (
+        <label>
+          {trad('Devise reçue')}
+          <select className="gs-champ" value={devise} onChange={(e) => setS({ ...s, devise: e.target.value })}>
+            {devises.map((d) => (
+              <option key={d.code} value={d.code}>{d.code}</option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      <Apercu>
+        {type && type.prix ? (
+          trop ? (
+            <>{trad('Seulement')}{' '}<strong>{type.disponible}</strong> {trad('en stock.')}</>
+          ) : (
+            <>
+              {trad('À payer :')}{' '}<strong>{formaterPrix(total)}</strong>
+              {s.reglement === 'ESPECES' && devise !== 'CDF' && taux > 0 ? <> {tradf('(soit {0} {1})', (Math.round((total / taux) * 100) / 100).toLocaleString(), devise)}</> : null}
+            </>
+          )
+        ) : (
+          trad('Choisissez la fourniture.')
+        )}
+      </Apercu>
+    </ModaleFormulaire>
+  );
+}
+
 /** Équipements : le stock par sorte de pièce, puis ce qui a été remis à chaque personne. */
 export function OngletEquipements({ ctx }: { ctx: ContexteGestion }) {
   const { donnees, erreur, recharger } = useCharge<EquipementsGestion>('/equipements', ctx);
   const { donnees: personnel } = useCharge<MembrePersonnel[]>('/personnel', ctx);
   const [liste, setListe] = useState<EquipementsGestion | null>(null);
   const { occupe, agir } = useAction(ctx);
-  const [modale, setModale] = useState<{ quoi: 'type'; type: Type | null } | { quoi: 'remise' } | null>(null);
+  const [modale, setModale] = useState<{ quoi: 'type'; type: Type | null } | { quoi: 'remise' } | { quoi: 'vente' } | null>(null);
   const etat = liste ?? donnees;
   const { visibles: typesVisibles, barre: typesBarre } = usePageLocale(etat?.types);
   const { visibles: remisesVisibles, barre: remisesBarre } = usePageLocale(etat?.dotations);
@@ -207,7 +317,10 @@ export function OngletEquipements({ ctx }: { ctx: ContexteGestion }) {
                 {typesVisibles.map((t) => (
                   <tr key={t.id} className="gs-cliquable" {...cliquable(() => setDetail({ quoi: 'type', id: t.id }), tradf('Voir le détail de « {0} »', t.nom))}>
                     <td><strong>{t.nom}</strong></td>
-                    <td>{CATEGORIE_EQUIPEMENT[t.categorie]}</td>
+                    <td>
+                      {CATEGORIE_EQUIPEMENT[t.categorie]}
+                      {t.categorie === 'FOURNITURE' ? <span className="gs-discret">{t.prix ? tradf('{0} la pièce', formaterPrix(t.prix)) : trad('prix à fixer')}</span> : null}
+                    </td>
                     <td className="gs-droite">{t.quantiteTotale}</td>
                     <td className="gs-droite">{t.enDotation}</td>
                     <td className="gs-droite">
@@ -253,7 +366,7 @@ export function OngletEquipements({ ctx }: { ctx: ContexteGestion }) {
               <tbody>
                 {remisesVisibles.map((d) => (
                   <tr key={d.id} className="gs-cliquable" {...cliquable(() => setDetail({ quoi: 'remise', id: d.id }), trad('Voir le détail de la remise'))}>
-                    <td><Personne nom={d.personne.nom} detail={POSTES[d.personne.poste as keyof typeof POSTES]} /></td>
+                    <td><Personne nom={d.personne.nom} detail={d.personne.role ? trad(d.personne.role.nom) : POSTES[d.personne.poste as keyof typeof POSTES]} /></td>
                     <td>{d.type}</td>
                     <td className="gs-droite">{d.quantite}</td>
                     <td>{dateFr(d.remisLe)}</td>
@@ -279,6 +392,42 @@ export function OngletEquipements({ ctx }: { ctx: ContexteGestion }) {
           </div>
         )}
         {remisesBarre}
+      </section>
+
+      <section className="gs-panneau gs-theme">
+        <header className="gs-theme__tete gs-theme__tete--actions">
+          <div>
+            <h2>{trad('Vendu aux abonnés')}</h2>
+            <p className="gs-discret">{trad('Sachets poubelle et autres fournitures remis aux ménages contre paiement.')}</p>
+          </div>
+          <BoutonAjout onClick={() => setModale({ quoi: 'vente' })}>{trad('Vendre à un abonné')}</BoutonAjout>
+        </header>
+        {(etat.ventes ?? []).length === 0 ? (
+          <Vide icone="paiements">{trad('Aucune vente pour l’instant. Créez une fourniture (catégorie « Fournitures », avec son prix), puis « Vendre à un abonné ».')}</Vide>
+        ) : (
+          <div className="gs-tableau-boite">
+            <table className="gs-tableau">
+              <thead>
+                <tr><th>{trad('Abonné')}</th><th>{trad('Fourniture')}</th><th className="gs-droite">{trad('Qté')}</th><th className="gs-droite">{trad('Montant')}</th><th>{trad('Paiement')}</th><th>{trad('Date')}</th></tr>
+              </thead>
+              <tbody>
+                {etat.ventes.map((v) => (
+                  <tr key={v.id}>
+                    <td><Personne nom={v.menage.nom} detail={v.menage.code} /></td>
+                    <td>{v.type}</td>
+                    <td className="gs-droite">{v.quantite}</td>
+                    <td className="gs-droite">{formaterPrix(v.montant)}</td>
+                    <td>
+                      {v.reglement === 'ESPECES' ? trad('Payé sur place') : trad('Sur son crédit')}
+                      <span className="gs-discret">{[v.paiement?.reference, v.agent].filter(Boolean).join(' · ')}</span>
+                    </td>
+                    <td>{dateFr(v.creeLe)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       {(() => {
@@ -324,7 +473,7 @@ export function OngletEquipements({ ctx }: { ctx: ContexteGestion }) {
             >
               <Lignes
                 lignes={[
-                  [trad('Personne'), `${d.personne.nom} · ${POSTES[d.personne.poste as keyof typeof POSTES] ?? d.personne.poste}`],
+                  [trad('Personne'), `${d.personne.nom} · ${d.personne.role ? trad(d.personne.role.nom) : (POSTES[d.personne.poste as keyof typeof POSTES] ?? d.personne.poste)}`],
                   [trad('Catégorie'), CATEGORIE_EQUIPEMENT[d.categorie]],
                   [trad('Quantité'), String(d.quantite)],
                   [trad('Remis le'), dateFr(d.remisLe)],
@@ -348,6 +497,7 @@ export function OngletEquipements({ ctx }: { ctx: ContexteGestion }) {
         return null;
       })()}
       {modale?.quoi === 'type' ? <FormulaireType ctx={ctx} type={modale.type} onFermer={() => setModale(null)} onFini={maj} /> : null}
+      {modale?.quoi === 'vente' ? <FormulaireVente ctx={ctx} etat={etat} onFermer={() => setModale(null)} onFini={maj} /> : null}
       {modale?.quoi === 'remise' ? <FormulaireRemise ctx={ctx} etat={etat} personnel={personnel ?? []} onFermer={() => setModale(null)} onFini={maj} /> : null}
     </>
   );

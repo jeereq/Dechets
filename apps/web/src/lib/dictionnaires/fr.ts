@@ -659,6 +659,7 @@ export const fr = {
         PASSAGE: 'Passage',
         ABONNEMENT: 'Abonnement',
         RECHARGE_CREDIT: 'Recharge de crédit',
+        FOURNITURE: 'Achat de sachets poubelle',
       },
       statuts: {
         EN_ATTENTE: 'En attente',
@@ -714,6 +715,12 @@ export const fr = {
       aide: 'Besoin d’aide ?',
       appeler: 'Appeler le service',
       fermer: 'Fermer',
+      abonne: 'Abonné n° {code}',
+      jours: 'Jours d’évacuation',
+      joursAucun: 'Pas encore fixés : nous vous prévenons par SMS.',
+      joursAide: 'Évacuations : {jours}.',
+      nomsJours: ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'],
+      monProfil: 'Mon profil',
     },
   },
   pied: {

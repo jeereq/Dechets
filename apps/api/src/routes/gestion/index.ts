@@ -25,6 +25,8 @@ import { tableauGestion } from './tableau.js';
 import { tourneesGestion } from './tournees.js';
 import { bandeauIncarnation, incarnerGestion } from './incarner.js';
 import { zonesGestion } from './zones.js';
+import { brancherJournal } from '../../lib/journal.js';
+import { pagination } from '../../lib/acces.js';
 
 /**
  * Back-office : tout ce qui est sous /gestion est reserve au personnel.
@@ -35,6 +37,41 @@ import { zonesGestion } from './zones.js';
 export async function gestionRoutes(app: FastifyInstance) {
   // Il faut au moins un droit sur le back-office (le rôle de la personne en décide).
   app.addHook('preHandler', exigerDroit());
+  // Modifications du parc et des équipements faites par d'autres que la direction : notées pour elle.
+  brancherJournal(app);
+
+  /** Notifications de la direction : ce que les autres ont modifié au parc et aux équipements. */
+  app.get('/activites', { preHandler: exigerDroit('roles.gerer') }, async (request, reply) => {
+    const { take, skip, page, taille } = pagination(request.query);
+    const moi = agentDe(request);
+    const [total, elements] = await Promise.all([
+      prisma.activite.count(),
+      prisma.activite.findMany({ orderBy: { creeLe: 'desc' }, take, skip }),
+    ]);
+    const vuesLe = (await prisma.personnel.findUnique({ where: { id: moi.id }, select: { activitesVuesLe: true } }))?.activitesVuesLe ?? null;
+    return reply.send({
+      data: {
+        total,
+        page,
+        taille,
+        vuesLe,
+        elements: elements.map((a) => ({ ...a, nouvelle: !vuesLe || a.creeLe > vuesLe })),
+      },
+    });
+  });
+
+  app.get('/activites/nonlues', async (request, reply) => {
+    const moi = agentDe(request);
+    if (!(request.droits ?? []).includes('roles.gerer')) return reply.send({ data: { nombre: 0 } });
+    const vuesLe = (await prisma.personnel.findUnique({ where: { id: moi.id }, select: { activitesVuesLe: true } }))?.activitesVuesLe;
+    const nombre = await prisma.activite.count({ where: vuesLe ? { creeLe: { gt: vuesLe } } : {} });
+    return reply.send({ data: { nombre } });
+  });
+
+  app.post('/activites/vues', { preHandler: exigerDroit('roles.gerer') }, async (request, reply) => {
+    await prisma.personnel.update({ where: { id: agentDe(request).id }, data: { activitesVuesLe: new Date() } });
+    return reply.send({ data: { nombre: 0 } });
+  });
 
   app.get('/moi', async (request, reply) => {
     const agent = agentDe(request);

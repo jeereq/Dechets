@@ -10105,3 +10105,88 @@ article.gs-cliquable:hover {
 .gp-tableau__table--commercial thead th:nth-child(5) { width: 16%; }
 .gp-tableau__table--commercial thead th:nth-child(6) { width: 15%; }
 .gp-tableau__table--commercial thead th:nth-child(7) { width: 13%; }
+
+/* Page consultée sans droit de modifier */
+.gs-lecture-seule {
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.85rem;
+  border-left: 3px solid var(--gs-vert, #2f7d4f);
+  background: rgba(47, 125, 79, 0.07);
+  border-radius: 6px;
+  font-size: 0.9rem;
+  color: var(--gs-texte-doux, #4a5a50);
+}
+
+/* Vidéo courte d'une publication */
+.gs-actu__video { position: relative; }
+.gs-actu__lecture {
+  position: absolute; inset: 0; margin: auto; width: 2.6rem; height: 2.6rem; border-radius: 50%;
+  display: grid; place-items: center; background: rgba(20, 60, 35, 0.78); color: #fff; font-size: 1rem; pointer-events: none;
+}
+.gs-image__apercu--video video { width: 100%; height: 100%; object-fit: cover; }
+video.actu__photo, video.fil-actu__photo, video.gs-actu__photo { background: #10251a; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; display: block; }
+
+/* Bouton « Mon profil » de la barre (espace abonné, application terrain) */
+.app-moi {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 12px 3px 3px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--blanc);
+  font: inherit;
+  cursor: pointer;
+}
+.app-moi:hover,
+.app-moi[aria-current='page'] { background: rgba(255, 255, 255, 0.22); }
+.app-moi:focus-visible { outline: 2px solid var(--blanc); outline-offset: 2px; }
+.app-moi .app-avatar { width: 38px; height: 38px; font-size: 16px; display: inline-grid; place-items: center; flex: none; }
+.app-moi__libelle { font-weight: 600; font-size: 14px; white-space: nowrap; }
+@media (max-width: 340px) { .app-moi__libelle { font-size: 13px; } }
+
+/* En-tête du profil de l'abonné : son nom d'abord */
+.app-profil-tete { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.app-profil-tete__initiale {
+  width: 52px; height: 52px; border-radius: 50%; flex: none; display: grid; place-items: center;
+  background: var(--vert); color: var(--blanc); font-weight: 700; font-size: 22px;
+}
+.app-profil-tete__nom { margin: 0; font-size: 20px; line-height: 1.25; overflow-wrap: anywhere; }
+.app-profil-tete__code { margin: 2px 0 0; color: var(--gris-texte, #5b6b61); font-size: 14px; }
+.app-recap__plus { display: block; font-weight: 400; font-size: 14px; color: var(--gris-texte, #5b6b61); margin-top: 2px; }
+
+/* Ajouter des abonnés à une évacuation */
+.gt-ajout__tete { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 4px 0 6px; }
+.gt-ajout { list-style: none; margin: 0; padding: 0; max-height: min(52vh, 460px); overflow-y: auto; border: 1px solid var(--gs-bord, #dde5df); border-radius: 8px; }
+.gt-ajout li + li { border-top: 1px solid var(--gs-bord, #e6ece8); }
+.gt-ajout__ligne { display: flex !important; flex-direction: row !important; align-items: flex-start; gap: 10px; padding: 9px 12px; cursor: pointer; font-weight: 400 !important; }
+.gt-ajout__ligne:hover { background: rgba(47, 125, 79, 0.06); }
+.gt-ajout__ligne input { margin-top: 3px; flex: none; }
+.gt-ajout__adresse { display: block; }
+.gs-actions-ligne--fin { justify-content: flex-end; }
+.gs-fiche-actions { margin: 6px 0 14px; flex-wrap: wrap; }
+
+/* Pastille du menu (notifications non lues) */
+.gs-menu__lien { position: relative; }
+.gs-menu__pastille {
+  margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px;
+  background: #c9462c; color: #fff; font-size: 11.5px; font-weight: 700; line-height: 20px; text-align: center;
+}
+.gs--reduit .gs-menu__pastille { position: absolute; top: 4px; right: 6px; margin: 0; min-width: 16px; height: 16px; line-height: 16px; font-size: 10px; padding: 0 4px; }
+@media (min-width: 721px) and (max-width: 1100px) {
+  .gs:not(.gs--tiroir) .gs-menu__pastille { position: absolute; top: 4px; right: 6px; margin: 0; min-width: 16px; height: 16px; line-height: 16px; font-size: 10px; padding: 0 4px; }
+}
+
+/* Page Notifications */
+.gs-notifs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.gs-notif {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center;
+  padding: 12px 14px; background: var(--gs-fond-panneau, #fff); border: 1px solid var(--gs-bord, #e1e8e3); border-radius: 10px;
+}
+.gs-notif p { margin: 0; }
+.gs-notif__point { width: 9px; height: 9px; border-radius: 50%; background: transparent; }
+.gs-notif--nouvelle { border-color: rgba(47, 125, 79, 0.45); background: rgba(47, 125, 79, 0.05); }
+.gs-notif--nouvelle .gs-notif__point { background: #2f7d4f; }
+.gs-notif__detail { overflow-wrap: anywhere; }

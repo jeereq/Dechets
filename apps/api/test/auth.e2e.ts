@@ -62,7 +62,9 @@ try {
   r = await appel('POST', '/gestion/personnel', { nom: 'Autre Superviseur', telephone: '+243819000050', poste: 'SUPERVISEUR' }, tSup);
   assert.equal(r.statut, 403); ok('superviseur : ne cree pas de compte de direction');
   r = await appel('POST', '/gestion/personnel', { nom: 'Nouveau Chauffeur', telephone: '+243819000051', poste: 'CHAUFFEUR' }, tSup);
-  assert.equal(r.statut, 201); ok('superviseur : cree un chauffeur');
+  assert.equal(r.statut, 403); ok('superviseur : voit le personnel mais ne cree personne (reserve a la direction)');
+  r = await appel('POST', '/gestion/personnel', { nom: 'Nouveau Chauffeur', telephone: '+243819000051', poste: 'CHAUFFEUR' }, tAdmin);
+  assert.equal(r.statut, 201); ok('administrateur : cree un chauffeur');
   await prisma.personnel.deleteMany({ where: { telephone: '+243819000051' } });
   r = await appel('PATCH', `/gestion/personnel/${admin.id}`, { actif: false }, tSup);
   assert.equal(r.statut, 403); ok('superviseur : ne touche pas a un administrateur');

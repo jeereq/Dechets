@@ -34,12 +34,14 @@ const chauffeurP = await prisma.personnel.create({ data: { nom: 'Jean Chauffeur'
 const eboueurP = await prisma.personnel.create({ data: { nom: 'Paul Eboueur', telephone: '+243811000003', poste: 'EBOUEUR' } });
 const recouvrP = await prisma.personnel.create({ data: { nom: 'Sarah Recouvrement', telephone: '+243811000004', poste: 'RECOUVREMENT' } });
 const seulP = await prisma.personnel.create({ data: { nom: 'Luc Sans Equipe', telephone: '+243811000005', poste: 'EBOUEUR' } });
+const directionP = await prisma.personnel.create({ data: { nom: 'Marie Direction', telephone: '+243811000006', poste: 'ADMIN' } });
 
 const tChef = await connecter(chefP.telephone);
 const tChauf = await connecter(chauffeurP.telephone);
 const tEbou = await connecter(eboueurP.telephone);
 const tRec = await connecter(recouvrP.telephone);
 const tSeul = await connecter(seulP.telephone);
+const tDirection = await connecter(directionP.telephone);
 ok('cinq membres du personnel connectes (espace PERSONNEL)');
 
 // --- 1. droits par poste -------------------------------------------------------
@@ -63,9 +65,12 @@ r = await appel('POST', '/gestion/equipes', { nom: 'Equipe 1', vehicule: 'TRICYC
 assert.equal(r.statut, 201, JSON.stringify(r.corps)); const e1 = r.corps.data.id as string;
 r = await appel('POST', '/gestion/equipes', { nom: 'Equipe 2', vehicule: 'CAMION', jours: [1, 2, 3, 4, 5, 6, 7], communeSlug: 'lingwala' }, tChef);
 const e2 = r.corps.data.id as string;
+// L'équipe habituelle de chacun se règle dans « Équipe terrain », réservée à la direction : posée directement ici.
 for (const [p, e] of [[chauffeurP.id, e1], [eboueurP.id, e2]] as const) {
-  r = await appel('PATCH', `/gestion/personnel/${p}`, { equipeId: e }, tChef); assert.equal(r.statut, 200);
+  await prisma.personnel.update({ where: { id: p }, data: { equipeId: e } });
 }
+r = await appel('PATCH', `/gestion/personnel/${eboueurP.id}`, { equipeId: e1 }, tChef);
+assert.equal(r.statut, 403); ok('superviseur : voit l\'equipe terrain, sans modifier le personnel');
 const menages = [];
 for (let i = 1; i <= 5; i++) {
   menages.push(await prisma.menage.create({ data: {
@@ -181,9 +186,11 @@ assert.ok(dbl.every((x) => x.statut === 200));
 assert.equal((await prisma.menage.findUniqueOrThrow({ where: { code: 'MN-0004' } })).credit, 34000); ok('virement confirme une seule fois meme en rafale (credit 34 000)');
 
 // --- 8. acces retire = effet immediat --------------------------------------------
-r = await appel('PATCH', `/gestion/personnel/${chefP.id}`, { actif: false }, tChef);
+r = await appel('PATCH', `/gestion/personnel/${directionP.id}`, { actif: false }, tDirection);
 assert.equal(r.statut, 409); ok('on ne se retire pas soi-meme');
-r = await appel('PATCH', `/gestion/personnel/${chauffeurP.id}`, { actif: false }, tChef); assert.equal(r.statut, 200);
+r = await appel('PATCH', `/gestion/personnel/${chauffeurP.id}`, { actif: false }, tChef);
+assert.equal(r.statut, 403); ok('le superviseur ne desactive personne');
+r = await appel('PATCH', `/gestion/personnel/${chauffeurP.id}`, { actif: false }, tDirection); assert.equal(r.statut, 200);
 r = await appel('GET', '/terrain/tournee', undefined, tChauf);
 assert.equal(r.statut, 401); ok('chauffeur desactive : son jeton ne marche plus tout de suite');
 r = await appel('POST', `/terrain/passages/${p1}/marquer`, { resultat: 'RIEN_A_PRENDRE' }, tChauf);

@@ -89,6 +89,7 @@ const versCorps = (v: Valeurs) => ({
 export function VueEquipeSite({ ctx }: { ctx: ContexteGestion }) {
   const { donnees, erreur, recharger } = useCharge<MembreSiteGestion[]>('/equipe-site', ctx);
   const { occupe, agir } = useAction(ctx);
+  const gere = ctx.peut('site.gerer');
   const [ajout, setAjout] = useState(false);
   const [edition, setEdition] = useState<string | null>(null);
   const { visibles, barre } = usePageLocale(donnees);
@@ -120,9 +121,10 @@ export function VueEquipeSite({ ctx }: { ctx: ContexteGestion }) {
         titre={trad('Équipe dirigeante')}
         aide={trad('Les personnes présentées dans « Notre équipe dirigeante » sur le site web (direction, responsables…). Cette liste est indépendante du personnel de terrain : ajouter quelqu’un ici ne lui donne aucun accès.')}
         actions={
-          <BoutonAjout onClick={() => { setAjout(true); setEdition(null); }}>{trad('Ajouter une personne')}</BoutonAjout>
+          gere ? <BoutonAjout onClick={() => { setAjout(true); setEdition(null); }}>{trad('Ajouter une personne')}</BoutonAjout> : undefined
         }
       />
+      {gere ? null : <p className="gs-lecture-seule">{trad('Lecture seule : votre rôle permet de consulter cette page, pas de la modifier.')}</p>}
 
       {ajout ? (
         <FormulaireMembre
@@ -182,7 +184,7 @@ export function VueEquipeSite({ ctx }: { ctx: ContexteGestion }) {
                     <Etat statut={m.visible ? 'VALIDE' : 'RECUE'} libelle={m.visible ? trad('Affichée sur le site') : trad('Masquée')} />
                   </div>
                   {m.presentationFr ? <p className="gs-demande__corps">{m.presentationFr}</p> : null}
-                  <div className="gs-actions-ligne gs-actions-ligne--petit">
+                  {gere ? <div className="gs-actions-ligne gs-actions-ligne--petit">
                     <button className="gs-bouton" disabled={occupe || index === 0} onClick={() => deplacer(index, -1)} aria-label={tradf('Monter {0}', m.nom)} title={trad('Monter')}>
                       ↑
                     </button>
@@ -207,7 +209,7 @@ export function VueEquipeSite({ ctx }: { ctx: ContexteGestion }) {
                       occupe={occupe}
                       onConfirme={() => void agir(() => g(`/equipe-site/${m.id}`, { methode: 'DELETE' }), trad('Personne retirée.'), recharger)}
                     />
-                  </div>
+                  </div> : null}
                 </>
             </li>
           );

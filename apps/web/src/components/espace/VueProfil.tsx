@@ -45,6 +45,9 @@ export function VueProfil({ ctx, onSortie }: { ctx: Contexte; onSortie: () => vo
     onSortie();
   }
 
+  const nomsJours = t.profil.nomsJours as readonly string[];
+  const jours = listeLisible((menage.joursPassage ?? []).map((j) => nomsJours[j - 1]).filter(Boolean), ctx.locale === 'en' ? 'and' : 'et');
+
   return (
     <div className="app-page">
       <button className="app-retour" onClick={() => ctx.aller('accueil')}>
@@ -54,6 +57,13 @@ export function VueProfil({ ctx, onSortie }: { ctx: Contexte; onSortie: () => vo
       <h1 className="app-page__titre">{t.profil.titre}</h1>
 
       <section className="app-carte">
+        <div className="app-profil-tete">
+          <span className="app-profil-tete__initiale" aria-hidden="true">{menage.nom.trim().charAt(0).toUpperCase()}</span>
+          <div>
+            <h2 className="app-profil-tete__nom">{menage.nom}</h2>
+            <p className="app-profil-tete__code">{remplir(t.profil.abonne, { code: menage.code })}</p>
+          </div>
+        </div>
         <dl className="app-recap">
           <div>
             <dt>{t.profil.telephone}</dt>
@@ -63,6 +73,13 @@ export function VueProfil({ ctx, onSortie }: { ctx: Contexte; onSortie: () => vo
             <dt>{t.profil.adresse}</dt>
             <dd>
               {menage.avenue}, {menage.parcelle} · {menage.commune.nom}
+            </dd>
+          </div>
+          <div>
+            <dt>{t.profil.formule}</dt>
+            <dd>
+              {menage.formule === 'MENSUELLE' ? t.inscription.mensuelle : t.inscription.parPassage}
+              <span className="app-recap__plus">{jours ? remplir(t.profil.joursAide, { jours }) : t.profil.joursAucun}</span>
             </dd>
           </div>
         </dl>
@@ -123,6 +140,7 @@ export function VueProfil({ ctx, onSortie }: { ctx: Contexte; onSortie: () => vo
             ))}
           </div>
           <span className="champ__aide">
+            {jours ? `${remplir(t.profil.joursAide, { jours })} ` : ''}
             {formule === 'MENSUELLE'
               ? remplir(t.inscription.mensuelleTexte, { prix: formaterPrix(ctx.prix.mensuel, ctx.prix.deviseMensuel) })
               : remplir(t.inscription.parPassageTexte, { prix: formaterPrix(ctx.prix.passage) })}
@@ -225,4 +243,10 @@ function PositionMoi({ ctx }: { ctx: Contexte }) {
       ) : null}
     </section>
   );
+}
+
+/** « lundi, mercredi et vendredi » */
+function listeLisible(elements: string[], et: string): string {
+  if (elements.length <= 1) return elements[0] ?? '';
+  return `${elements.slice(0, -1).join(', ')} ${et} ${elements[elements.length - 1]}`;
 }

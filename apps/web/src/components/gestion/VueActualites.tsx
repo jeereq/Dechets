@@ -2,9 +2,9 @@
 
 import { useState } from 'react';
 import { g, type Page, type PublicationGestion } from '@/lib/gestion-api';
-import { imageOptimisee } from '@/lib/images';
+import { afficheVideo, imageOptimisee, videoOptimisee } from '@/lib/images';
 import { trad, tradf } from '@/lib/i18n-gestion';
-import { ChampImage } from './ChampImage';
+import { ChampImage, ChampVideo } from './ChampImage';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { BoutonDetail, cliquable, Lignes, Tiroir } from './Fiche';
 import { dateFr } from './libelles';
@@ -18,6 +18,7 @@ const VIDE: Saisie = {
   titreEn: '',
   texteEn: '',
   photo: null,
+  video: null,
   publiee: false,
   surSite: true,
   pourAbonnes: true,
@@ -38,6 +39,7 @@ export function VueActualites({ ctx }: { ctx: ContexteGestion }) {
   const [page, setPage] = useState(1);
   const { donnees, erreur, recharger } = useCharge<Page<PublicationGestion>>(`/publications?page=${page}&taille=12`, ctx);
   const { occupe, agir } = useAction(ctx);
+  const gere = ctx.peut('site.gerer');
   const [edition, setEdition] = useState<PublicationGestion | 'nouvelle' | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
   const [s, setS] = useState<Saisie>(VIDE);
@@ -49,7 +51,7 @@ export function VueActualites({ ctx }: { ctx: ContexteGestion }) {
     setS(
       p === 'nouvelle'
         ? VIDE
-        : { titre: p.titre, texte: p.texte, titreEn: p.titreEn ?? '', texteEn: p.texteEn ?? '', photo: p.photo, publiee: p.publiee, surSite: p.surSite, pourAbonnes: p.pourAbonnes, pourEquipes: p.pourEquipes },
+        : { titre: p.titre, texte: p.texte, titreEn: p.titreEn ?? '', texteEn: p.texteEn ?? '', photo: p.photo, video: p.video, publiee: p.publiee, surSite: p.surSite, pourAbonnes: p.pourAbonnes, pourEquipes: p.pourEquipes },
     );
   }
 
@@ -60,7 +62,7 @@ export function VueActualites({ ctx }: { ctx: ContexteGestion }) {
       recharger,
     );
 
-  const actions = (p: PublicationGestion) => (
+  const actions = (p: PublicationGestion) => !gere ? null : (
     <>
       <button type="button" className={`gs-bouton${p.publiee ? '' : ' gs-bouton--plein'}`} disabled={occupe} onClick={() => basculerPublication(p)}>
         {p.publiee ? trad('Retirer') : trad('Publier')}
@@ -87,8 +89,9 @@ export function VueActualites({ ctx }: { ctx: ContexteGestion }) {
       <EnTete
         titre={trad('Actualités')}
         aide={trad('Le fil d’actualités : sur le site public, dans l’espace des abonnés et dans l’application des équipes, selon le public choisi.')}
-        actions={<BoutonAjout onClick={() => ouvrir('nouvelle')}>{trad('Nouvelle publication')}</BoutonAjout>}
+        actions={gere ? <BoutonAjout onClick={() => ouvrir('nouvelle')}>{trad('Nouvelle publication')}</BoutonAjout> : undefined}
       />
+      {gere ? null : <p className="gs-lecture-seule">{trad('Lecture seule : votre rôle permet de consulter cette page, pas de la modifier.')}</p>}
 
       {edition ? (
         <ModaleFormulaire
@@ -120,6 +123,7 @@ export function VueActualites({ ctx }: { ctx: ContexteGestion }) {
           </label>
           <div className="gs-images">
             <ChampImage libelle={trad('Photo (facultatif)')} valeur={s.photo} dossier="actualites" onChange={(photo) => setS({ ...s, photo: photo || null })} />
+            <ChampVideo libelle={trad('Vidéo courte (facultatif)')} valeur={s.video} onChange={(video) => setS({ ...s, video: video || null })} />
           </div>
           <fieldset className="gs-cases">
             <legend>{trad('Qui la voit ?')}</legend>
@@ -158,14 +162,21 @@ export function VueActualites({ ctx }: { ctx: ContexteGestion }) {
       {!donnees ? (
         <Chargement erreur={erreur} onReessayer={recharger} />
       ) : donnees.elements.length === 0 ? (
-        <Vide icone="messages" action={<BoutonAjout onClick={() => ouvrir('nouvelle')}>{trad('Nouvelle publication')}</BoutonAjout>}>
+        <Vide icone="messages" action={gere ? <BoutonAjout onClick={() => ouvrir('nouvelle')}>{trad('Nouvelle publication')}</BoutonAjout> : undefined}>
           {trad('Aucune publication. Annoncez une nouvelle commune, un changement de jour de passage ou une consigne pour les équipes.')}
         </Vide>
       ) : (
         <ul className="gs-cartes-liste gs-actus">
           {donnees.elements.map((p) => (
             <li key={p.id} className="gs-demande gs-cliquable gs-actu" {...cliquable(() => setDetail(p.id), tradf('Voir le détail de {0}', p.titre))}>
-              {p.photo ? <img className="gs-actu__photo" src={imageOptimisee(p.photo, 480, 270)} alt="" loading="lazy" /> : null}
+              {p.video ? (
+                <div className="gs-actu__video">
+                  <img className="gs-actu__photo" src={afficheVideo(p.video)} alt="" loading="lazy" />
+                  <span className="gs-actu__lecture" aria-label={trad('Vidéo')}>▶</span>
+                </div>
+              ) : p.photo ? (
+                <img className="gs-actu__photo" src={imageOptimisee(p.photo, 480, 270)} alt="" loading="lazy" />
+              ) : null}
               <div className="gs-demande__tete">
                 <strong>{p.titre}</strong>
                 <Etat statut={p.publiee ? 'VALIDE' : 'RECUE'} libelle={p.publiee ? trad('En ligne') : trad('Brouillon')} />
@@ -193,7 +204,10 @@ export function VueActualites({ ctx }: { ctx: ContexteGestion }) {
           onFermer={() => setDetail(null)}
           actions={actions(vue)}
         >
-          {vue.photo ? <img className="gs-actu__photo gs-actu__photo--grande" src={imageOptimisee(vue.photo, 960, 540)} alt="" /> : null}
+          {vue.video ? (
+            <video className="gs-actu__photo gs-actu__photo--grande" src={videoOptimisee(vue.video)} poster={afficheVideo(vue.video)} controls playsInline preload="metadata" />
+          ) : null}
+          {vue.photo && !vue.video ? <img className="gs-actu__photo gs-actu__photo--grande" src={imageOptimisee(vue.photo, 960, 540)} alt="" /> : null}
           <p className="gs-detail__message">{vue.texte}</p>
           <Lignes
             lignes={[

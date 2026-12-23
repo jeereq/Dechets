@@ -183,6 +183,45 @@ export const BASE_GESTION_EN: Fiche[] = [
     pour: ['ADMIN'],
   },
   {
+    id: 'ajouter-passages',
+    titre: 'How do I add subscribers to a collection?',
+    mots: ['add household', 'add subscriber', 'collection', 'collection schedule', 'stop', 'round', 'remove', 'add to schedule'],
+    pour: ['tournees.gerer'],
+    reponse: [
+      'In “Collections”, choose the day, then “Add subscribers”: at the top (you choose the team), on the team’s card or in “See details”. Subscribers of the team and its commune are offered; the search finds any active subscriber without a stop that day. Tick them, then “Add”.',
+      'A stop still “to do” is removed with “Remove” in the collection details. “Prepare the collection for this day” creates stops for all subscribers of the teams working that day at once.',
+    ],
+  },
+  {
+    id: 'modifier-abonne',
+    titre: 'How do I edit or delete a subscriber?',
+    mots: ['edit subscriber', 'delete subscriber', 'change phone', 'change address', 'details', 'contact details', 'cancel', 'erase'],
+    pour: ['abonnes.gerer'],
+    reponse: [
+      'Open the subscriber’s record in “Subscribers”: “Edit details” changes the name, phone, commune, address, language and alerts; “Edit the subscription” changes the plan, price and days.',
+      'A subscriber with no payment, stop or request can be deleted (“Delete subscriber”). If they have a history, cancel their subscription instead: the service stops and the history stays.',
+    ],
+  },
+  {
+    id: 'vente-fournitures',
+    titre: 'How do I sell rubbish bags to a subscriber?',
+    mots: ['bag', 'bags', 'rubbish bag', 'sell', 'sale', 'supply', 'supplies', 'uniform', 'polo', 'cap'],
+    pour: ['parc.gerer'],
+    reponse: [
+      'In “Fleet and equipment › Equipment”, create an item in the “Supplies” category with its sale price (polo shirts and caps go in “Uniform”).',
+      'Then “Sell to a subscriber”: subscriber number, quantity, and payment on the spot (a “supplies” payment is recorded) or from their credit. The items leave the stock.',
+    ],
+  },
+  {
+    id: 'notifications-direction',
+    titre: 'Where can I see what the team changed in the fleet?',
+    mots: ['notification', 'notifications', 'admin alert', 'change', 'log', 'fleet history', 'who changed'],
+    pour: ['roles.gerer'],
+    reponse: [
+      'The “Notifications” page (Administration menu) lists every change to vehicles, maintenance, fuel fills and equipment made by someone other than you, with who and when. The badge in the menu counts new ones.',
+    ],
+  },
+  {
     id: 'carte-abonnes',
     titre: 'How do I see subscribers on a map?',
     mots: ['map', 'geolocation', 'gps', 'location', 'locate', 'directions', 'coordinates'],
