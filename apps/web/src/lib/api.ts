@@ -77,6 +77,27 @@ export function getActualites(page = 1, taille = 9) {
   );
 }
 
+/** Adresse d'une actualité : son titre lisible, puis son identifiant (seul l'identifiant compte). */
+export function cheminActualite(a: { id: string; titre: string }): string {
+  const lisible = a.titre
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 70)
+    .replace(/-+$/g, '');
+  return lisible ? `${lisible}-${a.id}` : a.id;
+}
+
+/** Identifiant d'une actualité depuis son adresse (après le dernier tiret). */
+export const idDepuisChemin = (chemin: string) => decodeURIComponent(chemin).split('-').pop() ?? '';
+
+/** Une actualité en entier, avec trois autres à lire ensuite ; null si elle n'est pas (ou plus) en ligne. */
+export function getActualite(id: string) {
+  return lire<(ActualitePublique & { autres: ActualitePublique[] }) | null>(`/actualites/${encodeURIComponent(id)}`, null, 60);
+}
+
 export function getRealisations(): Promise<RealisationPublique[]> {
   return lire<RealisationPublique[]>('/realisations', [], 60);
 }

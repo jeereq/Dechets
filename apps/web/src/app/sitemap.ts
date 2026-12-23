@@ -2,12 +2,16 @@ import type { MetadataRoute } from 'next';
 import { CHEMINS, LOCALES } from '@/lib/i18n';
 import { IDS_SERVICES } from '@/lib/services';
 import { urlAbsolue } from '@/lib/seo';
+import { cheminActualite, getActualites } from '@/lib/api';
 
 /** Toutes les pages publiques, avec leur version dans chaque langue. */
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // Les actualités en ligne (les 24 dernières) ont chacune leur page.
+  const actus = (await getActualites(1, 24)).elements;
   const chemins = [
     ...Object.values(CHEMINS),
     ...IDS_SERVICES.map((id) => `${CHEMINS.services}/${id}`),
+    ...actus.map((a) => `${CHEMINS.actualites}/${cheminActualite(a)}`),
   ];
   const adresse = (locale: string, chemin: string) =>
     urlAbsolue(chemin ? `/${locale}/${chemin}` : `/${locale}`);

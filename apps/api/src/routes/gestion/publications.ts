@@ -99,4 +99,18 @@ export async function publicationsPubliques(app: FastifyInstance) {
     reply.header('cache-control', 'public, max-age=60');
     return reply.send({ data: await publicationsPour('site', q.taille, q.page) });
   });
+
+  /** Une publication du site, en entier, avec les trois plus récentes autour pour continuer la lecture. */
+  app.get('/actualites/:id', async (request, reply) => {
+    const { id } = lire(z.object({ id: z.string().trim().min(5).max(40) }), request.params);
+    const p = await prisma.publication.findFirst({ where: { id, publiee: true, surSite: true }, select: CHAMPS });
+    if (!p) throw new ErreurMetier(404, 'Cette actualité n’existe pas ou n’est plus en ligne.');
+    const autres = await prisma.publication.findMany({
+      where: { publiee: true, surSite: true, id: { not: p.id } },
+      orderBy: { publieLe: 'desc' },
+      take: 3,
+      select: CHAMPS,
+    });
+    return reply.send({ data: { ...p, autres } });
+  });
 }

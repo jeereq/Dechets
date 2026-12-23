@@ -1,28 +1,51 @@
 import Link from 'next/link';
-import type { ActualitePublique } from '@/lib/api';
-import { afficheVideo, imageOptimisee, videoOptimisee } from '@/lib/images';
+import { cheminActualite, type ActualitePublique } from '@/lib/api';
+import { afficheVideo, imageOptimisee } from '@/lib/images';
 import { getDictionnaire, lien, type Locale } from '@/lib/i18n';
 
-const dateLisible = (iso: string | null, locale: Locale) =>
+export const dateLisible = (iso: string | null, locale: Locale) =>
   iso ? new Date(iso).toLocaleDateString(locale === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Kinshasa' }) : '';
 
-/** Une publication sur le site : photo, date, titre et texte (version anglaise si elle existe). */
+/** Le texte dans la langue de la page (anglais s'il existe). */
+export const enLangue = (a: ActualitePublique, locale: Locale) => ({
+  titre: locale === 'en' && a.titreEn ? a.titreEn : a.titre,
+  texte: locale === 'en' && a.texteEn ? a.texteEn : a.texte,
+});
+
+export const lienActualite = (a: ActualitePublique, locale: Locale) => `${lien(locale, 'actualites')}/${cheminActualite(a)}`;
+
+/** Une publication en carte compacte : image, date, titre, début du texte ; toute la carte mène au détail. */
 export function CarteActualitePublique({ a, locale }: { a: ActualitePublique; locale: Locale }) {
-  const titre = locale === 'en' && a.titreEn ? a.titreEn : a.titre;
-  const texte = locale === 'en' && a.texteEn ? a.texteEn : a.texte;
+  const { titre, texte } = enLangue(a, locale);
+  const t = getDictionnaire(locale).actualites;
+  const image = a.video ? (afficheVideo(a.video) ?? imageOptimisee(a.photo, 560, 350)) : a.photo ? imageOptimisee(a.photo, 560, 350) : null;
   return (
     <li className="actu" id={`actu-${a.id}`}>
-      {a.video ? (
-        <video className="actu__photo" src={videoOptimisee(a.video)} poster={afficheVideo(a.video) ?? imageOptimisee(a.photo, 720, 405)} controls playsInline preload="none" />
-      ) : a.photo ? (
-        <img className="actu__photo" src={imageOptimisee(a.photo, 720, 405)} alt="" loading="lazy" />
+      {image ? (
+        <div className="actu__media">
+          <img className="actu__photo" src={image} alt="" loading="lazy" />
+          {a.video ? (
+            <span className="actu__lecture" aria-label={t.video}>
+              <svg width={18} height={18} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z" />
+              </svg>
+            </span>
+          ) : null}
+        </div>
       ) : null}
       <div className="actu__corps">
         <time className="actu__date" dateTime={a.publieLe ?? undefined}>
           {dateLisible(a.publieLe, locale)}
         </time>
-        <h2 className="actu__titre">{titre}</h2>
+        <h2 className="actu__titre">
+          <Link href={lienActualite(a, locale)} className="actu__lien">
+            {titre}
+          </Link>
+        </h2>
         <p className="actu__texte">{texte}</p>
+        <span className="actu__suite" aria-hidden="true">
+          {t.lire} →
+        </span>
       </div>
     </li>
   );

@@ -10,10 +10,12 @@ import { CLE_VISITE, VISITE_ABONNE } from '@/lib/assistant/visites';
 import { Assistant } from '../aide/Assistant';
 import { useVisite, VisiteGuidee } from '../aide/VisiteGuidee';
 import { appeler, ErreurApi, garderJeton, lireJeton, type Menage } from '@/lib/espace-api';
-import type { Locale } from '@/lib/i18n';
+import { lien, type Locale } from '@/lib/i18n';
+import { remplir } from './utilitaires';
 import { Connexion } from './Connexion';
 import type { Contexte, DonneesPubliques, TextesEspace, Vue } from './contexte';
 import { IconeApp, type NomIconeApp } from './IconesApp';
+import { BoutonMenuApp, CadreApp } from '@/components/menu/CadreApp';
 import { Inscription } from './Inscription';
 import { VueAccueil } from './VueAccueil';
 import { VueCredit } from './VueCredit';
@@ -171,8 +173,26 @@ export function EspaceApp({
   return (
     <>
     <BandeauIncarnation incarnation={incarnation} nom={etat.menage.nom} langue={langue} />
+    <CadreApp
+      produit="My BENIME"
+      sousTitre={t.profil.cadre.sousTitre}
+      accueilSite={lien(locale, 'accueil')}
+      groupe={t.profil.cadre.groupe}
+      entrees={ONGLETS.map(({ vue: v, icone }) => ({ id: v, libelle: t.onglets[v], icone, visite: `onglet-${v}` }))}
+      courante={vue}
+      aller={(v) => aller(v as Vue)}
+      moi={{ nom: etat.menage.nom, detail: remplir(t.profil.abonne, { code: etat.menage.code }), initiale, actif: vue === 'profil', onClick: () => aller('profil') }}
+      langues={{
+        actuelle: langue,
+        changer: (l) => window.location.assign(window.location.pathname.replace(/^\/(fr|en)(?=\/|$)/, `/${l}`) + window.location.hash),
+      }}
+      onSortie={() => deconnecter()}
+      textes={t.profil.cadre}
+      cleMemoire="benime_menu_espace"
+    >
     <div className="app">
       <header className="app-barre">
+        <BoutonMenuApp libelle={t.profil.cadre.menu} />
         <Image src="/logo-benime-mark.png" alt="" width={34} height={34} />
         <span className="app-barre__titre">My BENIME</span>
         <button className="app-moi" data-visite="profil" onClick={() => aller('profil')} aria-current={vue === 'profil' ? 'page' : undefined}>
@@ -225,6 +245,7 @@ export function EspaceApp({
       />
       <VisiteGuidee etapes={VISITE_ABONNE[langue]} ouverte={visite.ouverte} onFermer={visite.fermer} langue={langue} />
     </div>
+    </CadreApp>
     </>
   );
 }

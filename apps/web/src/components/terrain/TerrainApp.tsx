@@ -1,5 +1,6 @@
 'use client';
 
+import { BoutonMenuApp, CadreApp } from '@/components/menu/CadreApp';
 import { BandeauIncarnation } from '@/components/aide/BandeauIncarnation';
 import { estIncarne, revenirAMonCompte } from '@/lib/incarnation';
 import { imageOptimisee } from '@/lib/images';
@@ -25,7 +26,7 @@ import {
 } from '@/lib/terrain-api';
 import { ConnexionPersonnel } from '../gestion/ConnexionPersonnel';
 import { IconeApp, type NomIconeApp } from '../espace/IconesApp';
-import type { ContexteTerrain, PageTerrain } from './contexte';
+import { POSTES, type ContexteTerrain, type PageTerrain } from './contexte';
 import { VueInscrire } from './VueInscrire';
 import { VueEncaisser } from './VueEncaisser';
 import { VueJournee } from './VueJournee';
@@ -244,8 +245,29 @@ export function TerrainApp({ locale }: { locale: Locale }) {
   return (
     <>
     <BandeauIncarnation incarnation={etat.agent.incarnation} nom={etat.agent.nom} avantRetour={viderTerrainLocal} />
+    <CadreApp
+      produit="BENIME"
+      sousTitre="Terrain"
+      accueilSite={`/${locale}`}
+      groupe={agent.equipe ? agent.equipe.nom : 'Mon travail'}
+      entrees={onglets.filter((o) => o.page !== 'moi').map((o) => ({ id: o.page, libelle: o.libelle, icone: o.icone, visite: `onglet-${o.page}` }))}
+      courante={courante}
+      aller={(p) => aller(p as PageTerrain)}
+      moi={{
+        nom: agent.nom,
+        detail: agent.role ?? POSTES[agent.poste],
+        initiale: agent.nom.trim().charAt(0).toUpperCase(),
+        photo: agent.photo ? <img src={imageOptimisee(agent.photo, 96, 96)} alt="" width={42} height={42} /> : undefined,
+        actif: courante === 'moi',
+        onClick: () => aller('moi'),
+      }}
+      onSortie={() => void deconnecter()}
+      textes={{ principale: 'Menu', menu: 'Menu', fermer: 'Fermer le menu', reduire: 'Réduire le menu', etendre: 'Étendre le menu', sortie: 'Se déconnecter', retourSite: 'Retour au site' }}
+      cleMemoire="benime_menu_terrain"
+    >
     <div className="app tr">
       <header className="app-barre">
+        <BoutonMenuApp libelle="Menu" />
         <h1 className="app-barre__titre">BENIME Terrain</h1>
         <button className="app-moi" onClick={() => aller('moi')} data-visite="moi" aria-current={page === 'moi' ? 'page' : undefined}>
           <span className="app-avatar" aria-hidden="true">
@@ -308,6 +330,7 @@ export function TerrainApp({ locale }: { locale: Locale }) {
       />
       <VisiteGuidee etapes={VISITE_TERRAIN} ouverte={visite.ouverte} onFermer={visite.fermer} />
     </div>
+    </CadreApp>
     </>
   );
 }
