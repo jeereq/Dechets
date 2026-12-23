@@ -8,9 +8,12 @@ const BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
  * valeur de repli. Un site public qui tombe parce qu'une API tousse n'est pas
  * acceptable ici.
  */
+/** Étiquette de toutes les lectures publiques : le back-office la fait rafraîchir dès qu'il change le site. */
+export const ETIQUETTE_SITE = 'site';
+
 async function lire<T>(chemin: string, repli: T, revalidate = 300): Promise<T> {
   try {
-    const reponse = await fetch(`${BASE}${chemin}`, { next: { revalidate } });
+    const reponse = await fetch(`${BASE}${chemin}`, { next: { revalidate, tags: [ETIQUETTE_SITE] } });
     if (!reponse.ok) return repli;
     const corps = (await reponse.json()) as { data: T };
     return corps.data ?? repli;

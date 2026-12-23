@@ -45,6 +45,8 @@ services:
         sync: false
       - key: SITE_URL # ex. https://benime.cd
         sync: false
+      - key: REVALIDATION_SECRET # même valeur que sur Vercel : le site public se met à jour tout de suite
+        sync: false
 
       # Premier administrateur (direction), créé au démarrage s'il n'existe pas.
       - key: ADMIN_TELEPHONE # +243XXXXXXXXX

@@ -221,7 +221,9 @@ vrai fournisseur SMS et FlexPay, faute d'identifiants. À faire dans l'ordre :
    (ajouté à l'adresse de rappel sous la forme `?cle=…`). Faire un premier
    paiement de 500 FC avec un vrai compte avant d'ouvrir au public.
 6. **Site.** `NEXT_PUBLIC_API_URL` vers l'API publique, `CORS_ORIGINS` de l'API
-   vers l'adresse du site, `NEXT_PUBLIC_SITE_URL` vers le vrai domaine.
+   vers l'adresse du site, `NEXT_PUBLIC_SITE_URL` vers le vrai domaine. `REVALIDATION_SECRET` :
+   la même valeur sur Vercel et sur Render, pour que les actualités et tarifs publiés apparaissent
+   tout de suite sur le site.
 
 Tests contre une base **neuve** (`prisma db push --force-reset` puis
 `pnpm db:seed`, sans `ADMIN_TELEPHONE`) :

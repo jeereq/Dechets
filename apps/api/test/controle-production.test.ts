@@ -26,6 +26,7 @@ const prod = {
   DATABASE_URL: 'postgresql://u:p@db.render.com/benime',
   CORS_ORIGINS: 'https://benime.cd,https://www.benime.cd',
   SITE_URL: 'https://benime.cd',
+  REVALIDATION_SECRET: 'f3a9c0d4e5b6a7980123456789abcdef',
   SMS_PROVIDER: 'dream-digital',
   SMS_API_URL: 'https://papi.dream-digital.info/api/SendSms',
   SMS_API_ID: 'id',

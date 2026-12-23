@@ -43,6 +43,7 @@ export function controlerConfiguration(e: Env): PointControle[] {
     ajouter('attention', 'Site', `CORS_ORIGINS ne contient pas SITE_URL (${site}).`);
   } else ajouter('ok', 'Site', `origines autorisées : ${origines.join(', ')}`);
   if (vide(site) || local(site)) ajouter('attention', 'Site', 'SITE_URL est encore localhost : le retour après un paiement par carte échouera.');
+  if (vide(String(e.REVALIDATION_SECRET ?? ''))) ajouter('attention', 'Site', 'REVALIDATION_SECRET est vide : une actualité ou un tarif publié met jusqu’à une minute à apparaître sur le site (mettre la même valeur sur Vercel).');
   for (const o of origines.filter((x) => !local(x) && !x.startsWith('https://'))) {
     ajouter('attention', 'Site', `${o} n’est pas en https.`);
   }

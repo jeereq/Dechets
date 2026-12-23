@@ -26,6 +26,7 @@ import { tourneesGestion } from './tournees.js';
 import { bandeauIncarnation, incarnerGestion } from './incarner.js';
 import { zonesGestion } from './zones.js';
 import { brancherJournal } from '../../lib/journal.js';
+import { rafraichirSite } from '../../lib/site.js';
 import { pagination } from '../../lib/acces.js';
 
 /**
@@ -39,6 +40,14 @@ export async function gestionRoutes(app: FastifyInstance) {
   app.addHook('preHandler', exigerDroit());
   // Modifications du parc et des équipements faites par d'autres que la direction : notées pour elle.
   brancherJournal(app);
+
+  // Ce que le site public affiche : après un changement réussi, il est rafraîchi tout de suite.
+  const VITRINE = ['/gestion/publications', '/gestion/realisations', '/gestion/equipe-site', '/gestion/communes', '/gestion/zones', '/gestion/tarifs', '/gestion/reglages', '/gestion/devises'];
+  app.addHook('onResponse', async (request, reply) => {
+    if (request.method === 'GET' || reply.statusCode >= 400) return;
+    const url = request.routeOptions.url ?? '';
+    if (VITRINE.some((v) => url === v || url.startsWith(`${v}/`))) rafraichirSite();
+  });
 
   /** Notifications de la direction : ce que les autres ont modifié au parc et aux équipements. */
   app.get('/activites', { preHandler: exigerDroit('roles.gerer') }, async (request, reply) => {

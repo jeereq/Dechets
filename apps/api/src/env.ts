@@ -28,6 +28,8 @@ const schema = z.object({
   FLEXPAY_CALLBACK_SECRET: z.string().optional(),
   FLEXPAY_CARD_URL: z.string().default('https://cardpayment.flexpay.cd/v1.1/pay'),
   SITE_URL: z.string().default('http://localhost:3000'),
+  /** Secret partagé avec le site (même valeur des deux côtés) : le back-office fait rafraîchir le site public tout de suite. */
+  REVALIDATION_SECRET: z.string().min(16).optional(),
 
   // Premier superviseur du back-office, cree au demarrage s'il n'existe pas. Format +243XXXXXXXXX.
   ADMIN_TELEPHONE: z.string().optional(),
