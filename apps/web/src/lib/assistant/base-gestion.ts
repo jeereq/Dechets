@@ -184,6 +184,16 @@ export const BASE_GESTION: Fiche[] = [
     pour: ['ADMIN'],
   },
   {
+    id: 'canaux',
+    titre: 'Comment choisir SMS, WhatsApp ou notification push ?',
+    mots: ['canal', 'canaux', 'sms', 'whatsapp', 'push', 'notification', 'notifications', 'communication', 'envoyer par'],
+    pour: ['reglages.gerer'],
+    reponse: [
+      'Dans « Réglages › Messages », « Canaux de communication » : cochez les canaux utilisés par BENIME (un, deux ou les trois). Puis, dans le tableau, choisissez pour chaque type de message (compte, demandes, paiements, planning, actualités…) par quel(s) canal(aux) il part. « Enregistrer » l’applique tout de suite.',
+      'La notification push n’arrive qu’aux personnes qui l’ont activée sur leur téléphone (profil de l’espace abonné, ou « Moi » dans l’application terrain). Si personne n’est joignable, le message peut partir quand même par SMS. Les codes de connexion partent toujours par SMS ou WhatsApp.',
+    ],
+  },
+  {
     id: 'ajouter-passages',
     titre: 'Comment ajouter des abonnés à une évacuation ?',
     mots: ['ajouter menage', 'ajouter abonne', 'evacuation', 'planning evacuation', 'passage', 'tournee', 'retirer', 'ajouter au planning'],

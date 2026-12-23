@@ -18,6 +18,7 @@ import { messagesRoutes } from './routes/messages.js';
 import { paiementsRoutes } from './routes/paiements.js';
 import { reglagesRoutes } from './routes/reglages.js';
 import { terrainRoutes } from './routes/terrain.js';
+import { pushRoutes } from './routes/push.js';
 
 export async function construireApp() {
   const app = Fastify({
@@ -63,6 +64,7 @@ export async function construireApp() {
   await app.register(gestionRoutes, { prefix: '/gestion' });
   await app.register(terrainRoutes, { prefix: '/terrain' });
   await app.register(paiementsRoutes);
+  await app.register(pushRoutes);
 
   app.setNotFoundHandler((request, reply) => {
     reply.status(404).send({ erreur: `Route inconnue : ${request.method} ${request.url}` });

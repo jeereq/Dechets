@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { estAgentCommercial, exigerDroit } from '../../lib/acces.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
 import { prisma } from '../../prisma.js';
-import { envoyerSms } from '../../services/notifications.js';
+import { prevenirPersonnel } from '../../services/alertes.js';
+import { lireConfigCanaux } from '../../lib/canaux.js';
 
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date invalide (AAAA-MM-JJ)');
 const minuit = (d: string) => new Date(`${d}T00:00:00.000Z`);
@@ -369,7 +370,7 @@ export async function planningGestion(app: FastifyInstance) {
     const jour = minuit(date);
     const affectations = await prisma.affectation.findMany({
       where: { date: jour },
-      include: { equipe: { select: { nom: true } }, vehicule: { select: { nom: true } }, membres: { include: { personnel: { select: { nom: true, telephone: true } } } } },
+      include: { equipe: { select: { nom: true } }, vehicule: { select: { nom: true } }, membres: { include: { personnel: { select: { id: true, nom: true, telephone: true } } } } },
     });
     if (affectations.length === 0) throw new ErreurMetier(409, 'Rien à publier : aucune équipe n’est planifiée ce jour-là.');
 
@@ -377,6 +378,7 @@ export async function planningGestion(app: FastifyInstance) {
     const quand = `${JOURS[d.getUTCDay()]} ${date.slice(8, 10)}/${date.slice(5, 7)}`;
     let envoyes = 0;
     const echecs: string[] = [];
+    const config = await lireConfigCanaux();
 
     for (const a of affectations) {
       await prisma.affectation.update({ where: { id: a.id }, data: { publieLe: a.publieLe ?? new Date() } });
@@ -385,7 +387,7 @@ export async function planningGestion(app: FastifyInstance) {
           .filter((m) => m.prevenuLe === null)
           .map(async (m) => {
             const texte = `BENIME : ${quand}, vous etes ${LIBELLE_ROLE[m.role]} de ${a.equipe.nom}${a.vehicule ? `, vehicule ${a.vehicule.nom}` : ''}. Details dans l'application BENIME.`;
-            const r = await envoyerSms({ telephone: m.personnel.telephone, texte });
+            const r = await prevenirPersonnel(m.personnel, 'planning', texte, config);
             if (r.envoye) {
               envoyes += 1;
               await prisma.affectationMembre.update({ where: { id: m.id }, data: { prevenuLe: new Date() } });

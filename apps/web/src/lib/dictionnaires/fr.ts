@@ -721,6 +721,18 @@ export const fr = {
       joursAide: 'Évacuations : {jours}.',
       nomsJours: ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'],
       monProfil: 'Mon profil',
+      push: {
+        titre: 'Notifications sur ce téléphone',
+        aide: 'Recevez ici vos alertes de passage, de demande et de paiement, même application fermée.',
+        activer: 'Activer les notifications',
+        desactiver: 'Ne plus recevoir de notifications ici',
+        essai: 'Envoyer une notification d’essai',
+        essaiEnvoye: 'Notification d’essai envoyée.',
+        actif: 'Les notifications sont activées sur ce téléphone.',
+        refuse: 'Les notifications sont bloquées pour ce site : autorisez-les dans les réglages du navigateur, puis revenez ici.',
+        indisponible: 'Ce navigateur ne reçoit pas les notifications. Sur iPhone, ajoutez d’abord My BENIME à l’écran d’accueil.',
+        erreur: 'Impossible pour l’instant. Réessayez.',
+      },
     },
   },
   pied: {

@@ -1,5 +1,5 @@
 import { prisma } from '../prisma.js';
-import { envoyerSms } from '../services/notifications.js';
+import { prevenirPersonnel } from '../services/alertes.js';
 
 /** Aujourd'hui a Kinshasa (UTC+1, pas d'heure d'ete), au format AAAA-MM-JJ. */
 export const aujourdhuiKinshasa = () => new Date(Date.now() + 3600 * 1000).toISOString().slice(0, 10);
@@ -28,8 +28,8 @@ export async function affectationPubliee(personnelId: string, jour: string) {
   });
 }
 
-/** Previent par SMS les superviseurs et la direction (par exemple d'une panne). Un echec n'arrete rien. */
+/** Previent les superviseurs et la direction (par exemple d'une panne), par les canaux choisis. Un echec n'arrete rien. */
 export async function prevenirChefs(texte: string): Promise<void> {
-  const chefs = await prisma.personnel.findMany({ where: { actif: true, poste: { in: ['ADMIN', 'SUPERVISEUR'] } }, select: { telephone: true } });
-  await Promise.all(chefs.map((c) => envoyerSms({ telephone: c.telephone, texte }).catch(() => undefined)));
+  const chefs = await prisma.personnel.findMany({ where: { actif: true, poste: { in: ['ADMIN', 'SUPERVISEUR'] } }, select: { id: true, telephone: true } });
+  await Promise.all(chefs.map((c) => prevenirPersonnel(c, 'alertes_chefs', texte).catch(() => undefined)));
 }

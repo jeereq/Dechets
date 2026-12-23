@@ -300,6 +300,7 @@ export async function menagesGestion(app: FastifyInstance) {
         paiements: { orderBy: { creeLe: 'desc' }, take: 15 },
         passages: { orderBy: { date: 'desc' }, take: 15 },
         notifications: { orderBy: { creeLe: 'desc' }, take: 10 },
+        _count: { select: { appareils: true } },
       },
     });
     if (!m) throw new ErreurMetier(404, 'Abonné introuvable.');

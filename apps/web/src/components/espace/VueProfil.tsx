@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { FormulaireMotDePasse } from '@/components/auth/FormulaireMotDePasse';
 import { textesMenage } from '@/components/auth/textes';
+import { CartePush } from '@/components/push/CartePush';
 import { appeler, garderJeton, type Formule, type Menage } from '@/lib/espace-api';
 import { formaterPrix } from '@/lib/format';
 import { estSessionExpiree, texteErreur, type Contexte } from './contexte';
@@ -86,6 +87,8 @@ export function VueProfil({ ctx, onSortie }: { ctx: Contexte; onSortie: () => vo
       </section>
 
       <PositionMoi ctx={ctx} />
+
+      <CartePush appel={appeler} textes={t.profil.push} />
 
       <form className="app-carte app-formulaire" onSubmit={enregistrer}>
         <div className="champ">

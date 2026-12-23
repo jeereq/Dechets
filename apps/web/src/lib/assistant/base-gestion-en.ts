@@ -183,6 +183,16 @@ export const BASE_GESTION_EN: Fiche[] = [
     pour: ['ADMIN'],
   },
   {
+    id: 'canaux',
+    titre: 'How do I choose SMS, WhatsApp or push notification?',
+    mots: ['channel', 'channels', 'sms', 'whatsapp', 'push', 'notification', 'notifications', 'communication', 'send by'],
+    pour: ['reglages.gerer'],
+    reponse: [
+      'In “Settings › Messages”, “Communication channels”: tick the channels BENIME uses (one, two or all three). Then, in the table, choose for each type of message (account, requests, payments, schedule, news…) which channel(s) it is sent by. “Save” applies it right away.',
+      'A push notification only reaches people who turned it on on their phone (profile in the subscriber space, or “Me” in the field app). If nobody can be reached, the message can still go by SMS. Sign-in codes always go by SMS or WhatsApp.',
+    ],
+  },
+  {
     id: 'ajouter-passages',
     titre: 'How do I add subscribers to a collection?',
     mots: ['add household', 'add subscriber', 'collection', 'collection schedule', 'stop', 'round', 'remove', 'add to schedule'],

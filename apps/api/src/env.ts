@@ -46,6 +46,12 @@ const schema = z.object({
   CLOUDINARY_API_SECRET: z.string().optional(),
   CLOUDINARY_FOLDER: z.string().default('benime'),
 
+  // Notifications push (Web Push) : clés VAPID générées une fois (npx web-push generate-vapid-keys).
+  // Sans elles, les notifications push sont journalisées au lieu d'être envoyées.
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
+  VAPID_CONTACT: z.string().default('mailto:contact@benimecongo.com'),
+
   WHATSAPP_PROVIDER: z.string().default('mock'),
   WHATSAPP_PHONE_NUMBER_ID: z.string().optional(),
   WHATSAPP_TOKEN: z.string().optional(),

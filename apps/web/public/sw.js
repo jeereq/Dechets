@@ -2,7 +2,7 @@
    - pages de l'espace et du terrain : réseau d'abord, dernière version gardée en secours
    - fichiers de l'application et images : version gardée d'abord, mise à jour en arrière-plan
    Les appels à l'API ne sont jamais gardés : un solde ou un paiement doit toujours être à jour. */
-const VERSION = 'benime-v2';
+const VERSION = 'benime-v3';
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -66,5 +66,37 @@ self.addEventListener('message', (event) => {
   });
   event.waitUntil(
     caches.open(VERSION).then((cache) => Promise.all(urls.map((u) => cache.add(u).catch(() => undefined)))),
+  );
+});
+
+/* Notifications push : BENIME envoie un titre, un texte et la page à ouvrir. */
+self.addEventListener('push', (event) => {
+  let donnees = {};
+  try {
+    donnees = event.data ? event.data.json() : {};
+  } catch {
+    donnees = { texte: event.data ? event.data.text() : '' };
+  }
+  const titre = donnees.titre || 'BENIME';
+  event.waitUntil(
+    self.registration.showNotification(titre, {
+      body: donnees.texte || '',
+      icon: '/logo-benime-mark.png',
+      badge: '/logo-benime-mark.png',
+      data: { url: donnees.url || '/' },
+      lang: 'fr',
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const cible = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((fenetres) => {
+      const ouverte = fenetres.find((f) => f.url.startsWith(cible));
+      if (ouverte) return ouverte.focus();
+      return self.clients.openWindow(cible);
+    }),
   );
 });

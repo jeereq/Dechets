@@ -10190,3 +10190,27 @@ video.actu__photo, video.fil-actu__photo, video.gs-actu__photo { background: #10
 .gs-notif--nouvelle { border-color: rgba(47, 125, 79, 0.45); background: rgba(47, 125, 79, 0.05); }
 .gs-notif--nouvelle .gs-notif__point { background: #2f7d4f; }
 .gs-notif__detail { overflow-wrap: anywhere; }
+
+/* Carte « Notifications sur ce téléphone » */
+.carte-push .champ__aide { display: block; margin: 0 0 12px; }
+.carte-push__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+
+/* Réglages › Messages : canaux de communication */
+.gs-canaux { margin-bottom: 18px; }
+.gs-canaux__globaux { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.gs-canal {
+  display: flex !important; flex-direction: row !important; gap: 10px; align-items: flex-start;
+  padding: 12px 14px; border: 1px solid var(--gs-bord, #dde5df); border-radius: 10px; cursor: pointer; font-weight: 400 !important;
+}
+.gs-canal > span { display: grid; gap: 3px; }
+.gs-canal input { margin-top: 3px; flex: none; }
+.gs-canal--actif { border-color: rgba(47, 125, 79, 0.55); background: rgba(47, 125, 79, 0.06); }
+.gs-canal__note { font-size: 12.5px; color: #8a5a00; }
+.gs-canaux__repli { margin-top: 12px; }
+.gs-canaux__table td strong { display: block; }
+.gs-canaux__table td .gs-discret { display: block; max-width: 46ch; }
+.gs-canaux__table .gs-centre { text-align: center; width: 92px; }
+.gs-canaux__table input[type='checkbox'] { width: 18px; height: 18px; accent-color: #2f7d4f; }
+.gs-canaux__tous { display: block; font-weight: 400; text-transform: none; letter-spacing: 0; font-size: 11.5px; margin-top: 2px; }
+.gs-canaux__resume { font-weight: 600; white-space: nowrap; color: #1f5c39; }
+.gs-canal input[type='checkbox'] { accent-color: #2f7d4f; width: 18px; height: 18px; }

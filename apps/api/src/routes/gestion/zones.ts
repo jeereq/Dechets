@@ -4,8 +4,7 @@ import { env } from '../../env.js';
 import { exigerDroit, pagination } from '../../lib/acces.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
 import { prisma } from '../../prisma.js';
-import { alerterMenage } from '../../services/alertes.js';
-import { envoyerSms } from '../../services/notifications.js';
+import { alerterMenage, prevenirProspect } from '../../services/alertes.js';
 
 export async function zonesGestion(app: FastifyInstance) {
   const voir = { preHandler: exigerDroit('zones.voir') };
@@ -59,7 +58,7 @@ export async function zonesGestion(app: FastifyInstance) {
     let echecs = 0;
     for (const lead of leads) {
       const texte = `BENIME : nous passons maintenant a ${commune.nom}. Inscrivez-vous : ${env.SITE_URL}/fr/espace`;
-      const resultat = await envoyerSms({ telephone: lead.telephone, texte });
+      const resultat = await prevenirProspect(lead.telephone, texte);
       if (resultat.envoye) {
         envoyes++;
         await prisma.lead.update({ where: { id: lead.id }, data: { prevenuLe: new Date() } });

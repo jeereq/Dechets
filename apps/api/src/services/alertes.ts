@@ -1,6 +1,8 @@
 import type { Menage } from '@prisma/client';
 import { prisma } from '../prisma.js';
-import { envoyerSms, envoyerWhatsapp } from './notifications.js';
+import { envoyerSms, envoyerWhatsapp, type ResultatEnvoi } from './notifications.js';
+import { envoyerPush } from './push.js';
+import { canauxPour, lireConfigCanaux, type CanalEnvoi, type ConfigCanaux, type TypeMessage } from '../lib/canaux.js';
 
 /**
  * Messages envoyes aux menages, en francais ou en anglais.
@@ -82,7 +84,31 @@ export function rediger(modele: Modele, langue: 'FR' | 'EN', valeurs: Record<str
   return langue === 'EN' ? texte.en(valeurs) : texte.fr(valeurs);
 }
 
-/** Code de connexion : SMS uniquement, jamais par WhatsApp ni garde en base. */
+const TYPE_DU_MODELE: Record<Modele, TypeMessage> = {
+  code_connexion: 'codes',
+  code_reinitialisation: 'codes',
+  bienvenue: 'compte',
+  inscription_recue: 'compte',
+  compte_valide: 'compte',
+  compte_refuse: 'compte',
+  commune_ouverte: 'commune',
+  demande_recue: 'demandes',
+  demande_planifiee: 'demandes',
+  demande_annulee: 'demandes',
+  recu_paiement: 'paiements',
+};
+
+/** Le texte d'une notification push : sans « BENIME : » devant, le titre le dit déjà. */
+const sansPrefixe = (texte: string) => texte.replace(/^BENIME\s?:\s*/, '');
+
+async function envoyerPar(canal: 'SMS' | 'WHATSAPP', telephone: string, texte: string) {
+  return canal === 'SMS' ? envoyerSms({ telephone, texte }) : envoyerWhatsapp({ telephone, texte });
+}
+
+/**
+ * Code de connexion : par les canaux choisis pour les codes (SMS et/ou WhatsApp), jamais gardé en base.
+ * Si aucun n'est ouvert, il part quand même par SMS : sans code, personne ne peut se connecter.
+ */
 export async function envoyerCodeConnexion(
   telephone: string,
   code: string,
@@ -90,47 +116,116 @@ export async function envoyerCodeConnexion(
   objet: 'CONNEXION' | 'REINITIALISATION' = 'CONNEXION',
 ) {
   const modele = objet === 'REINITIALISATION' ? 'code_reinitialisation' : 'code_connexion';
-  return envoyerSms({ telephone, texte: rediger(modele, langue, { code }) });
+  const texte = rediger(modele, langue, { code });
+  const canaux = (await canauxPour('codes')).filter((c): c is 'SMS' | 'WHATSAPP' => c !== 'PUSH');
+  const resultats = await Promise.all((canaux.length ? canaux : (['SMS'] as const)).map((c) => envoyerPar(c, telephone, texte)));
+  return resultats.find((r) => r.envoye) ?? resultats[0]!;
 }
 
-/**
- * Previent un menage par les canaux qu'il a choisis et garde une trace.
- * N'echoue jamais : une alerte qui ne part pas ne doit pas annuler un paiement.
- */
-export async function alerterMenage(
-  menage: Pick<Menage, 'id' | 'telephone' | 'langue' | 'alerteSms' | 'alerteWa'>,
-  modele: Modele,
-  valeurs: Record<string, string>,
-): Promise<void> {
-  const contenu = rediger(modele, menage.langue, valeurs);
-  // Le choix de l'abonne, puis l'interrupteur general du back-office (Reglages).
-  const coupes = new Set(
-    (await prisma.reglage.findMany({ where: { cle: { in: ['canal_sms', 'canal_whatsapp'] }, valeur: 'false' } })).map(
-      (r) => r.cle,
-    ),
-  );
-  const canaux: Array<'SMS' | 'WHATSAPP'> = [];
-  if (menage.alerteSms && !coupes.has('canal_sms')) canaux.push('SMS');
-  if (menage.alerteWa && !coupes.has('canal_whatsapp')) canaux.push('WHATSAPP');
+type MenageAlerte = Pick<Menage, 'id' | 'telephone' | 'langue' | 'alerteSms' | 'alerteWa'>;
 
+/**
+ * Les canaux qui joignent vraiment un abonné pour un type de message : le choix de la direction,
+ * puis les préférences de l'abonné (SMS, WhatsApp) et ses téléphones à notifications (push).
+ * Personne de joignable : repli par SMS si la direction l'a prévu et que l'abonné accepte les SMS.
+ */
+async function canauxMenage(menage: MenageAlerte, type: TypeMessage, config: ConfigCanaux): Promise<CanalEnvoi[]> {
+  const choisis = await canauxPour(type, config);
+  const appareils = choisis.includes('PUSH') ? await prisma.abonnementPush.count({ where: { menageId: menage.id } }) : 0;
+  const joignables = choisis.filter((c) => (c === 'SMS' ? menage.alerteSms : c === 'WHATSAPP' ? menage.alerteWa : appareils > 0));
+  if (joignables.length === 0 && choisis.length > 0 && config.repliSms && config.globaux.SMS && menage.alerteSms) return ['SMS'];
+  return joignables;
+}
+
+async function envoyerAuMenage(menage: MenageAlerte, canaux: CanalEnvoi[], modele: string, contenu: string, url: string) {
   for (const canal of canaux) {
     try {
-      const trace = await prisma.notification.create({
-        data: { menageId: menage.id, canal, modele, contenu },
-      });
+      const trace = await prisma.notification.create({ data: { menageId: menage.id, canal, modele, contenu } });
       const resultat =
-        canal === 'SMS'
-          ? await envoyerSms({ telephone: menage.telephone, texte: contenu })
-          : await envoyerWhatsapp({ telephone: menage.telephone, texte: contenu });
-
+        canal === 'PUSH'
+          ? await envoyerPush({ menageId: menage.id }, { titre: 'BENIME', texte: sansPrefixe(contenu), url })
+          : await envoyerPar(canal, menage.telephone, contenu);
       await prisma.notification.update({
         where: { id: trace.id },
-        data: resultat.envoye
-          ? { statut: 'ENVOYEE', envoyeLe: new Date() }
-          : { statut: 'ECHEC', erreur: resultat.erreur ?? 'Échec inconnu' },
+        data: resultat.envoye ? { statut: 'ENVOYEE', envoyeLe: new Date() } : { statut: 'ECHEC', erreur: resultat.erreur ?? 'Échec inconnu' },
       });
     } catch (erreur) {
       console.error('[alertes] %s %s : %s', canal, modele, erreur instanceof Error ? erreur.message : erreur);
+    }
+  }
+}
+
+/**
+ * Prévient un abonné par les canaux choisis pour ce type de message et garde une trace.
+ * N'échoue jamais : une alerte qui ne part pas ne doit pas annuler un paiement.
+ */
+export async function alerterMenage(menage: MenageAlerte, modele: Modele, valeurs: Record<string, string>): Promise<void> {
+  try {
+    const config = await lireConfigCanaux();
+    const canaux = await canauxMenage(menage, TYPE_DU_MODELE[modele], config);
+    const contenu = rediger(modele, menage.langue, valeurs);
+    await envoyerAuMenage(menage, canaux, modele, contenu, `/${menage.langue === 'EN' ? 'en' : 'fr'}/espace`);
+  } catch (erreur) {
+    console.error('[alertes] %s : %s', modele, erreur instanceof Error ? erreur.message : erreur);
+  }
+}
+
+/**
+ * Prévient une personne du personnel (planning publié, alerte aux responsables, actualité) par les
+ * canaux choisis pour ce type. Réussi si au moins un canal est parti.
+ */
+export async function prevenirPersonnel(
+  personne: { id: string; telephone: string },
+  type: 'planning' | 'alertes_chefs' | 'actualites_equipes',
+  texte: string,
+  config?: ConfigCanaux,
+): Promise<ResultatEnvoi> {
+  const c = config ?? (await lireConfigCanaux());
+  const choisis = await canauxPour(type, c);
+  const appareils = choisis.includes('PUSH') ? await prisma.abonnementPush.count({ where: { personnelId: personne.id } }) : 0;
+  let canaux = choisis.filter((x) => x !== 'PUSH' || appareils > 0);
+  if (canaux.length === 0 && choisis.length > 0 && c.repliSms && c.globaux.SMS) canaux = ['SMS'];
+  if (canaux.length === 0) return { envoye: false, fournisseur: 'aucun', erreur: 'Aucun canal ouvert pour ce message' };
+  const resultats = await Promise.all(
+    canaux.map((canal) =>
+      canal === 'PUSH'
+        ? envoyerPush({ personnelId: personne.id }, { titre: 'BENIME Terrain', texte: sansPrefixe(texte), url: '/fr/terrain' })
+        : envoyerPar(canal, personne.telephone, texte),
+    ),
+  );
+  return resultats.find((r) => r.envoye) ?? resultats[0]!;
+}
+
+/** Une personne qui a seulement laissé son numéro (pas de compte) : SMS et/ou WhatsApp. */
+export async function prevenirProspect(telephone: string, texte: string): Promise<ResultatEnvoi> {
+  const canaux = (await canauxPour('prospects')).filter((c): c is 'SMS' | 'WHATSAPP' => c !== 'PUSH');
+  if (canaux.length === 0) return { envoye: false, fournisseur: 'aucun', erreur: 'Aucun canal ouvert pour ce message' };
+  const resultats = await Promise.all(canaux.map((c) => envoyerPar(c, telephone, texte)));
+  return resultats.find((r) => r.envoye) ?? resultats[0]!;
+}
+
+/**
+ * Une publication vient d'être mise en ligne : on prévient les abonnés actifs et/ou les équipes,
+ * selon son public et les canaux choisis pour les actualités. Tourne en arrière-plan.
+ */
+export async function annoncerPublication(p: { titre: string; titreEn: string | null; texte: string; texteEn: string | null; pourAbonnes: boolean; pourEquipes: boolean }) {
+  const config = await lireConfigCanaux();
+  const court = (t: string) => (t.length > 140 ? `${t.slice(0, 137).trimEnd()}…` : t);
+  if (p.pourAbonnes && (await canauxPour('actualites_abonnes', config)).length > 0) {
+    const menages = await prisma.menage.findMany({ where: { statut: 'ACTIF' }, select: { id: true, telephone: true, langue: true, alerteSms: true, alerteWa: true } });
+    for (const m of menages) {
+      const canaux = await canauxMenage(m, 'actualites_abonnes', { ...config, repliSms: false });
+      if (canaux.length === 0) continue;
+      const en = m.langue === 'EN';
+      const titre = en && p.titreEn ? p.titreEn : p.titre;
+      const texte = en && p.texteEn ? p.texteEn : p.texte;
+      await envoyerAuMenage(m, canaux, 'actualite', `BENIME : ${titre}. ${court(texte)}`, `/${en ? 'en' : 'fr'}/espace`);
+    }
+  }
+  if (p.pourEquipes && (await canauxPour('actualites_equipes', config)).length > 0) {
+    const equipes = await prisma.personnel.findMany({ where: { actif: true, poste: { not: 'ADMIN' } }, select: { id: true, telephone: true } });
+    for (const personne of equipes) {
+      await prevenirPersonnel(personne, 'actualites_equipes', `BENIME : ${p.titre}. ${court(p.texte)}`, { ...config, repliSms: false }).catch(() => undefined);
     }
   }
 }

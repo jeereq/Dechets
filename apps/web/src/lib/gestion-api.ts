@@ -251,6 +251,8 @@ export interface DetailMenage extends Omit<LigneMenage, 'commune'> {
   positionLe: string | null;
   positionSource: 'AGENT' | 'ABONNE' | 'BUREAU' | null;
   inscritPar: { nom: string } | null;
+  /** Téléphones où l'abonné a activé les notifications push. */
+  _count?: { appareils: number };
 }
 
 /** Un abonné sur la carte. */

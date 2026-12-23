@@ -5,6 +5,7 @@ import { agentDe, exigerDroit, pagination } from '../../lib/acces.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
 import { imageFacultative, videoFacultative } from '../../lib/medias.js';
 import { prisma } from '../../prisma.js';
+import { annoncerPublication } from '../../services/alertes.js';
 
 const corps = z.object({
   titre: z.string().trim().min(3, 'Donnez un titre à la publication.').max(140),
@@ -62,6 +63,8 @@ export async function publicationsGestion(app: FastifyInstance) {
     const p = await prisma.publication.create({
       data: { ...c, auteur: agentDe(request).nom, publieLe: c.publiee ? new Date() : null },
     });
+    // Première mise en ligne : abonnés et équipes sont prévenus (par les canaux choisis pour les actualités).
+    if (p.publiee) void annoncerPublication(p).catch(() => undefined);
     return reply.status(201).send({ data: p });
   });
 
@@ -74,6 +77,7 @@ export async function publicationsGestion(app: FastifyInstance) {
     // La date de publication est celle de la première mise en ligne.
     const publieLe = c.publiee === true && !avant.publieLe ? new Date() : undefined;
     const p = await prisma.publication.update({ where: { id: avant.id }, data: { ...c, ...(publieLe ? { publieLe } : {}) } });
+    if (publieLe) void annoncerPublication(p).catch(() => undefined);
     return reply.send({ data: p });
   });
 

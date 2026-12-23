@@ -164,6 +164,10 @@ export const EN_API: Record<string, string> = {
   "Ce passage est déjà noté : il ne peut plus être retiré.": "This stop is already recorded: it can no longer be removed.",
   "Choisissez au moins un abonné.": "Choose at least one subscriber.",
   "Vidéo : un envoi vers Cloudinary": "Video: an upload to Cloudinary",
+  "Gardez au moins un canal ouvert.": "Keep at least one channel on.",
+  "Les codes de connexion ont besoin d’au moins un canal (SMS ou WhatsApp).": "Sign-in codes need at least one channel (SMS or WhatsApp).",
+  "Pendant une connexion « en tant que », les notifications ne s’activent pas.": "During a “sign in as” session, notifications cannot be turned on.",
+  "Aucun téléphone n’a reçu la notification. Réactivez les notifications.": "No phone received the notification. Turn notifications on again.",
 };
 
 /** Messages à trous : motif français → texte anglais ($1, $2… = parties capturées). */

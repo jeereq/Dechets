@@ -669,6 +669,18 @@ export const en: DeepPartial<Dictionnaire> = {
       joursAide: 'Collections: {jours}.',
       nomsJours: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
       monProfil: 'My profile',
+      push: {
+        titre: 'Notifications on this phone',
+        aide: 'Get your pickup, request and payment alerts here, even with the app closed.',
+        activer: 'Turn on notifications',
+        desactiver: 'Stop notifications on this phone',
+        essai: 'Send a test notification',
+        essaiEnvoye: 'Test notification sent.',
+        actif: 'Notifications are on for this phone.',
+        refuse: 'Notifications are blocked for this site: allow them in your browser settings, then come back here.',
+        indisponible: 'This browser cannot receive notifications. On iPhone, first add My BENIME to your home screen.',
+        erreur: 'Not possible right now. Please try again.',
+      },
     },
   },
   pied: {

@@ -1,14 +1,28 @@
 'use client';
 
+import { CartePush, type TextesPush } from '@/components/push/CartePush';
 import { imageOptimisee } from '@/lib/images';
 import Link from 'next/link';
 import { useState } from 'react';
 import { FormulaireMotDePasse } from '@/components/auth/FormulaireMotDePasse';
 import { TEXTES_PERSONNEL } from '@/components/auth/textes';
 import { appelerSimple, texteErreurGestion } from '@/lib/gestion-api';
-import { estChefPoste } from '@/lib/terrain-api';
+import { appelerPersonnel, estChefPoste } from '@/lib/terrain-api';
 import type { Locale } from '@/lib/i18n';
 import { POSTES, type ContexteTerrain } from './contexte';
+
+const TEXTES_PUSH: TextesPush = {
+  titre: 'Notifications sur ce téléphone',
+  aide: 'Recevez ici le planning publié, les annonces et les alertes, même application fermée.',
+  activer: 'Activer les notifications',
+  desactiver: 'Ne plus recevoir de notifications ici',
+  essai: 'Envoyer une notification d’essai',
+  essaiEnvoye: 'Notification d’essai envoyée.',
+  actif: 'Les notifications sont activées sur ce téléphone.',
+  refuse: 'Les notifications sont bloquées : autorisez-les dans les réglages du navigateur, puis revenez ici.',
+  indisponible: 'Ce navigateur ne reçoit pas les notifications. Sur iPhone, ajoutez d’abord l’application à l’écran d’accueil.',
+  erreur: 'Impossible pour l’instant. Réessayez.',
+};
 
 export function VueMoi({ ctx, locale }: { ctx: ContexteTerrain; locale: Locale }) {
   const { agent, enAttente } = ctx;
@@ -46,6 +60,8 @@ export function VueMoi({ ctx, locale }: { ctx: ContexteTerrain; locale: Locale }
           </div>
         </dl>
       </section>
+
+      <CartePush appel={appelerPersonnel} textes={TEXTES_PUSH} />
 
       <section className="app-carte">
         <h2 className="app-titre">{TEXTES_PERSONNEL.compte.titre}</h2>

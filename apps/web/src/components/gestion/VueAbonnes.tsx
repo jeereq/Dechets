@@ -245,7 +245,7 @@ function FicheAbonne({
               {!montants ? null : <div><dt>{trad('Prix à payer')}</dt><dd>{m.prix !== null ? <MontantContrat prix={m.prix} devise={m.prixDevise} formule={m.formule} devises={devisesFiche} detail /> : <span className="gs-discret">{trad('Non renseigné')}</span>}</dd></div>}
               {m.formule === 'MENSUELLE' ? <div><dt>{trad('Évacuations')}</dt><dd>{rythme(m.evacuationsParSemaine, m.joursPassage) ?? <span className="gs-discret">{trad('Non renseignées')}</span>}</dd></div> : null}
               {m.formule === 'PAR_PASSAGE' && montants ? <div><dt>{trad('Crédit collecte')}</dt><dd>{formaterPrix(m.credit)}</dd></div> : null}
-              <div><dt>{trad('Alertes')}</dt><dd>{[m.alerteSms ? 'SMS' : null, m.alerteWa ? trad('WhatsApp') : null].filter(Boolean).join(' + ') || trad('Aucune')} · {m.langue === 'EN' ? trad('English') : trad('Français')}</dd></div>
+              <div><dt>{trad('Alertes')}</dt><dd>{[m.alerteSms ? 'SMS' : null, m.alerteWa ? trad('WhatsApp') : null, m._count?.appareils ? tradf('push ({0} téléphone(s))', m._count.appareils) : null].filter(Boolean).join(' + ') || trad('Aucune')} · {m.langue === 'EN' ? trad('English') : trad('Français')}</dd></div>
               <div><dt>{trad('Inscrit le')}</dt><dd>{dateFr(m.creeLe)}{m.inscritPar ? ` · ${tradf('sur le terrain par {0}', m.inscritPar.nom)}` : ''}</dd></div>
             </dl>
             {ctx.peut('abonnes.gerer') ? (
@@ -423,7 +423,7 @@ function FicheAbonne({
                 {m.notifications.map((n) => (
                   <li key={n.id}>
                     {n.contenu}
-                    <span className="gs-discret">{n.canal === 'WHATSAPP' ? trad('WhatsApp') : 'SMS'} · {dateHeureFr(n.creeLe)}</span>
+                    <span className="gs-discret">{n.canal === 'WHATSAPP' ? trad('WhatsApp') : n.canal === 'PUSH' ? trad('Push') : 'SMS'} · {dateHeureFr(n.creeLe)}</span>
                   </li>
                 ))}
               </ul>

@@ -1,5 +1,6 @@
 'use client';
 
+import { CarteCanaux } from './CarteCanaux';
 import { useEffect, useState } from 'react';
 import { CarteRoles } from './VueRoles';
 import { g } from '@/lib/gestion-api';
@@ -49,11 +50,9 @@ const THEMES: Theme[] = [
   },
   {
     id: 'messages',
-    titre: trad('Messages aux abonnés'),
-    intro: trad('Par quels canaux BENIME prévient ses abonnés. Chaque abonné garde aussi son propre choix.'),
+    titre: trad('Messages'),
+    intro: trad('Les rappels envoyés aux abonnés, par les canaux choisis ci-dessus.'),
     interrupteurs: [
-      { cle: 'canal_sms', libelle: trad('Envoyer des SMS'), aide: trad('Décoché : plus aucun SMS aux abonnés (le code de connexion part toujours).') },
-      { cle: 'canal_whatsapp', libelle: trad('Envoyer des messages WhatsApp') },
       { cle: 'alerte_veille_passage', libelle: trad('Prévenir la veille d’un passage'), aide: trad('Pris en compte dès que les rappels automatiques seront en place.') },
     ],
   },
@@ -186,6 +185,7 @@ export function VueReglages({ ctx }: { ctx: ContexteGestion }) {
       {reglages && donnees
         ? THEMES.map((t) => (
             <div key={t.id} hidden={t.id !== theme} role="tabpanel" aria-labelledby={`onglet-${t.id}`}>
+              {t.id === 'messages' ? <CarteCanaux ctx={ctx} /> : null}
               <CarteTheme theme={t} initial={donnees} ctx={ctx} onEnregistre={recharger} />
             </div>
           ))

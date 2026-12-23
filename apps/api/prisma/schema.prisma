@@ -137,6 +137,7 @@ model Menage {
   avis          Avis[]
   notifications Notification[]
   ventes        Vente[]
+  appareils     AbonnementPush[]
 
   creeLe    DateTime @default(now())
   modifieLe DateTime @updatedAt
@@ -229,6 +230,7 @@ model Personnel {
   activites         Activite[]
   /// Dernière fois que la personne a ouvert le journal des modifications.
   activitesVuesLe   DateTime?
+  appareils         AbonnementPush[]
 
   creeLe    DateTime @default(now())
   modifieLe DateTime @updatedAt
@@ -647,6 +649,7 @@ model Realisation {
 enum Canal {
   SMS
   WHATSAPP
+  PUSH // notification sur le téléphone (application web installée ou ouverte)
 }
 
 enum StatutNotification {
@@ -833,4 +836,22 @@ model Activite {
   creeLe    DateTime   @default(now())
 
   @@index([creeLe])
+}
+
+/// Un téléphone (navigateur) qui a accepté les notifications push, pour un abonné ou une personne du personnel.
+model AbonnementPush {
+  id          String     @id @default(cuid())
+  endpoint    String     @unique
+  p256dh      String
+  auth        String
+  menageId    String?
+  menage      Menage?    @relation(fields: [menageId], references: [id], onDelete: Cascade)
+  personnelId String?
+  personnel   Personnel? @relation(fields: [personnelId], references: [id], onDelete: Cascade)
+  appareil    String?
+  creeLe      DateTime   @default(now())
+  vuLe        DateTime   @default(now())
+
+  @@index([menageId])
+  @@index([personnelId])
 }
