@@ -130,6 +130,7 @@ export async function profilMenage(id: string) {
     code: menage.code,
     nom: menage.nom,
     telephone: menage.telephone,
+    photo: menage.photo,
     commune: { slug: menage.commune.slug, nom: menage.commune.nom },
     communeDesservie: menage.commune.statut === 'OUVERTE',
     avenue: menage.avenue,

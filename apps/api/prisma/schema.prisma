@@ -92,6 +92,8 @@ model Menage {
   code                  String          @unique // MN-0001
   nom                   String
   telephone             String          @unique
+  /// Photo de profil choisie par l'abonné (Cloudinary).
+  photo     String?
   communeId             String
   commune               Commune         @relation(fields: [communeId], references: [id])
   /// Quartier, entre la commune et l'avenue.

@@ -11,6 +11,7 @@ import { Assistant } from '../aide/Assistant';
 import { useVisite, VisiteGuidee } from '../aide/VisiteGuidee';
 import { appeler, ErreurApi, garderJeton, lireJeton, type Menage } from '@/lib/espace-api';
 import { lien, type Locale } from '@/lib/i18n';
+import { imageOptimisee } from '@/lib/images';
 import { remplir } from './utilitaires';
 import { Connexion } from './Connexion';
 import type { Contexte, DonneesPubliques, TextesEspace, Vue } from './contexte';
@@ -169,6 +170,8 @@ export function EspaceApp({
   const langue = locale === 'en' ? 'en' : 'fr';
 
   const initiale = etat.menage.nom.trim().charAt(0).toUpperCase() || '·';
+  // eslint-disable-next-line @next/next/no-img-element
+  const photo = etat.menage.photo ? <img src={imageOptimisee(etat.menage.photo, 96, 96)} alt="" width={42} height={42} /> : undefined;
 
   return (
     <>
@@ -181,7 +184,7 @@ export function EspaceApp({
       entrees={ONGLETS.map(({ vue: v, icone }) => ({ id: v, libelle: t.onglets[v], icone, visite: `onglet-${v}` }))}
       courante={vue}
       aller={(v) => aller(v as Vue)}
-      moi={{ nom: etat.menage.nom, detail: remplir(t.profil.abonne, { code: etat.menage.code }), initiale, actif: vue === 'profil', onClick: () => aller('profil') }}
+      moi={{ nom: etat.menage.nom, detail: remplir(t.profil.abonne, { code: etat.menage.code }), initiale, photo, actif: vue === 'profil', onClick: () => aller('profil') }}
       langues={{
         actuelle: langue,
         changer: (l) => window.location.assign(window.location.pathname.replace(/^\/(fr|en)(?=\/|$)/, `/${l}`) + window.location.hash),
@@ -197,7 +200,7 @@ export function EspaceApp({
         <span className="app-barre__titre">My BENIME</span>
         <button className="app-moi" data-visite="profil" onClick={() => aller('profil')} aria-current={vue === 'profil' ? 'page' : undefined}>
           <span className="app-avatar" aria-hidden="true">
-            {initiale}
+            {photo ?? initiale}
           </span>
           <span className="app-moi__libelle">{t.profil.monProfil}</span>
         </button>

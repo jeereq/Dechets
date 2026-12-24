@@ -749,6 +749,18 @@ export const fr = {
       echec: 'non envoyé',
     },
     profil: {
+      photo: {
+        choisir: 'Ajouter une photo',
+        changer: 'Changer la photo',
+        retirer: 'Retirer la photo',
+        envoi: 'Envoi de la photo…',
+        type: 'Choisissez une photo JPEG, PNG ou WebP.',
+        taille: 'Photo trop lourde (8 Mo au maximum).',
+        echec: 'La photo n’a pas pu être envoyée. Réessayez.',
+        reseau: 'Pas de réseau. Réessayez quand la connexion revient.',
+        enregistree: 'Photo enregistrée.',
+        retiree: 'Photo retirée.',
+      },
       positionTitre: 'Position de votre entrée',
       positionAide: 'Placez-vous devant votre portail et enregistrez la position : nos équipes trouveront votre maison plus facilement.',
       positionBouton: 'Enregistrer ma position',

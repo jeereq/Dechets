@@ -28,7 +28,7 @@ export async function demandesGestion(app: FastifyInstance) {
       skip,
       include: {
         menage: {
-          select: { id: true, nom: true, code: true, telephone: true, avenue: true, parcelle: true, repere: true, commune: { select: { nom: true, slug: true } } },
+          select: { id: true, nom: true, photo: true, code: true, telephone: true, avenue: true, parcelle: true, repere: true, commune: { select: { nom: true, slug: true } } },
         },
         equipe: { select: { id: true, nom: true } },
       },

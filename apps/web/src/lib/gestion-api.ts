@@ -213,6 +213,8 @@ export interface LigneMenage {
   id: string;
   code: string;
   nom: string;
+  /** Photo de profil mise par l'abonné. */
+  photo?: string | null;
   telephone: string;
   commune: { nom: string; slug: string };
   quartier: string | null;
@@ -306,6 +308,7 @@ export interface DemandeGestion {
   menage: {
     id: string;
     nom: string;
+    photo?: string | null;
     code: string;
     telephone: string;
     avenue: string;

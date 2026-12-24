@@ -697,6 +697,18 @@ export const en: DeepPartial<Dictionnaire> = {
       echec: 'not sent',
     },
     profil: {
+      photo: {
+        choisir: 'Add a photo',
+        changer: 'Change photo',
+        retirer: 'Remove photo',
+        envoi: 'Uploading photo…',
+        type: 'Choose a JPEG, PNG or WebP photo.',
+        taille: 'Photo too large (8 MB maximum).',
+        echec: 'The photo could not be uploaded. Try again.',
+        reseau: 'No network. Try again when the connection is back.',
+        enregistree: 'Photo saved.',
+        retiree: 'Photo removed.',
+      },
       positionTitre: 'Location of your entrance',
       positionAide: 'Stand in front of your gate and save the location: our teams will find your home more easily.',
       positionBouton: 'Save my location',

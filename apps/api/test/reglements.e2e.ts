@@ -164,6 +164,20 @@ try {
   r = await appel('GET', '/gestion/activites', tAdmin);
   assert.ok((r.corps.data.elements as any[]).some((a) => a.action === 'Inscription en ligne (à valider)' && a.auteurNom === 'Test Règlement Nouveau'));
   ok('notifications : modification d’un abonné (champs changés) et inscription en ligne');
+
+  // --- photo de profil de l'abonné --------------------------------------------------------------
+  const adresse = 'https://res.cloudinary.com/demo/image/upload/v1/benime/abonnes/photo.jpg';
+  r = await appel('PATCH', '/moi', tPass, { photo: adresse });
+  assert.equal(r.statut, 200, JSON.stringify(r.corps));
+  assert.equal(r.corps.data.photo, adresse);
+  assert.equal((await appel('PATCH', '/moi', tPass, { photo: 'https://exemple.com/x.jpg' })).statut, 400);
+  assert.equal((await appel('GET', `/gestion/menages/${pass.id}`, tAdmin)).corps.data.photo, adresse);
+  const sig = await appel('POST', '/moi/photo/signature', tPass, {});
+  assert.ok([200, 503].includes(sig.statut));
+  assert.equal((await appel('POST', '/moi/photo/signature', tAdmin, {})).statut, 403);
+  r = await appel('PATCH', '/moi', tPass, { photo: '' });
+  assert.equal(r.corps.data.photo, null);
+  ok('photo de profil : adresse Cloudinary acceptée, autre adresse refusée, retrait possible');
 } finally {
   await nettoyer();
   await prisma.reglage.deleteMany({ where: { cle: { in: CLES } } });

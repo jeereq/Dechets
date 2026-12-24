@@ -27,7 +27,8 @@ import { ChampsAbonnement, corpsAbonnement, erreurAbonnement, rythme, useGrille,
 import { FiltreZone } from './FiltreZone';
 import { FormulaireAbonne } from './FormulaireAbonne';
 import { ModaleInfosAbonne, SupprimerAbonne } from './InfosAbonne';
-import { BoutonAjout, Chargement, Chiffres, EnTete, Etat, ModaleFormulaire, Onglets, Pagination, Personne, Vide } from './Petits';
+import { imageOptimisee } from '@/lib/images';
+import { Avatar, BoutonAjout, Chargement, Chiffres, EnTete, Etat, ModaleFormulaire, Onglets, Pagination, Personne, Vide } from './Petits';
 import { langueGestion, localeDates, trad, tradf } from '@/lib/i18n-gestion';
 import { ouvrirEnTantQue, type EspaceIncarne } from '@/lib/incarnation';
 import { CarteAbonnes, PositionAbonne } from './CarteAbonnes';
@@ -174,7 +175,7 @@ export function VueAbonnes({ ctx }: { ctx: ContexteGestion }) {
                       {m.code}
                     </button>
                   </td>
-                  <td><Personne nom={m.nom} detail={m.telephone} /></td>
+                  <td><Personne nom={m.nom} detail={m.telephone} photo={m.photo ? imageOptimisee(m.photo, 72, 72) : null} /></td>
                   <td>
                     {m.avenue}, {m.parcelle}{m.quartier ? ` · ${m.quartier}` : ''} · {m.commune.nom}
                   </td>
@@ -226,7 +227,10 @@ function FicheAbonne({
       <button className="gs-tiroir__fond" onClick={onFermer} aria-label={trad('Fermer')} />
       <aside className="gs-tiroir__corps">
         <div className="gs-tiroir__tete">
-          <h2>{m ? m.nom : trad('Abonné')}</h2>
+          <h2 className="gs-tiroir__titre-photo">
+            {m ? <Avatar nom={m.nom} photo={m.photo ? imageOptimisee(m.photo, 96, 96) : null} taille={40} /> : null}
+            {m ? m.nom : trad('Abonné')}
+          </h2>
           <button className="gs-bouton" onClick={onFermer}>
             {trad('Fermer')}
           </button>

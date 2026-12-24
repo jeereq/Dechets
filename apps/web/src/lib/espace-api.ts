@@ -75,6 +75,8 @@ export interface Menage {
   code: string;
   nom: string;
   telephone: string;
+  /** Photo de profil (Cloudinary), si l'abonné en a mis une. */
+  photo?: string | null;
   commune: { slug: string; nom: string };
   /** Faux quand la commune n'est pas encore ouverte : le compte est validé mais le service attend. */
   communeDesservie?: boolean;

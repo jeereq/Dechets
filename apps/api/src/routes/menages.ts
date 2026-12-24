@@ -2,7 +2,9 @@ import { noter } from '../lib/journal.js';
 import type { FastifyInstance } from 'fastify';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
+import { preparerEnvoi } from '../lib/cloudinary.js';
 import { ErreurMetier, lire } from '../lib/erreurs.js';
+import { imageFacultative } from '../lib/medias.js';
 import { signerJeton } from '../lib/jeton.js';
 import { arrondir, corpsPosition } from '../lib/position.js';
 import { prochaineReference } from '../lib/references.js';
@@ -34,6 +36,7 @@ const corpsProfil = z
     alerteSms: z.boolean(),
     alerteWa: z.boolean(),
     formule: z.enum(['PAR_PASSAGE', 'MENSUELLE']),
+    photo: imageFacultative,
   })
   .partial()
   .refine((v) => Object.keys(v).length > 0, 'Rien à modifier');
@@ -112,6 +115,13 @@ export async function menagesRoutes(app: FastifyInstance) {
   app.get('/moi/actualites', { preHandler: exiger('MENAGE') }, async (request, reply) => {
     const { page } = lire(z.object({ page: z.coerce.number().int().min(1).default(1) }), request.query);
     return reply.send({ data: await publicationsPour('abonnes', 10, page) });
+  });
+
+  /** Photo de profil : l'API signe l'envoi, le navigateur envoie l'image directement à Cloudinary. */
+  app.post('/moi/photo/signature', { preHandler: exiger('MENAGE') }, async (_request, reply) => {
+    const envoi = preparerEnvoi('abonnes');
+    if (!envoi) throw new ErreurMetier(503, "L'envoi de photos n'est pas encore disponible.");
+    return reply.send({ data: envoi });
   });
 
   app.patch('/moi', { preHandler: exiger('MENAGE') }, async (request, reply) => {

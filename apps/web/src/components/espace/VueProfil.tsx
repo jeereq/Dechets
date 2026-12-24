@@ -10,6 +10,8 @@ import { estSessionExpiree, texteErreur, type Contexte } from './contexte';
 import { IconeApp } from './IconesApp';
 import { remplir } from './utilitaires';
 import { positionDuTelephone } from '@/lib/geo';
+import { ErreurEnvoi, IMAGE_MAX, TYPES_IMAGE, envoyerVersCloudinary, type SignatureEnvoi } from '@/lib/envoi-image';
+import { imageOptimisee } from '@/lib/images';
 
 export function VueProfil({ ctx, onSortie }: { ctx: Contexte; onSortie: () => void }) {
   const { t, menage } = ctx;
@@ -59,7 +61,7 @@ export function VueProfil({ ctx, onSortie }: { ctx: Contexte; onSortie: () => vo
 
       <section className="app-carte">
         <div className="app-profil-tete">
-          <span className="app-profil-tete__initiale" aria-hidden="true">{menage.nom.trim().charAt(0).toUpperCase()}</span>
+          <PhotoMoi ctx={ctx} />
           <div>
             <h2 className="app-profil-tete__nom">{menage.nom}</h2>
             <p className="app-profil-tete__code">{remplir(t.profil.abonne, { code: menage.code })}</p>
@@ -252,4 +254,84 @@ function PositionMoi({ ctx }: { ctx: Contexte }) {
 function listeLisible(elements: string[], et: string): string {
   if (elements.length <= 1) return elements[0] ?? '';
   return `${elements.slice(0, -1).join(', ')} ${et} ${elements[elements.length - 1]}`;
+}
+
+/** Photo de profil : choisie sur le téléphone ou l'ordinateur, envoyée directement à Cloudinary. */
+function PhotoMoi({ ctx }: { ctx: Contexte }) {
+  const { t, menage } = ctx;
+  const p = t.profil.photo;
+  const [occupe, setOccupe] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
+
+  async function enregistrer(photo: string) {
+    const maj = await appeler<Menage>('/moi', { methode: 'PATCH', corps: { photo } });
+    ctx.majMenage(maj);
+  }
+
+  async function choisir(event: React.ChangeEvent<HTMLInputElement>) {
+    const fichier = event.target.files?.[0];
+    event.target.value = '';
+    if (!fichier) return;
+    if (!TYPES_IMAGE.includes(fichier.type)) return setMessage({ ok: false, texte: p.type });
+    if (fichier.size > IMAGE_MAX) return setMessage({ ok: false, texte: p.taille });
+    setOccupe(true);
+    setMessage(null);
+    try {
+      const signature = await appeler<SignatureEnvoi>('/moi/photo/signature', { methode: 'POST', corps: {} });
+      await enregistrer(await envoyerVersCloudinary(fichier, signature));
+      setMessage({ ok: true, texte: p.enregistree });
+    } catch (e) {
+      if (estSessionExpiree(e)) ctx.expirer();
+      else if (e instanceof ErreurEnvoi) setMessage({ ok: false, texte: e.cause === 'reseau' ? p.reseau : p.echec });
+      else setMessage({ ok: false, texte: texteErreur(e, t) });
+    } finally {
+      setOccupe(false);
+    }
+  }
+
+  async function retirer() {
+    setOccupe(true);
+    setMessage(null);
+    try {
+      await enregistrer('');
+      setMessage({ ok: true, texte: p.retiree });
+    } catch (e) {
+      if (estSessionExpiree(e)) ctx.expirer();
+      else setMessage({ ok: false, texte: texteErreur(e, t) });
+    } finally {
+      setOccupe(false);
+    }
+  }
+
+  return (
+    <div className="app-photo">
+      <label className={`app-photo__image${occupe ? ' app-photo__image--envoi' : ''}`} htmlFor="pr-photo" title={menage.photo ? p.changer : p.choisir}>
+        {menage.photo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={imageOptimisee(menage.photo, 192, 192)} alt="" width={72} height={72} />
+        ) : (
+          <span aria-hidden="true">{menage.nom.trim().charAt(0).toUpperCase()}</span>
+        )}
+        <span className="app-photo__pastille" aria-hidden="true">
+          <IconeApp nom="photo" />
+        </span>
+      </label>
+      <input id="pr-photo" className="sr-only" type="file" accept={TYPES_IMAGE.join(',')} onChange={choisir} disabled={occupe} />
+      <div className="app-photo__actions">
+        <label htmlFor="pr-photo" className="app-lien">
+          {occupe ? p.envoi : menage.photo ? p.changer : p.choisir}
+        </label>
+        {menage.photo && !occupe ? (
+          <button type="button" className="app-lien app-lien--discret" onClick={() => void retirer()}>
+            {p.retirer}
+          </button>
+        ) : null}
+      </div>
+      {message ? (
+        <p className={message.ok ? 'app-succes' : 'app-erreur'} role={message.ok ? 'status' : 'alert'}>
+          {message.texte}
+        </p>
+      ) : null}
+    </div>
+  );
 }

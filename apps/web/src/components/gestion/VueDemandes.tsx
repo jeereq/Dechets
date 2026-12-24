@@ -8,6 +8,7 @@ import { dateFr, STATUT_DEMANDE, TYPE_DEMANDE } from './libelles';
 import { FiltreZone } from './FiltreZone';
 import { BoutonDetail, cliquable, Lignes, Tiroir } from './Fiche';
 import { Avatar, Chargement, Confirmer, EnTete, Etat, ModaleFormulaire, Onglets, Pagination, TAILLE_PAGE, Vide } from './Petits';
+import { imageOptimisee } from '@/lib/images';
 import { trad, tradf } from '@/lib/i18n-gestion';
 
 const ONGLETS = [
@@ -104,7 +105,7 @@ export function VueDemandes({ ctx }: { ctx: ContexteGestion }) {
             <li key={d.id} className="gs-demande gs-cliquable" {...cliquable(() => setDetail(d.id), trad('Voir le détail de la demande'))}>
               <div className="gs-demande__tete">
                 <div className="gs-personne">
-                  <Avatar nom={d.menage.nom} />
+                  <Avatar nom={d.menage.nom} photo={d.menage.photo ? imageOptimisee(d.menage.photo, 72, 72) : null} />
                   <div>
                   <strong>{d.menage.nom}</strong> <span className="gs-code gs-code--discret">{d.menage.code}</span>
                   <div className="gs-discret">

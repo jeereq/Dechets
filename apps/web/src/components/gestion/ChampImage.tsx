@@ -2,41 +2,23 @@
 
 import { useId, useState } from 'react';
 import { g, texteErreurGestion } from '@/lib/gestion-api';
+import { ErreurEnvoi, IMAGE_MAX, TYPES_IMAGE, envoyerVersCloudinary as envoyer, type SignatureEnvoi } from '@/lib/envoi-image';
 import { afficheVideo, imageOptimisee, videoOptimisee } from '@/lib/images';
 import { trad, tradf } from '@/lib/i18n-gestion';
 
-const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const TAILLE_MAX = 8 * 1024 * 1024;
-
-interface Signature {
-  cloudName: string;
-  apiKey: string;
-  timestamp: number;
-  folder: string;
-  signature: string;
-}
+const TYPES = TYPES_IMAGE;
+const TAILLE_MAX = IMAGE_MAX;
 
 /** Envoie le fichier directement à Cloudinary, avec une signature demandée à l'API (le secret reste sur le serveur). */
 async function envoyerVersCloudinary(fichier: File, dossier: 'equipe' | 'realisations' | 'personnel' | 'actualites', genre: 'image' | 'video' = 'image'): Promise<string> {
-  const s = await g<Signature>('/medias/signature', { corps: { dossier } });
-  const form = new FormData();
-  form.append('file', fichier);
-  form.append('api_key', s.apiKey);
-  form.append('timestamp', String(s.timestamp));
-  form.append('folder', s.folder);
-  form.append('signature', s.signature);
-
-  let reponse: Response;
+  const s = await g<SignatureEnvoi>('/medias/signature', { corps: { dossier } });
   try {
-    reponse = await fetch(`https://api.cloudinary.com/v1_1/${s.cloudName}/${genre}/upload`, { method: 'POST', body: form });
-  } catch {
-    throw new Error(trad('Pas de connexion. Vérifiez le réseau et réessayez.'));
+    return await envoyer(fichier, s, genre);
+  } catch (e) {
+    if (e instanceof ErreurEnvoi && e.cause === 'reseau') throw new Error(trad('Pas de connexion. Vérifiez le réseau et réessayez.'));
+    if (e instanceof ErreurEnvoi && e.detail) throw new Error(tradf('Cloudinary : {0}', e.detail));
+    throw new Error(genre === 'video' ? trad('L’envoi de la vidéo a échoué.') : trad('L’envoi de l’image a échoué.'));
   }
-  const corps = (await reponse.json().catch(() => ({}))) as { secure_url?: string; error?: { message?: string } };
-  if (!reponse.ok || !corps.secure_url) {
-    throw new Error(corps.error?.message ? tradf('Cloudinary : {0}', corps.error.message) : genre === 'video' ? trad('L’envoi de la vidéo a échoué.') : trad('L’envoi de l’image a échoué.'));
-  }
-  return corps.secure_url;
 }
 
 /**
