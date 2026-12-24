@@ -123,6 +123,7 @@ export function VueTournee({ ctx }: { ctx: ContexteTerrain }) {
 
   return (
     <div className="app-page">
+      <h1 className="app-page__titre app-page__titre--ordi">Ma tournée</h1>
       <section className="tr-jour" aria-label="Jour">
         <button
           className="tr-jour__fleche"

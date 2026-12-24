@@ -124,6 +124,7 @@ export function VueInscrire({ ctx }: { ctx: ContexteTerrain }) {
 
   return (
     <div className="app-page tr-inscrire">
+      <h1 className="app-page__titre app-page__titre--ordi">Inscrire</h1>
       <section className="app-carte">
         <h2 className="app-titre">Inscrire un abonné</h2>
         <p className="discret">Devant chez la personne : remplissez ses coordonnées et prenez la position. Le bureau valide ensuite le compte et fixe le prix.</p>

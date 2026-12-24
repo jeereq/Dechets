@@ -161,6 +161,8 @@ try {
   assert.equal(d.statut, 200);
   assert.equal(d.corps.data.rubrique, 'ENERGIE');
   assert.ok(!d.corps.data.autres.some((x: any) => x.id === pEn));
+  assert.ok('precedente' in d.corps.data && 'suivante' in d.corps.data);
+  if (d.corps.data.precedente) assert.ok(new Date(d.corps.data.precedente.publieLe) <= new Date(d.corps.data.publieLe));
   assert.equal((await appel('GET', `/actualites/${pEq}`)).statut, 404);
   await appel('DELETE', `/gestion/publications/${pEn}`, tAdmin);
   ok('site : filtres par rubrique, recherche et année ; détail d’une actualité (pas celles réservées aux équipes)');

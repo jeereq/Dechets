@@ -113,7 +113,8 @@ export const idDepuisChemin = (chemin: string) => decodeURIComponent(chemin).spl
 
 /** Une actualité en entier, avec trois autres à lire ensuite ; null si elle n'est pas (ou plus) en ligne. */
 export function getActualite(id: string) {
-  return lire<(ActualitePublique & { autres: ActualitePublique[] }) | null>(`/actualites/${encodeURIComponent(id)}`, null, 60);
+  type Voisine = Pick<ActualitePublique, 'id' | 'titre' | 'titreEn' | 'publieLe'> | null;
+  return lire<(ActualitePublique & { autres: ActualitePublique[]; precedente?: Voisine; suivante?: Voisine }) | null>(`/actualites/${encodeURIComponent(id)}`, null, 60);
 }
 
 export function getRealisations(): Promise<RealisationPublique[]> {

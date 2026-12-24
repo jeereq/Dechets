@@ -3,7 +3,9 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { BandeauContact } from '@/components/BandeauContact';
 import { BoutonPartager } from '@/components/BoutonPartager';
-import { CarteActualitePublique, dateLisible, enLangue, IconeRubrique, lienRubrique, nomRubrique } from '@/components/ActualitesSite';
+import { AsideArticle } from '@/components/AsideActualites';
+import { ProgressionLecture } from '@/components/ProgressionLecture';
+import { dateLisible, enLangue, IconeRubrique, lienRubrique, nomRubrique } from '@/components/ActualitesSite';
 import { minutesDeLecture } from '@benime/shared';
 import { Entete } from '@/components/Entete';
 import { PiedDePage } from '@/components/PiedDePage';
@@ -42,6 +44,7 @@ export default async function DetailActualite({ params }: Parametres) {
   return (
     <>
       <Entete locale={locale} page="actualites" />
+      <ProgressionLecture cible=".actu-detail" libelle={ta.progression} />
       <main>
         <article className="actu-detail">
           <header className={`actu-detail__bandeau actu-detail__bandeau--${rubrique.toLowerCase()}`}>
@@ -66,7 +69,8 @@ export default async function DetailActualite({ params }: Parametres) {
             </div>
           </header>
 
-          <div className="conteneur actu-detail__corps">
+          <div className="conteneur actu-detail__mise">
+          <div className="actu-detail__corps">
             {a.video ? (
               <video className="actu-detail__media" src={videoOptimisee(a.video)} poster={afficheVideo(a.video) ?? imageOptimisee(a.photo, 1200, 675)} controls playsInline preload="metadata" />
             ) : a.photo ? (
@@ -90,20 +94,28 @@ export default async function DetailActualite({ params }: Parametres) {
                 </Link>
               </div>
             </footer>
+            {a.precedente || a.suivante ? (
+              <nav className="actu-voisines" aria-label={ta.titre}>
+                {a.precedente ? (
+                  <Link className="actu-voisines__lien" href={`${lien(locale, 'actualites')}/${cheminActualite(a.precedente)}`}>
+                    <small>← {ta.precedente}</small>
+                    <strong>{locale === 'en' && a.precedente.titreEn ? a.precedente.titreEn : a.precedente.titre}</strong>
+                  </Link>
+                ) : (
+                  <span />
+                )}
+                {a.suivante ? (
+                  <Link className="actu-voisines__lien actu-voisines__lien--suivante" href={`${lien(locale, 'actualites')}/${cheminActualite(a.suivante)}`}>
+                    <small>{ta.suivante} →</small>
+                    <strong>{locale === 'en' && a.suivante.titreEn ? a.suivante.titreEn : a.suivante.titre}</strong>
+                  </Link>
+                ) : null}
+              </nav>
+            ) : null}
+          </div>
+          <AsideArticle locale={locale} autres={a.autres} />
           </div>
         </article>
-        {a.autres.length ? (
-          <section className="section actu-detail__autres" aria-labelledby="titre-autres">
-            <div className="conteneur pile" style={{ gap: 24 }}>
-              <h2 id="titre-autres">{t.actualites.autres}</h2>
-              <ul className="actus-grille">
-                {a.autres.map((x) => (
-                  <CarteActualitePublique key={x.id} a={x} locale={locale} />
-                ))}
-              </ul>
-            </div>
-          </section>
-        ) : null}
         <BandeauContact locale={locale} />
       </main>
       <PiedDePage locale={locale} />

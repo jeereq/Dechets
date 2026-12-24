@@ -8,6 +8,7 @@ import { PiedDePage } from '@/components/PiedDePage';
 import { TitrePage } from '@/components/TitrePage';
 import { CarteActualitePublique, UneActualite } from '@/components/ActualitesSite';
 import { FiltresActualites } from '@/components/FiltresActualites';
+import { AsideListe } from '@/components/AsideActualites';
 import { getActualites, type FiltresActualites as Filtres } from '@/lib/api';
 import { estLocale, getDictionnaire, lien } from '@/lib/i18n';
 import { metaPage } from '@/lib/seo';
@@ -67,7 +68,8 @@ export default async function Actualites({ params, searchParams }: { params: Pro
             {rienDuTout ? (
               <p className="actus-vide">{ta.vide}</p>
             ) : (
-              <>
+              <div className="actus-mise">
+              <div className="actus-principal">
                 <FiltresActualites
                   action={base}
                   valeurs={filtres}
@@ -112,7 +114,9 @@ export default async function Actualites({ params, searchParams }: { params: Pro
                     ) : null}
                   </>
                 )}
-              </>
+              </div>
+              <AsideListe locale={locale} valeurs={filtres} rubriques={fil.filtres?.rubriques ?? {}} annees={fil.filtres?.annees ?? []} />
+              </div>
             )}
             {pages > 1 ? (
               <nav className="actus-pages" aria-label={ta.titre}>

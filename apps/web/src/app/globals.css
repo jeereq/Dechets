@@ -11005,3 +11005,424 @@ video.actu-detail__media {
     text-overflow: ellipsis;
   }
 }
+
+/* ===========================================================================
+   Mêmes proportions pour tous les rôles : sur ordinateur et tablette, l'espace abonné et
+   l'application terrain prennent les marges, la largeur, les titres et les cartes du back-office.
+=========================================================================== */
+.app-page__titre--ordi {
+  display: none;
+}
+
+@media (min-width: 721px) {
+  .gs--app .app > .app-corps {
+    max-width: 1180px;
+    margin: 0;
+    padding: 28px clamp(16px, 3vw, 40px) 60px;
+  }
+
+  .gs--app .app-page {
+    gap: 20px;
+  }
+
+  /* Titre de page : celui du back-office. */
+  .gs--app .app-page__titre {
+    margin: 0;
+    font-size: 29px;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: var(--vert-fonce);
+  }
+
+  .gs--app .app-page__titre--ordi {
+    display: block;
+  }
+
+  /* Cartes : celles du back-office (gs-panneau). */
+  .gs--app .app-carte {
+    padding: 20px;
+    gap: 14px;
+    border-radius: var(--r-lg);
+  }
+
+  .gs--app .app-titre {
+    font-size: 19px;
+  }
+
+  /* Le contenu se range en deux colonnes quand la place le permet, comme au tableau de bord. */
+  .gs--app .app-page > .app-grille-ordi {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+
+@media (min-width: 1101px) {
+  /* Formulaires et listes lisibles : pas plus larges qu'un panneau du back-office. */
+  .gs--app .app-page > form,
+  .gs--app .app-page > .app-formulaire {
+    max-width: 760px;
+  }
+}
+
+/* ===========================================================================
+   Actualités : colonne latérale (liste et article), barre de lecture, précédent / suivant
+=========================================================================== */
+.actus-mise {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 32px;
+  align-items: start;
+}
+
+.actus-principal {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+}
+
+.actus-principal .actus-grille {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+}
+
+.actus-aside {
+  position: sticky;
+  top: 96px;
+  display: grid;
+  gap: 18px;
+}
+
+.actus-bloc {
+  padding: 18px;
+  border: 1px solid var(--ligne);
+  border-radius: var(--r-lg);
+  background: var(--blanc);
+}
+
+.actus-bloc__titre {
+  margin: 0 0 12px;
+  color: var(--gris);
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.actus-liste {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.actus-liste a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  color: var(--vert-fonce);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.actus-liste a:hover {
+  background: var(--fond);
+}
+
+.actus-liste a.actif {
+  background: var(--rub-fond, #e3f2e8);
+  color: var(--rub, var(--vert-fonce));
+}
+
+.actus-liste__icone {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--rub-fond, #e3f2e8);
+  color: var(--rub, #0f6b37);
+  flex: none;
+}
+
+.actus-liste__n {
+  margin-left: auto;
+  min-width: 24px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--fond);
+  color: var(--gris);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.actus-annees {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.actus-annees a {
+  padding: 6px 12px;
+  border: 1px solid var(--ligne);
+  border-radius: 999px;
+  color: var(--vert-fonce);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.actus-annees a.actif {
+  border-color: var(--vert);
+  background: var(--vert);
+  color: var(--blanc);
+}
+
+.actus-encart {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 22px;
+  border-radius: var(--r-lg);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(242, 169, 0, 0.25), transparent 55%),
+    var(--vert-fonce, #0b3d22);
+  color: var(--blanc);
+}
+
+.actus-encart h2 {
+  margin: 0;
+  color: var(--blanc);
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.actus-encart p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+.actus-encart__lien {
+  color: var(--blanc);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* Sur ordinateur, la colonne remplace les puces de rubrique et le choix d'année. */
+@media (min-width: 1025px) {
+  .actus-mise .actus-filtres__rubriques,
+  .actus-mise .actus-filtres__choix:has(select[name='annee']) {
+    display: none;
+  }
+}
+
+@media (max-width: 1024px) {
+  .actus-mise {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .actus-aside {
+    position: static;
+  }
+
+  .actus-mise > .actus-aside > nav {
+    display: none;
+  }
+}
+
+/* --- article --- */
+.actu-detail__entete {
+  max-width: 1180px;
+}
+
+.actu-detail__mise {
+  max-width: 1180px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 48px;
+  align-items: start;
+  padding-top: 34px;
+  padding-bottom: 64px;
+}
+
+.actu-detail__mise .actu-detail__corps {
+  max-width: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.actus-aside--article {
+  top: 96px;
+}
+
+.actus-recents {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.actus-recents a {
+  display: flex;
+  gap: 12px;
+  padding: 10px 8px;
+  border-radius: 12px;
+  color: var(--vert-fonce);
+  text-decoration: none;
+}
+
+.actus-recents a:hover {
+  background: var(--fond);
+}
+
+.actus-recents__icone {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--rub-fond, #e3f2e8);
+  color: var(--rub, #0f6b37);
+  flex: none;
+}
+
+.actus-recents strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 14.5px;
+  line-height: 1.35;
+}
+
+.actus-recents small {
+  display: block;
+  margin-top: 3px;
+  color: var(--gris);
+  font-size: 12.5px;
+}
+
+.actu-voisines {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.actu-voisines__lien {
+  display: grid;
+  gap: 6px;
+  padding: 16px 18px;
+  border: 1px solid var(--ligne);
+  border-radius: var(--r-lg);
+  background: var(--blanc);
+  color: var(--vert-fonce);
+  text-decoration: none;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.actu-voisines__lien:hover {
+  border-color: var(--vert);
+  transform: translateY(-1px);
+}
+
+.actu-voisines__lien small {
+  color: var(--vert);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.actu-voisines__lien strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 15.5px;
+  line-height: 1.35;
+}
+
+.actu-voisines__lien--suivante {
+  grid-column: 2;
+  text-align: right;
+}
+
+.lecture {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  height: 3px;
+  pointer-events: none;
+}
+
+.lecture span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--vert), var(--jaune, #f2a900));
+  transform-origin: left;
+  transform: scaleX(0);
+}
+
+@media (max-width: 1024px) {
+  .actu-detail__mise {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .actus-aside--article {
+    position: static;
+  }
+}
+
+@media (max-width: 560px) {
+  .actu-voisines {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .actu-voisines__lien--suivante {
+    grid-column: auto;
+    text-align: left;
+  }
+}
+
+/* À la une dans la colonne principale : deux moitiés égales, titre un peu plus petit. */
+.actus-principal .actu--une {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.actus-principal .actu--une .actu__corps {
+  padding: 26px 28px;
+}
+
+.actus-principal .actu--une .actu__titre {
+  font-size: clamp(20px, 1.8vw, 25px);
+  -webkit-line-clamp: 5;
+}
+
+.actus-principal .actus-grille {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+}
+
+@media (max-width: 820px) {
+  .actus-principal .actu--une {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Fil d'actualités dans les applications : des cartes côte à côte, pas une photo pleine largeur. */
+@media (min-width: 721px) {
+  .gs--app .fil-actu {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    gap: 16px;
+  }
+
+  .gs--app .fil-actu__corps h3 {
+    font-size: 17px;
+  }
+}

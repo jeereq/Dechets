@@ -162,6 +162,14 @@ export async function publicationsPubliques(app: FastifyInstance) {
               select: CHAMPS,
             })),
           ];
-    return reply.send({ data: { ...p, autres } });
+    // Pour passer d'un article à l'autre : le précédent (plus ancien) et le suivant (plus récent).
+    const court = { id: true, titre: true, titreEn: true, publieLe: true } as const;
+    const [precedente, suivante] = p.publieLe
+      ? await Promise.all([
+          prisma.publication.findFirst({ where: { publiee: true, surSite: true, publieLe: { lt: p.publieLe } }, orderBy: { publieLe: 'desc' }, select: court }),
+          prisma.publication.findFirst({ where: { publiee: true, surSite: true, publieLe: { gt: p.publieLe } }, orderBy: { publieLe: 'asc' }, select: court }),
+        ])
+      : [null, null];
+    return reply.send({ data: { ...p, autres, precedente, suivante } });
   });
 }
