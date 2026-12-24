@@ -11456,3 +11456,4 @@ video.actu-detail__media {
 .gs-tiroir__titre-photo { display: flex; align-items: center; gap: 12px; }
 .gs-compte__email { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
 .gs-compte__email label { display: grid; gap: 6px; flex: 1 1 260px; font-weight: 600; }
+.gt-deux.gt-deux--seul { grid-template-columns: minmax(0, 1fr); }

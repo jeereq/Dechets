@@ -1,3 +1,4 @@
+import { aDroit } from '../../lib/acces.js';
 import type { FastifyInstance } from 'fastify';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -50,16 +51,20 @@ export async function paiementsGestion(app: FastifyInstance) {
           }
         : {}),
     };
+    // Les totaux de tous les paiements sont des montants globaux : réservés à « finances.voir ».
+    const totaux = aDroit(request, 'finances.voir');
     const [total, somme, groupes, lignes] = await Promise.all([
       prisma.paiement.count({ where }),
-      prisma.paiement.aggregate({ _sum: { montant: true }, where: { ...where, statut: f.statut ?? 'RECU' } }),
+      totaux ? prisma.paiement.aggregate({ _sum: { montant: true }, where: { ...where, statut: f.statut ?? 'RECU' } }) : null,
       // Totaux par monnaie de perception : sans devise enregistrée, c'est un paiement en francs.
-      prisma.paiement.groupBy({
-        by: ['deviseCode'],
-        _sum: { montant: true, montantDevise: true },
-        _count: { _all: true },
-        where: { ...where, statut: f.statut ?? 'RECU' },
-      }),
+      totaux
+        ? prisma.paiement.groupBy({
+            by: ['deviseCode'],
+            _sum: { montant: true, montantDevise: true },
+            _count: { _all: true },
+            where: { ...where, statut: f.statut ?? 'RECU' },
+          })
+        : [],
       prisma.paiement.findMany({
         where,
         orderBy: { creeLe: 'desc' },
@@ -73,8 +78,8 @@ export async function paiementsGestion(app: FastifyInstance) {
         total,
         page,
         taille,
-        somme: somme._sum.montant ?? 0,
-        parDevise: regrouperParDevise(groupes),
+        somme: somme ? (somme._sum.montant ?? 0) : null,
+        parDevise: totaux ? regrouperParDevise(groupes as GroupeDevise[]) : null,
         elements: lignes.map((p) => ({
           id: p.id,
           reference: p.reference,

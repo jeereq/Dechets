@@ -188,19 +188,20 @@ export interface Tableau {
   demandesPlanifiees: number;
   passagesAValider: number;
   paiementsARapprocher: number;
-  encaisseMois: number;
+  /** Montants globaux : null sans le droit « finances.voir ». */
+  encaisseMois: number | null;
   communesOuvertes: number;
   leadsEnAttente: number;
   contactsATraiter: number;
   comptesAValider: number;
-  creditTotal: number;
+  creditTotal: number | null;
   vehiculesEnPanne: number;
   incidentsOuverts: number;
   entretiensAPrevoir: number;
   equipesIncompletes: number;
   /** Devise par défaut : les montants ci-dessus sont en francs, à convertir avec son taux. */
   devise: { code: string; symbole: string; taux: number; decimales: number };
-  serie: Array<{ date: string; montant: number }>;
+  serie: Array<{ date: string; montant: number }> | null;
   dernieresDemandes: Array<{
     id: string;
     reference: string;

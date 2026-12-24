@@ -46,16 +46,16 @@ export async function tableauGestion(app: FastifyInstance) {
       si('demandes.voir', () => prisma.demandeCollecte.count({ where: { statut: 'PLANIFIEE' } }), 0),
       si('tournees.gerer', () => prisma.passage.count({ where: { statut: 'FAIT' } }), 0),
       si('paiements.rapprocher', () => prisma.paiement.count({ where: { statut: 'A_RAPPROCHER' } }), 0),
-      prisma.paiement.aggregate({ _sum: { montant: true }, where: { statut: 'RECU', modifieLe: { gte: debutMois } } }),
+      si('finances.voir', () => prisma.paiement.aggregate({ _sum: { montant: true }, where: { statut: 'RECU', modifieLe: { gte: debutMois } } }), null),
       prisma.commune.count({ where: { statut: 'OUVERTE' } }),
       si('zones.voir', () => prisma.lead.count({ where: { prevenuLe: null } }).then(async (n) => n + (await prisma.menage.count({ where: { attendOuverture: true } }))), 0),
       si('zones.voir', () => prisma.messageContact.count({ where: { traiteLe: null } }), 0),
       si('abonnes.gerer', () => prisma.menage.count({ where: { statut: 'A_VALIDER' } }), 0),
-      prisma.menage.aggregate({ _sum: { credit: true } }),
-      prisma.paiement.findMany({
+      si('finances.voir', () => prisma.menage.aggregate({ _sum: { credit: true } }), null),
+      si('finances.voir', () => prisma.paiement.findMany({
         where: { statut: 'RECU', modifieLe: { gte: il7Jours } },
         select: { montant: true, modifieLe: true },
-      }),
+      }), []),
       si(
         'demandes.voir',
         () =>
@@ -109,19 +109,20 @@ export async function tableauGestion(app: FastifyInstance) {
         demandesPlanifiees,
         passagesAValider,
         paiementsARapprocher,
-        encaisseMois: encaisseMois._sum.montant ?? 0,
+        // Montants globaux : seulement pour la direction et les rôles qui ont « finances.voir ».
+        encaisseMois: encaisseMois ? (encaisseMois._sum.montant ?? 0) : null,
         communesOuvertes,
         leadsEnAttente,
         contactsATraiter,
         comptesAValider,
-        creditTotal: creditTotal._sum.credit ?? 0,
+        creditTotal: creditTotal ? (creditTotal._sum.credit ?? 0) : null,
         vehiculesEnPanne,
         incidentsOuverts,
         entretiensAPrevoir: echeances.length,
         equipesIncompletes,
         // Les montants ci-dessus sont en francs ; le tableau de bord les convertit avec ce taux.
         devise: { code: devise.code, symbole: devise.symbole, taux: devise.taux, decimales: devise.decimales },
-        serie: [...parJour.entries()].map(([date, montant]) => ({ date, montant })),
+        serie: aDroit(request, 'finances.voir') ? [...parJour.entries()].map(([date, montant]) => ({ date, montant })) : null,
         dernieresDemandes: dernieresDemandes.map((d) => ({
           id: d.id,
           reference: d.reference,

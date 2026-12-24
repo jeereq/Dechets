@@ -19,7 +19,7 @@ export function VuePaiements({ ctx }: { ctx: ContexteGestion }) {
   const [encaisser, setEncaisser] = useState(false);
 
   const chemin = `/paiements?page=${page}&taille=15${statut ? `&statut=${statut}` : ''}${mode ? `&mode=${mode}` : ''}${recherche ? `&q=${encodeURIComponent(recherche)}` : ''}`;
-  const { donnees, erreur, recharger } = useCharge<Page<PaiementGestion> & { somme: number; parDevise?: TotalDevise[] }>(chemin, ctx);
+  const { donnees, erreur, recharger } = useCharge<Page<PaiementGestion> & { somme: number | null; parDevise?: TotalDevise[] | null }>(chemin, ctx);
   const { occupe, agir } = useAction(ctx);
 
   const [detail, setDetail] = useState<string | null>(null);
@@ -89,7 +89,8 @@ export function VuePaiements({ ctx }: { ctx: ContexteGestion }) {
         <>
           <Chiffres
             elements={[
-              { libelle: tradf('Total {0}', statut ? STATUT_PAIEMENT[statut]!.toLowerCase() : trad('reçu')), valeur: formaterPrix(donnees.somme), ton: 'ok' },
+              // Les totaux sont des montants globaux : seulement avec le droit « finances.voir ».
+              ...(donnees.somme !== null ? [{ libelle: tradf('Total {0}', statut ? STATUT_PAIEMENT[statut]!.toLowerCase() : trad('reçu')), valeur: formaterPrix(donnees.somme), ton: 'ok' as const }] : []),
               // Un total par monnaie de perception, quand il y en a plusieurs (comptabilité par devise).
               ...((donnees.parDevise ?? []).length > 1
                 ? (donnees.parDevise ?? []).map((t) => ({

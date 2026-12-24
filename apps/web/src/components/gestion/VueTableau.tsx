@@ -51,9 +51,11 @@ export function VueTableau({ ctx }: { ctx: ContexteGestion }) {
   const premiere = enAttente[0];
 
   const prix = (francs: number) => formaterMontant(francs, d.devise);
-  const max = Math.max(...d.serie.map((s) => s.montant), 1);
-  const totalSemaine = d.serie.reduce((n, s) => n + s.montant, 0);
-  const meilleur = d.serie.reduce((m, s) => (s.montant > m.montant ? s : m), d.serie[0]!);
+  // Montants globaux (encaissements, crédit total) : seulement avec le droit « finances.voir ».
+  const serie = d.serie ?? [];
+  const max = Math.max(...serie.map((s) => s.montant), 1);
+  const totalSemaine = serie.reduce((n, s) => n + s.montant, 0);
+  const meilleur = serie.reduce((m, s) => (s.montant > m.montant ? s : m), serie[0] ?? { date: '', montant: 0 });
   const jour = (iso: string, long = false) =>
     new Date(`${iso}T00:00:00Z`).toLocaleDateString(localeDates(), { weekday: long ? 'long' : 'short', timeZone: 'UTC' });
   const dateLongue = new Date().toLocaleDateString(localeDates(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -61,8 +63,8 @@ export function VueTableau({ ctx }: { ctx: ContexteGestion }) {
 
   const stats: Array<{ libelle: string; valeur: string; icone: NomIconeGestion }> = [
     { libelle: trad('Abonnés actifs'), valeur: String(d.menagesActifs), icone: 'abonnes' },
-    { libelle: trad('Encaissé ce mois'), valeur: prix(d.encaisseMois), icone: 'paiements' },
-    { libelle: trad('Crédit total des abonnés'), valeur: prix(d.creditTotal), icone: 'portefeuille' },
+    ...(d.encaisseMois !== null ? [{ libelle: trad('Encaissé ce mois'), valeur: prix(d.encaisseMois), icone: 'paiements' as const }] : []),
+    ...(d.creditTotal !== null ? [{ libelle: trad('Crédit total des abonnés'), valeur: prix(d.creditTotal), icone: 'portefeuille' as const }] : []),
     { libelle: trad('Communes desservies'), valeur: String(d.communesOuvertes), icone: 'zones' },
   ];
 
@@ -141,7 +143,8 @@ export function VueTableau({ ctx }: { ctx: ContexteGestion }) {
         ))}
       </section>
 
-      <div className="gt-deux">
+      <div className={d.serie ? 'gt-deux' : 'gt-deux gt-deux--seul'}>
+        {d.serie ? (
         <section className="gs-panneau gt-graphique">
           <div className="gt-graphique__tete">
             <div>
@@ -155,12 +158,12 @@ export function VueTableau({ ctx }: { ctx: ContexteGestion }) {
             <strong className="gt-graphique__total">{prix(totalSemaine)}</strong>
           </div>
           <div className="gt-barres" role="img" aria-label={tradf('Encaissements par jour, total {0}', prix(totalSemaine))}>
-            {d.serie.map((s, i) => (
+            {serie.map((s, i) => (
               <div key={s.date} className="gt-barre" title={`${jour(s.date, true)} : ${prix(s.montant)}`}>
                 <span className="gt-barre__valeur">{s.montant ? prix(s.montant) : ''}</span>
                 <span className="gt-barre__zone">
                   <span
-                    className={`gt-barre__fut${i === d.serie.length - 1 ? ' gt-barre__fut--jour' : ''}`}
+                    className={`gt-barre__fut${i === serie.length - 1 ? ' gt-barre__fut--jour' : ''}`}
                     style={{ height: `${Math.max((s.montant / max) * 100, s.montant ? 4 : 0)}%` }}
                   />
                 </span>
@@ -169,6 +172,7 @@ export function VueTableau({ ctx }: { ctx: ContexteGestion }) {
             ))}
           </div>
         </section>
+        ) : null}
 
         {ctx.peut('demandes.voir') ? (
           <section className="gs-panneau gt-recentes">

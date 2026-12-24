@@ -1029,6 +1029,7 @@ export const EN: Record<string, string> = {
   "Voir les paiements": "See payments",
   "Encaisser en espèces ou par virement": "Collect cash or transfer payments",
   "Confirmer ou rejeter les virements": "Confirm or reject transfers",
+  "Voir les montants globaux : encaissé du mois, crédit total des abonnés, encaissements de la semaine, totaux des paiements": "See overall amounts: collected this month, total subscriber credit, collections this week, payment totals",
   "Voir les communes et les messages du site": "See communes and site messages",
   "Ouvrir une commune et prévenir ceux qui l’attendent": "Open a commune and notify those waiting for it",
   "Réalisations et équipe affichées sur le site": "Projects and team shown on the site",
