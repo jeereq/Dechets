@@ -4,6 +4,7 @@ import { prisma } from '../src/prisma.js';
 import { assurerRoles } from '../src/lib/roles.js';
 import { confirmerPaiement } from '../src/services/paiements.js';
 import { prochaineReference } from '../src/lib/references.js';
+import { prevenirPassagesFaits, rappelerPassagesAPayer } from '../src/lib/rappels.js';
 
 /**
  * Passages en plus : payés avec le crédit, après le passage ou à la fin du mois ;
@@ -17,7 +18,7 @@ const appel = async (method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', url: s
 const ok = (m: string) => console.log('  ok  ' + m);
 
 const TEL = { admin: '+243819400001', sup: '+243819400002', mens: '+243819400011', pass: '+243819400012', neuf: '+243819400013' };
-const CLES = ['demande_apres_passage', 'demande_fin_de_mois', 'prix_par_passage'];
+const CLES = ['demande_apres_passage', 'demande_fin_de_mois', 'prix_par_passage', 'rappel_passages_jours', 'rappel_fin_de_mois_jour'];
 const avant = await prisma.reglage.findMany({ where: { cle: { in: CLES } } });
 const nettoyer = async () => {
   await new Promise((fin) => setTimeout(fin, 400));
@@ -120,6 +121,29 @@ try {
   assert.equal((await appel('POST', '/demandes', tPass, { type: 'DES_QUE_POSSIBLE', reglement: 'APRES_PASSAGE' })).statut, 409);
   ok('deux passages faits non payés : pas de troisième « payé après »');
 
+  // --- messages et rappels des passages à payer ---------------------------------------------------
+  const messages = async (modele: string) => prisma.notification.count({ where: { menageId: pass.id, modele } });
+  assert.equal(await messages('passage_a_payer'), 3, 'un message pour chaque passage fait non payé (le premier, payé depuis, compris)');
+  assert.equal(await prevenirPassagesFaits([pass.id]), 0, 'pas de second premier message');
+  await ecrire('rappel_passages_jours', '3');
+  // Midi à Kinshasa : 11 h UTC.
+  const midi = (jours: number) => { const d = new Date(Date.now() + jours * 86_400_000); d.setUTCHours(11, 0, 0, 0); return d; };
+  assert.deepEqual(await rappelerPassagesAPayer(midi(1)), { apresPassage: 0, finDeMois: 0 }, 'trop tôt pour un rappel');
+  assert.equal((await rappelerPassagesAPayer(midi(4))).apresPassage, 1, 'un seul message pour l’abonné, avec ses deux passages');
+  assert.equal(await messages('rappel_a_payer'), 1);
+  const dernier = await prisma.notification.findFirstOrThrow({ where: { menageId: pass.id, modele: 'rappel_a_payer' } });
+  assert.match(dernier.contenu, /2 passages en plus restent a payer : 12000 FC/);
+  assert.equal((await rappelerPassagesAPayer(midi(5))).apresPassage, 0, 'pas deux rappels de suite');
+  const nuit = midi(8); nuit.setUTCHours(22);
+  assert.equal((await rappelerPassagesAPayer(nuit)).apresPassage, 0, 'pas de message la nuit');
+  assert.equal((await rappelerPassagesAPayer(midi(8))).apresPassage, 1);
+  assert.equal((await rappelerPassagesAPayer(midi(12))).apresPassage, 1);
+  assert.equal((await rappelerPassagesAPayer(midi(16))).apresPassage, 0, 'trois rappels au plus');
+  await ecrire('rappel_passages_jours', '0');
+  await prisma.demandeCollecte.updateMany({ where: { menageId: pass.id }, data: { rappels: 0 } });
+  assert.equal((await rappelerPassagesAPayer(midi(30))).apresPassage, 0, '0 jour : aucun rappel');
+  ok('passage fait non payé : un message, puis un rappel groupé tous les 3 jours (de jour, trois au plus, réglable)');
+
   // --- fin du mois (mensuel) ------------------------------------------------------------------
   r = await appel('POST', '/demandes', tMens, { type: 'DES_QUE_POSSIBLE', reglement: 'FIN_DE_MOIS' });
   assert.equal(r.statut, 201);
@@ -130,6 +154,40 @@ try {
   assert.equal(await credit(mens.id), 14000);
   assert.equal((await appel('GET', '/demandes/a-payer', tMens)).corps.data.aPayer, 0);
   ok('fin du mois : le passage s’ajoute au paiement du mois, soldé à son arrivée');
+  assert.equal(await prisma.notification.count({ where: { menageId: mens.id, modele: 'passage_fin_de_mois' } }), 1);
+
+  // Rappel de fin de mois : à partir du jour choisi, une fois par mois.
+  await prisma.menage.update({ where: { id: mens.id }, data: { credit: 0 } });
+  r = await appel('POST', '/demandes', tMens, { type: 'DES_QUE_POSSIBLE', reglement: 'FIN_DE_MOIS' });
+  await servir(tSup, r.corps.data.id);
+  await ecrire('rappel_fin_de_mois_jour', '25');
+  const jourDuMois = (j: number) => { const d = new Date(); d.setUTCDate(j); d.setUTCHours(11, 0, 0, 0); return d; };
+  assert.equal((await rappelerPassagesAPayer(jourDuMois(10))).finDeMois, 0, 'avant le 25 : rien');
+  assert.equal((await rappelerPassagesAPayer(jourDuMois(26))).finDeMois, 1);
+  assert.equal((await rappelerPassagesAPayer(jourDuMois(27))).finDeMois, 0, 'une fois par mois');
+  const rappel = await prisma.notification.findFirstOrThrow({ where: { menageId: mens.id, modele: 'rappel_fin_de_mois' } });
+  assert.match(rappel.contenu, /6000 FC de passages en plus/);
+  await payer(mens.id, 6000);
+  await prisma.menage.update({ where: { id: mens.id }, data: { credit: 14000 } });
+  ok('fin du mois : rappel à partir du jour choisi, une fois par mois');
+
+  // --- rapport du mois -------------------------------------------------------------------------------
+  const mois = new Date(Date.now() + 3_600_000).toISOString().slice(0, 7);
+  r = await appel('GET', `/gestion/rapport?mois=${mois}`, tAdmin);
+  assert.equal(r.statut, 200, JSON.stringify(r.corps));
+  const rap = r.corps.data;
+  assert.ok(rap.encaissements.total >= 33000);
+  assert.ok(rap.encaissements.parMode.some((m: any) => m.cle === 'CASH'));
+  assert.equal(rap.encaissements.parJour.length >= 28, true);
+  const apres = rap.passagesEnPlus.parReglement.find((l: any) => l.reglement === 'APRES_PASSAGE');
+  assert.ok(apres.nombre >= 3 && apres.aPayer >= 12000);
+  const dette = rap.passagesEnPlus.restant.abonnes.find((a: any) => a.code === 'TRG-002');
+  assert.equal(dette.montant, 12000);
+  assert.equal(dette.nombre, 2);
+  assert.ok(rap.abonnes.nouveaux >= 2);
+  assert.equal((await appel('GET', `/gestion/rapport?mois=${mois}`, tSup)).statut, 403, 'superviseur sans « finances.voir »');
+  assert.equal((await appel('GET', '/gestion/rapport?mois=2026-13', tAdmin)).statut, 400);
+  ok('rapport du mois : encaissements, passages en plus, qui doit payer, nouveaux abonnés ; direction seulement');
 
   // --- avec le crédit, comme avant --------------------------------------------------------------
   r = await appel('POST', '/demandes', tMens, { type: 'DES_QUE_POSSIBLE' });

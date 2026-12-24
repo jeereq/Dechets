@@ -11457,3 +11457,36 @@ video.actu-detail__media {
 .gs-compte__email { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
 .gs-compte__email label { display: grid; gap: 6px; flex: 1 1 260px; font-weight: 600; }
 .gt-deux.gt-deux--seul { grid-template-columns: minmax(0, 1fr); }
+
+/* Rapport du mois (direction) */
+.gr-mois .gs-champ { min-width: 180px; }
+.gr-rapport { display: grid; gap: 16px; }
+.gr-imprime-titre { display: none; }
+.gr-chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin: 0; }
+.gr-chiffre { background: var(--blanc, #fff); border: 1px solid #dfe9e2; border-radius: 18px; padding: 16px 18px; display: grid; gap: 4px; }
+.gr-chiffre dt { font-size: 13px; color: var(--gris-texte, #5b6b61); font-weight: 600; }
+.gr-chiffre dd { margin: 0; font-size: 26px; font-weight: 800; color: var(--vert-fonce, #0c4a2a); }
+.gr-chiffre--fort { background: #eaf4ed; border-color: #c9e2d1; }
+.gr-chiffre--attention dd { color: #8a5a00; }
+.gr-jours { display: flex; align-items: flex-end; gap: 3px; height: 150px; padding: 8px 0 18px; }
+.gr-jour { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; }
+.gr-jour__fut { width: 100%; max-width: 18px; background: var(--vert, #156e3a); border-radius: 4px 4px 0 0; }
+.gr-jour__n { position: absolute; bottom: -16px; font-size: 11px; color: var(--gris-texte, #5b6b61); }
+.gr-deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.gr-sous-titre { font-size: 15px; margin: 14px 0 8px; }
+.gr-repartition ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.gr-repartition li { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(60px, 1.2fr) auto; gap: 10px; align-items: center; font-size: 14px; }
+.gr-repartition__barre { height: 8px; background: #edf3ef; border-radius: 4px; overflow: hidden; }
+.gr-repartition__barre span { display: block; height: 100%; background: var(--vert, #156e3a); border-radius: 4px; }
+.gr-a-payer { color: #8a5a00; font-weight: 700; }
+.gr-rapport td .gs-discret { display: block; }
+.gr-pied { margin: 0; }
+@media print {
+  .gr-rapport, .gr-rapport * { visibility: visible !important; }
+  .gr-rapport { position: absolute; inset: 0 auto auto 0; width: 100%; gap: 10px; }
+  .gr-imprime-titre { display: block; font-size: 18pt; margin: 0 0 6px; }
+  .gr-rapport .gs-panneau { break-inside: avoid; box-shadow: none; border: 1px solid #ccc; }
+  .gr-rapport .app-lien { display: none; }
+  .gr-jour__fut, .gr-repartition__barre span { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+.gr-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; }

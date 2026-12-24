@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
 import { prisma } from '../prisma.js';
+import { prevenirPassagesFaits } from './rappels.js';
 
 /**
  * Passages en plus payés plus tard (« après le passage » ou « à la fin du mois ») :
@@ -54,5 +55,8 @@ export async function reglerDus(client: Client, menageId: string): Promise<numbe
 
 /** Après le passage d'une demande (demande terminée) : payée tout de suite si le crédit suffit. */
 export async function apresTerminee(menageIds: string[]) {
-  for (const id of new Set(menageIds)) await reglerDus(prisma, id).catch(() => 0);
+  const ids = [...new Set(menageIds)];
+  for (const id of ids) await reglerDus(prisma, id).catch(() => 0);
+  // Ce qui reste à payer : l'abonné est prévenu (montant, et comment payer).
+  await prevenirPassagesFaits(ids).catch(() => 0);
 }

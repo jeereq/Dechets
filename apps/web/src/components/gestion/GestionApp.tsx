@@ -14,6 +14,7 @@ import type { Locale } from '@/lib/i18n';
 import { ConnexionPersonnel } from './ConnexionPersonnel';
 import { GuideDeLaPage, type ContexteGestion, type PageGestion } from './contexte';
 import { VueAbonnes } from './VueAbonnes';
+import { VueRapport } from './VueRapport';
 import { VueDemandes } from './VueDemandes';
 import { SqueletteGestion } from '@/components/Squelette';
 import { Barre } from './Barre';
@@ -62,6 +63,7 @@ const GROUPES: Array<{ titre: string; entrees: Entree[] }> = [
       { page: 'tournees', libelle: trad('Évacuations'), icone: 'tournees', droits: ['tournees.gerer'] },
       { page: 'planning', libelle: trad('Planning du jour'), icone: 'planning', droits: ['planning.gerer'] },
       { page: 'paiements', libelle: trad('Paiements'), icone: 'paiements', droits: ['paiements.voir'] },
+      { page: 'rapport', libelle: trad('Rapport du mois'), icone: 'rapport', droits: ['finances.voir'] },
     ],
   },
   {
@@ -302,6 +304,7 @@ export function GestionApp({ locale }: { locale: Locale }) {
         {courante === 'tableau' ? <VueTableau ctx={ctx} /> : null}
         {courante === 'abonnes' ? <VueAbonnes ctx={ctx} /> : null}
         {courante === 'demandes' ? <VueDemandes ctx={ctx} /> : null}
+        {courante === 'rapport' ? <VueRapport ctx={ctx} /> : null}
         {courante === 'tournees' ? <VueTournees ctx={ctx} /> : null}
         {courante === 'planning' ? <VuePlanning ctx={ctx} /> : null}
         {courante === 'parc' ? <VueParc ctx={ctx} /> : null}

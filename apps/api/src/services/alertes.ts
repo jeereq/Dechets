@@ -18,7 +18,11 @@ type Modele =
   | 'demande_recue'
   | 'demande_planifiee'
   | 'demande_annulee'
-  | 'recu_paiement';
+  | 'recu_paiement'
+  | 'passage_a_payer'
+  | 'passage_fin_de_mois'
+  | 'rappel_a_payer'
+  | 'rappel_fin_de_mois';
 
 const TEXTES: Record<Modele, { fr: (v: Record<string, string>) => string; en: (v: Record<string, string>) => string }> = {
   code_connexion: {
@@ -70,12 +74,34 @@ const TEXTES: Record<Modele, { fr: (v: Record<string, string>) => string; en: (v
     en: (v) => `BENIME: request ${v.reference} scheduled for ${v.date}. Please get your rubbish bags ready.`,
   },
   demande_annulee: {
-    fr: (v) => `BENIME : demande ${v.reference} annulee. ${v.montant} FC ont ete rendus a votre credit.`,
-    en: (v) => `BENIME: request ${v.reference} cancelled. ${v.montant} FC were returned to your credit.`,
+    fr: (v) =>
+      v.rendu === 'non'
+        ? `BENIME : demande ${v.reference} annulee. Vous n'avez rien a payer.`
+        : `BENIME : demande ${v.reference} annulee. ${v.montant} FC ont ete rendus a votre credit.`,
+    en: (v) =>
+      v.rendu === 'non'
+        ? `BENIME: request ${v.reference} cancelled. You have nothing to pay.`
+        : `BENIME: request ${v.reference} cancelled. ${v.montant} FC were returned to your credit.`,
   },
   recu_paiement: {
     fr: (v) => `BENIME : paiement de ${v.montant} FC recu (${v.reference}). Merci.`,
     en: (v) => `BENIME: payment of ${v.montant} FC received (${v.reference}). Thank you.`,
+  },
+  passage_a_payer: {
+    fr: (v) => `BENIME : passage ${v.reference} fait. Montant a payer : ${v.montant} FC, a l'agent, par Mobile Money ou par carte dans votre espace.`,
+    en: (v) => `BENIME: pickup ${v.reference} done. Amount to pay: ${v.montant} FC, to the agent, by Mobile Money or by card in your account.`,
+  },
+  passage_fin_de_mois: {
+    fr: (v) => `BENIME : passage ${v.reference} fait. ${v.montant} FC s'ajoutent a votre paiement du mois.`,
+    en: (v) => `BENIME: pickup ${v.reference} done. ${v.montant} FC are added to your monthly payment.`,
+  },
+  rappel_a_payer: {
+    fr: (v) => `BENIME : rappel, ${v.nombre === '1' ? 'un passage en plus reste' : `${v.nombre} passages en plus restent`} a payer : ${v.montant} FC. Payez a l'agent, par Mobile Money ou par carte dans votre espace.`,
+    en: (v) => `BENIME: reminder, ${v.nombre === '1' ? 'one extra pickup is' : `${v.nombre} extra pickups are`} still to pay: ${v.montant} FC. Pay the agent, by Mobile Money or by card in your account.`,
+  },
+  rappel_fin_de_mois: {
+    fr: (v) => `BENIME : votre paiement du mois doit aussi couvrir ${v.montant} FC de passages en plus. Merci.`,
+    en: (v) => `BENIME: your monthly payment must also cover ${v.montant} FC of extra pickups. Thank you.`,
   },
 };
 
@@ -96,6 +122,10 @@ const TYPE_DU_MODELE: Record<Modele, TypeMessage> = {
   demande_planifiee: 'demandes',
   demande_annulee: 'demandes',
   recu_paiement: 'paiements',
+  passage_a_payer: 'passages_a_payer',
+  passage_fin_de_mois: 'passages_a_payer',
+  rappel_a_payer: 'passages_a_payer',
+  rappel_fin_de_mois: 'passages_a_payer',
 };
 
 /** Le texte d'une notification push : sans « BENIME : » devant, le titre le dit déjà. */

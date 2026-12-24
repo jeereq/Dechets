@@ -19,6 +19,7 @@ export type TypeMessage =
   | 'commune'
   | 'demandes'
   | 'paiements'
+  | 'passages_a_payer'
   | 'actualites_abonnes'
   | 'prospects'
   | 'planning'
@@ -42,6 +43,7 @@ export const TYPES_MESSAGES: DefinitionType[] = [
   { id: 'commune', public: 'abonnes', libelle: 'Ouverture d’une commune', detail: 'Les abonnés inscrits avant l’ouverture de leur commune.', permis: CANAUX, defaut: ['SMS', 'WHATSAPP'] },
   { id: 'demandes', public: 'abonnes', libelle: 'Demandes de passage', detail: 'Demande reçue, planifiée ou annulée.', permis: CANAUX, defaut: ['SMS', 'WHATSAPP'] },
   { id: 'paiements', public: 'abonnes', libelle: 'Paiements', detail: 'Reçu de chaque paiement.', permis: CANAUX, defaut: ['SMS', 'WHATSAPP'] },
+  { id: 'passages_a_payer', public: 'abonnes', libelle: 'Passages à payer', detail: 'Passage en plus fait et pas encore payé, puis rappels tant qu’il reste à payer.', permis: CANAUX, defaut: ['SMS', 'PUSH'] },
   { id: 'actualites_abonnes', public: 'abonnes', libelle: 'Actualités', detail: 'Une nouvelle publication pour les abonnés (envoyée à tous les abonnés actifs).', permis: CANAUX, defaut: ['PUSH'] },
   { id: 'prospects', public: 'prospects', libelle: 'Personnes en attente', detail: 'Ceux qui ont laissé leur numéro pour une commune pas encore desservie (pas de compte, donc pas de push).', permis: ['SMS', 'WHATSAPP'], defaut: ['SMS'] },
   { id: 'planning', public: 'equipes', libelle: 'Planning publié', detail: 'Chaque personne de l’équipe du jour : son rôle et son véhicule.', permis: CANAUX, defaut: ['SMS'] },

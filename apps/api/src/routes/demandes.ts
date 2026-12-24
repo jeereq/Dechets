@@ -220,7 +220,7 @@ export async function demandesRoutes(app: FastifyInstance) {
     }
 
     const menage = await prisma.menage.findUniqueOrThrow({ where: { id: session.id as string } });
-    void alerterMenage(menage, 'demande_annulee', { reference: demande.reference, montant: String(demande.cout) });
+    void alerterMenage(menage, 'demande_annulee', { reference: demande.reference, montant: String(demande.cout), rendu: demande.regleeLe ? 'oui' : 'non' });
 
     return reply.send({ data: { ...present(demande), credit: menage.credit } });
   });

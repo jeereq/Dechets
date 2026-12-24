@@ -13,6 +13,7 @@ export type PageGestion =
   | 'planning'
   | 'parc'
   | 'paiements'
+  | 'rapport'
   | 'equipe'
   | 'equipeSite'
   | 'zones'

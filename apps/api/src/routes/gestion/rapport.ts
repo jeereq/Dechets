@@ -1,0 +1,141 @@
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { exigerDroit } from '../../lib/acces.js';
+import { lire } from '../../lib/erreurs.js';
+import { deviseParDefaut } from './devises.js';
+import { prisma } from '../../prisma.js';
+import { regrouperParDevise, type GroupeDevise } from './paiements.js';
+
+/**
+ * Rapport du mois pour la direction : encaissements, passages en plus (payés et restant à payer),
+ * abonnés ajoutés, évacuations. Réservé aux montants globaux (« finances.voir »).
+ * Les mois sont ceux de Kinshasa (UTC+1).
+ */
+const KIN = 3600 * 1000;
+
+/** Début et fin (exclue) d'un mois de Kinshasa, en UTC. */
+function bornes(mois: string) {
+  const [a, m] = mois.split('-').map(Number) as [number, number];
+  return { debut: new Date(Date.UTC(a, m - 1, 1) - KIN), fin: new Date(Date.UTC(a, m, 1) - KIN) };
+}
+const moisPrecedent = (mois: string) => {
+  const [a, m] = mois.split('-').map(Number) as [number, number];
+  const d = new Date(Date.UTC(a, m - 2, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+};
+const moisCourant = () => new Date(Date.now() + KIN).toISOString().slice(0, 7);
+
+export async function rapportGestion(app: FastifyInstance) {
+  app.get('/rapport', { preHandler: exigerDroit('finances.voir') }, async (request, reply) => {
+    const { mois = moisCourant() } = lire(z.object({ mois: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Mois : AAAA-MM').optional() }), request.query);
+    const { debut, fin } = bornes(mois);
+    const precedent = bornes(moisPrecedent(mois));
+    const recu = { statut: 'RECU' as const, modifieLe: { gte: debut, lt: fin } };
+
+    const [total, totalPrecedent, parMode, parObjet, groupesDevise, recus, demandes, restants, nouveaux, actifs, passages, devise] = await Promise.all([
+      prisma.paiement.aggregate({ _sum: { montant: true }, _count: { _all: true }, where: recu }),
+      prisma.paiement.aggregate({ _sum: { montant: true }, where: { statut: 'RECU', modifieLe: { gte: precedent.debut, lt: precedent.fin } } }),
+      prisma.paiement.groupBy({ by: ['mode'], _sum: { montant: true }, _count: { _all: true }, where: recu }),
+      prisma.paiement.groupBy({ by: ['objet'], _sum: { montant: true }, _count: { _all: true }, where: recu }),
+      prisma.paiement.groupBy({ by: ['deviseCode'], _sum: { montant: true, montantDevise: true }, _count: { _all: true }, where: recu }),
+      prisma.paiement.findMany({ where: recu, select: { montant: true, modifieLe: true } }),
+      // Passages en plus demandés dans le mois (hors annulés).
+      prisma.demandeCollecte.findMany({
+        where: { creeLe: { gte: debut, lt: fin }, statut: { not: 'ANNULEE' } },
+        select: { reglement: true, cout: true, statut: true, regleeLe: true },
+      }),
+      // Ce qui reste à payer aujourd'hui, tous mois confondus : passages faits, payés plus tard.
+      prisma.demandeCollecte.findMany({
+        where: { statut: 'TERMINEE', regleeLe: null, reglement: { not: 'CREDIT' } },
+        select: { cout: true, reglement: true, rappels: true, creeLe: true, menage: { select: { id: true, nom: true, code: true, telephone: true } } },
+      }),
+      prisma.menage.findMany({
+        where: { creeLe: { gte: debut, lt: fin } },
+        select: { formule: true, statut: true, inscritParId: true, commune: { select: { nom: true } } },
+      }),
+      prisma.menage.count({ where: { statut: 'ACTIF' } }),
+      prisma.passage.groupBy({ by: ['statut'], _count: { _all: true }, where: { date: { gte: debut, lt: fin } } }),
+      deviseParDefaut(),
+    ]);
+
+    // Encaissements par jour du mois.
+    const jours = Math.round((fin.getTime() - debut.getTime()) / (24 * KIN));
+    const parJour = Array.from({ length: jours }, (_, i) => ({ jour: i + 1, montant: 0 }));
+    for (const p of recus) {
+      const j = new Date(p.modifieLe.getTime() + KIN).getUTCDate();
+      parJour[j - 1]!.montant += p.montant;
+    }
+
+    const modes = ['CREDIT', 'APRES_PASSAGE', 'FIN_DE_MOIS'] as const;
+    const parReglement = modes.map((reglement) => {
+      const l = demandes.filter((d) => d.reglement === reglement);
+      const payes = l.filter((d) => d.regleeLe);
+      const faitsNonPayes = l.filter((d) => !d.regleeLe && d.statut === 'TERMINEE');
+      return {
+        reglement,
+        nombre: l.length,
+        montant: l.reduce((t, d) => t + d.cout, 0),
+        payes: payes.length,
+        montantPaye: payes.reduce((t, d) => t + d.cout, 0),
+        aPayer: faitsNonPayes.reduce((t, d) => t + d.cout, 0),
+        aVenir: l.filter((d) => !d.regleeLe && d.statut !== 'TERMINEE').reduce((t, d) => t + d.cout, 0),
+      };
+    });
+
+    const parAbonne = new Map<string, { id: string; nom: string; code: string; telephone: string; montant: number; nombre: number; finDeMois: number; rappels: number; depuis: Date }>();
+    for (const r of restants) {
+      const a = parAbonne.get(r.menage.id) ?? { ...r.menage, montant: 0, nombre: 0, finDeMois: 0, rappels: 0, depuis: r.creeLe };
+      a.montant += r.cout;
+      a.nombre++;
+      if (r.reglement === 'FIN_DE_MOIS') a.finDeMois += r.cout;
+      a.rappels = Math.max(a.rappels, r.rappels);
+      if (r.creeLe < a.depuis) a.depuis = r.creeLe;
+      parAbonne.set(r.menage.id, a);
+    }
+    const compter = <K extends string>(cles: K[]) => {
+      const m = new Map<K, number>();
+      for (const k of cles) m.set(k, (m.get(k) ?? 0) + 1);
+      return [...m.entries()].map(([cle, nombre]) => ({ cle, nombre })).sort((a, b) => b.nombre - a.nombre);
+    };
+    const nPassage = (s: string) => passages.find((p) => p.statut === s)?._count._all ?? 0;
+
+    return reply.send({
+      data: {
+        mois,
+        devise: { code: devise.code, symbole: devise.symbole, taux: devise.taux, decimales: devise.decimales },
+        encaissements: {
+          total: total._sum.montant ?? 0,
+          nombre: total._count._all,
+          moisPrecedent: totalPrecedent._sum.montant ?? 0,
+          parMode: parMode.map((g) => ({ cle: g.mode, montant: g._sum.montant ?? 0, nombre: g._count._all })).sort((a, b) => b.montant - a.montant),
+          parObjet: parObjet.map((g) => ({ cle: g.objet, montant: g._sum.montant ?? 0, nombre: g._count._all })).sort((a, b) => b.montant - a.montant),
+          parDevise: regrouperParDevise(groupesDevise as GroupeDevise[]),
+          parJour,
+        },
+        passagesEnPlus: {
+          nombre: demandes.length,
+          montant: demandes.reduce((t, d) => t + d.cout, 0),
+          parReglement,
+          // Aujourd'hui, tous mois confondus.
+          restant: {
+            montant: restants.reduce((t, r) => t + r.cout, 0),
+            nombre: restants.length,
+            abonnes: [...parAbonne.values()].sort((a, b) => b.montant - a.montant).slice(0, 15),
+            nombreAbonnes: parAbonne.size,
+          },
+        },
+        abonnes: {
+          nouveaux: nouveaux.length,
+          mensuels: nouveaux.filter((m) => m.formule === 'MENSUELLE').length,
+          parPassage: nouveaux.filter((m) => m.formule === 'PAR_PASSAGE').length,
+          enLigne: nouveaux.filter((m) => !m.inscritParId).length,
+          parEquipe: nouveaux.filter((m) => m.inscritParId).length,
+          aValider: nouveaux.filter((m) => m.statut === 'A_VALIDER').length,
+          parCommune: compter(nouveaux.map((m) => m.commune.nom)).slice(0, 8),
+          actifs,
+        },
+        evacuations: { valides: nPassage('VALIDE'), faits: nPassage('FAIT'), refuses: nPassage('REFUSE'), aFaire: nPassage('A_FAIRE') },
+      },
+    });
+  });
+}

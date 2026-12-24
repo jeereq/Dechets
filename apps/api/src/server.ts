@@ -3,6 +3,7 @@ import { env } from './env.js';
 import { controlerConfiguration } from './lib/controle-production.js';
 import { prisma } from './prisma.js';
 import { amorcer } from './services/amorcage.js';
+import { lancerRappels } from './lib/rappels.js';
 
 async function demarrer() {
   const app = await construireApp();
@@ -31,8 +32,12 @@ async function demarrer() {
     process.exit(1);
   }
 
+  // Passages en plus à payer : messages et rappels aux abonnés.
+  const arreterRappels = lancerRappels(app.log);
+
   const arreter = async (signal: string) => {
     app.log.info(`Arret demande (${signal})`);
+    arreterRappels();
     await app.close();
     await prisma.$disconnect();
     process.exit(0);

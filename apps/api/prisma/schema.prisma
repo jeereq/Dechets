@@ -298,6 +298,11 @@ model DemandeCollecte {
   reglement     ReglementDemande @default(CREDIT)
   /// Quand le passage a été payé (tout de suite par le crédit, sinon plus tard) ; vide = reste à payer.
   regleeLe      DateTime?
+  /// Premier message « passage fait, à payer » envoyé à l'abonné.
+  avisLe        DateTime?
+  /// Dernier rappel envoyé, et combien.
+  rappelLe      DateTime?
+  rappels       Int              @default(0)
   statut        StatutDemande    @default(RECUE)
   equipeId      String?
   equipe        Equipe?          @relation(fields: [equipeId], references: [id])

@@ -106,7 +106,7 @@ export async function demandesGestion(app: FastifyInstance) {
     if (!demande) throw new ErreurMetier(409, 'Cette demande ne peut plus être annulée.');
 
     const menage = await prisma.menage.findUniqueOrThrow({ where: { id: demande.menageId } });
-    void alerterMenage(menage, 'demande_annulee', { reference: demande.reference, montant: String(demande.cout) });
+    void alerterMenage(menage, 'demande_annulee', { reference: demande.reference, montant: String(demande.cout), rendu: demande.regleeLe ? 'oui' : 'non' });
     return reply.send({ data: { id: demande.id, statut: 'ANNULEE' } });
   });
 }

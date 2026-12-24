@@ -155,6 +155,7 @@ export function VueDemandes({ ctx }: { ctx: ContexteGestion }) {
               [trad('Équipe'), vue.equipe?.nom ?? null],
               [trad('Coût'), formaterPrix(vue.cout)],
               [trad('Paiement'), paiementDemande(vue)],
+              ...(vue.rappels ? [[trad('Rappels envoyés'), tradf('{0} (dernier le {1})', String(vue.rappels), vue.rappelLe ? dateFr(vue.rappelLe) : '—')] as [string, string]] : []),
             ]}
           />
         </Tiroir>

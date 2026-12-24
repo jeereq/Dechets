@@ -13,10 +13,10 @@ const filtres = z.object({
   q: z.string().trim().max(60).optional(),
 });
 
-type GroupeDevise = { deviseCode: string | null; _sum: { montant: number | null; montantDevise: number | null }; _count: { _all: number } };
+export type GroupeDevise = { deviseCode: string | null; _sum: { montant: number | null; montantDevise: number | null }; _count: { _all: number } };
 
 /** Un total par devise de perception, les francs d'abord ; montant dans la devise, francs = contre-valeur. */
-function regrouperParDevise(groupes: GroupeDevise[]) {
+export function regrouperParDevise(groupes: GroupeDevise[]) {
   const totaux = new Map<string, { devise: string; montant: number; francs: number; nombre: number }>();
   for (const g of groupes) {
     const code = g.deviseCode ?? 'CDF';

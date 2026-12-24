@@ -46,6 +46,13 @@ const THEMES: Theme[] = [
           { cle: 'passages_par_semaine', libelle: trad('Passages par semaine'), aide: trad('Nombre de passages compris dans la formule mensuelle.'), genre: 'entier' },
         ],
       },
+      {
+        titre: trad('Rappels des passages à payer'),
+        champs: [
+          { cle: 'rappel_passages_jours', libelle: trad('« Après le passage » : rappel tous les (jours)'), aide: trad('Trois rappels au plus. 0 : aucun rappel.'), genre: 'entier' },
+          { cle: 'rappel_fin_de_mois_jour', libelle: trad('« Fin du mois » : rappel à partir du jour'), aide: trad('Jour du mois (1 à 28). 0 : aucun rappel.'), genre: 'entier' },
+        ],
+      },
     ],
     interrupteurs: [
       {

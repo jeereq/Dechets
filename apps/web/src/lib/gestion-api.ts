@@ -307,6 +307,8 @@ export interface DemandeGestion {
   cout: number;
   reglement?: 'CREDIT' | 'APRES_PASSAGE' | 'FIN_DE_MOIS';
   regleeLe?: string | null;
+  rappels?: number;
+  rappelLe?: string | null;
   creeLe: string;
   menage: {
     id: string;
