@@ -61,7 +61,12 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
     [t],
   );
 
+  const [dus, setDus] = useState<{ aPayer: number; aVenir: number; finDeMois: number } | null>(null);
+
   const charger = useCallback(async () => {
+    void appeler<{ aPayer: number; aVenir: number; finDeMois: number }>('/demandes/a-payer')
+      .then(setDus)
+      .catch(() => setDus(null));
     try {
       setPaiements(await appeler<Paiement[]>('/paiements'));
     } catch (e) {
@@ -290,6 +295,45 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
           {t.credit.recharger}
         </button>
       </section>
+
+      {dus && (dus.aPayer > 0 || dus.aVenir > 0) ? (
+        <section className="app-carte app-carte--a-payer">
+          <h2 className="app-titre">{t.credit.dusTitre}</h2>
+          <dl className="app-recap">
+            {dus.aPayer > 0 ? (
+              <div>
+                <dt>{t.credit.dusFaits}</dt>
+                <dd className="app-a-payer">{formaterPrix(dus.aPayer)}</dd>
+              </div>
+            ) : null}
+            {dus.aVenir > 0 ? (
+              <div>
+                <dt>{t.credit.dusAVenir}</dt>
+                <dd>{formaterPrix(dus.aVenir)}</dd>
+              </div>
+            ) : null}
+            {dus.finDeMois > 0 ? (
+              <div>
+                <dt>{t.credit.dusFinDeMois}</dt>
+                <dd>{formaterPrix(dus.finDeMois)}</dd>
+              </div>
+            ) : null}
+          </dl>
+          <p className="discret">{t.credit.dusAide}</p>
+          {dus.aPayer > 0 ? (
+            <button
+              className="bouton bouton--principal"
+              disabled={menage.statut !== 'ACTIF'}
+              onClick={() => {
+                setAutre(String(Math.max(dus.aPayer - menage.credit, MONTANT_MIN)));
+                setEtape({ nom: 'recharge' });
+              }}
+            >
+              {remplir(t.credit.dusPayer, { montant: formaterPrix(Math.max(dus.aPayer - menage.credit, MONTANT_MIN)) })}
+            </button>
+          ) : null}
+        </section>
+      ) : null}
 
       {erreur ? (
         <p className="app-erreur" role="alert">

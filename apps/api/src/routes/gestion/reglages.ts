@@ -19,6 +19,8 @@ const REGLES: Record<string, 'nombre' | 'texte' | 'booleen' | 'statistique'> = {
   canal_sms: 'booleen',
   canal_whatsapp: 'booleen',
   canal_push: 'booleen',
+  demande_apres_passage: 'booleen',
+  demande_fin_de_mois: 'booleen',
   canal_repli_sms: 'booleen',
 };
 

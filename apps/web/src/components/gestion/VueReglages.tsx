@@ -47,6 +47,18 @@ const THEMES: Theme[] = [
         ],
       },
     ],
+    interrupteurs: [
+      {
+        cle: 'demande_apres_passage',
+        libelle: trad('Passage en plus : payer après le passage'),
+        aide: trad('L’abonné demande sans crédit et paie une fois le passage fait (à l’agent, par Mobile Money ou par carte). Deux passages faits non payés au plus.'),
+      },
+      {
+        cle: 'demande_fin_de_mois',
+        libelle: trad('Passage en plus : ajouter au paiement du mois'),
+        aide: trad('Pour les abonnés mensuels : le passage s’ajoute à ce qu’ils paient à la fin du mois. Le paiement avec le crédit reste toujours possible.'),
+      },
+    ],
   },
   {
     id: 'messages',

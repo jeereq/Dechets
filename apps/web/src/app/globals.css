@@ -11426,3 +11426,9 @@ video.actu-detail__media {
     font-size: 17px;
   }
 }
+
+/* Demande de passage : mode de paiement */
+.app-option--inactive { opacity: 0.55; cursor: not-allowed; }
+.app-a-payer { color: #8a5a00; font-weight: 700; }
+.app-paye { color: var(--vert); font-weight: 600; }
+.gs-a-payer { color: #8a5a00; }

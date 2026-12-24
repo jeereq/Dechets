@@ -1,3 +1,4 @@
+import { apresTerminee } from '../../lib/dus.js';
 import type { FastifyInstance } from 'fastify';
 import { cleSecteur, dansSecteur } from '../../lib/secteurs.js';
 import { z } from 'zod';
@@ -455,6 +456,8 @@ export async function tourneesGestion(app: FastifyInstance) {
       return p;
     });
     if (!passage) throw new ErreurMetier(409, 'Seul un passage fait peut être validé.');
+    // Un passage en plus « payé après » : soldé tout de suite si le crédit le permet.
+    await apresTerminee([passage.menageId]);
     return reply.send({ data: { id, statut: 'VALIDE' } });
   });
 

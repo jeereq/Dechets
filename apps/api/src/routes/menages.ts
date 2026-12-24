@@ -1,3 +1,4 @@
+import { noter } from '../lib/journal.js';
 import type { FastifyInstance } from 'fastify';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -89,6 +90,7 @@ export async function menagesRoutes(app: FastifyInstance) {
     }
 
     void alerterMenage(menage, 'inscription_recue', { nom: menage.nom, code: menage.code });
+    void noter({ nom: menage.nom }, 'abonnes', 'Inscription en ligne (à valider)', `${menage.nom} (${menage.code})`);
 
     // La session de visiteur devient une session de menage.
     const jeton = signerJeton({ tel: session.tel, typ: 'MENAGE', id: menage.id }, env.SESSION_JOURS * 24 * 3600);

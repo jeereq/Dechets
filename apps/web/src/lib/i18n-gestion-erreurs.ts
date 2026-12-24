@@ -168,6 +168,9 @@ export const EN_API: Record<string, string> = {
   "Les codes de connexion ont besoin d’au moins un canal (SMS ou WhatsApp).": "Sign-in codes need at least one channel (SMS or WhatsApp).",
   "Pendant une connexion « en tant que », les notifications ne s’activent pas.": "During a “sign in as” session, notifications cannot be turned on.",
   "Aucun téléphone n’a reçu la notification. Réactivez les notifications.": "No phone received the notification. Turn notifications on again.",
+  "Le paiement à la fin du mois est réservé aux abonnés mensuels.": "Paying at the end of the month is for monthly subscribers only.",
+  "Ce mode de paiement n’est pas proposé pour l’instant.": "This payment option is not available for now.",
+  "Vous avez déjà deux passages faits à payer. Réglez-les avant d’en demander un autre.": "You already have two pickups done to pay. Settle them before requesting another.",
 };
 
 /** Messages à trous : motif français → texte anglais ($1, $2… = parties capturées). */

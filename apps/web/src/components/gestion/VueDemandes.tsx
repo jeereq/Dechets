@@ -24,6 +24,14 @@ const demain = () => {
   return d.toISOString().slice(0, 10);
 };
 
+/** Comment l'abonné paie ce passage, et s'il est déjà payé. */
+const paiementDemande = (d: { reglement?: string; regleeLe?: string | null; statut: string }) => {
+  if (!d.reglement || d.reglement === 'CREDIT') return trad('payé avec le crédit');
+  if (d.regleeLe) return d.reglement === 'FIN_DE_MOIS' ? trad('fin de mois, payé') : trad('après le passage, payé');
+  if (d.statut === 'ANNULEE') return trad('rien à payer');
+  return d.reglement === 'FIN_DE_MOIS' ? trad('à la fin du mois') : d.statut === 'TERMINEE' ? trad('à payer') : trad('à payer après le passage');
+};
+
 export function VueDemandes({ ctx }: { ctx: ContexteGestion }) {
   const [statut, setStatut] = useState('');
   const [zone, setZone] = useState('');
@@ -62,7 +70,7 @@ export function VueDemandes({ ctx }: { ctx: ContexteGestion }) {
                   ) : null}
                   <Confirmer
                     libelle={trad('Annuler')}
-                    question={tradf('Annuler cette demande ? {0} seront rendus au crédit de l’abonné.', formaterPrix(d.cout))}
+                    question={d.regleeLe || !d.reglement || d.reglement === 'CREDIT' ? tradf('Annuler cette demande ? {0} seront rendus au crédit de l’abonné.', formaterPrix(d.cout)) : trad('Annuler cette demande ? L’abonné n’aura rien à payer.')}
                     occupe={occupe}
                     onConfirme={() => void agir(() => g(`/demandes/${d.id}/annuler`, { corps: {} }), trad('Demande annulée, crédit rendu.'), recharger)}
                   />
@@ -113,7 +121,7 @@ export function VueDemandes({ ctx }: { ctx: ContexteGestion }) {
 
               <p className="gs-demande__corps">
                 {d.reference} · {TYPE_DEMANDE[d.type]}
-                {d.dateSouhaitee ? tradf(' · souhaité le {0}', dateFr(d.dateSouhaitee)) : ''} · {formaterPrix(d.cout)}
+                {d.dateSouhaitee ? tradf(' · souhaité le {0}', dateFr(d.dateSouhaitee)) : ''} · {formaterPrix(d.cout)} ({paiementDemande(d)})
                 {d.datePlanifiee ? tradf(' · planifié le {0}', dateFr(d.datePlanifiee)) : ''}
                 {d.equipe ? ` · ${d.equipe.nom}` : ''}
               </p>
@@ -145,6 +153,7 @@ export function VueDemandes({ ctx }: { ctx: ContexteGestion }) {
               [trad('Planifiée le'), vue.datePlanifiee ? dateFr(vue.datePlanifiee) : null],
               [trad('Équipe'), vue.equipe?.nom ?? null],
               [trad('Coût'), formaterPrix(vue.cout)],
+              [trad('Paiement'), paiementDemande(vue)],
             ]}
           />
         </Tiroir>

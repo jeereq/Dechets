@@ -244,6 +244,16 @@ function FicheAbonne({
               <div><dt>{trad('Formule')}</dt><dd>{FORMULE[m.formule]}{m.typeAbonne ? ` · ${trad(m.typeAbonne)}` : ''}</dd></div>
               {!montants ? null : <div><dt>{trad('Prix à payer')}</dt><dd>{m.prix !== null ? <MontantContrat prix={m.prix} devise={m.prixDevise} formule={m.formule} devises={devisesFiche} detail /> : <span className="gs-discret">{trad('Non renseigné')}</span>}</dd></div>}
               {m.formule === 'MENSUELLE' ? <div><dt>{trad('Évacuations')}</dt><dd>{rythme(m.evacuationsParSemaine, m.joursPassage) ?? <span className="gs-discret">{trad('Non renseignées')}</span>}</dd></div> : null}
+              {montants && m.dus && (m.dus.aPayer > 0 || m.dus.aVenir > 0) ? (
+                <div>
+                  <dt>{trad('Passages en plus à payer')}</dt>
+                  <dd>
+                    <strong className={m.dus.aPayer > 0 ? 'gs-a-payer' : undefined}>{formaterPrix(m.dus.aPayer)}</strong>
+                    {m.dus.aVenir > 0 ? <span className="gs-discret">{tradf('+ {0} pour des passages pas encore faits', formaterPrix(m.dus.aVenir))}</span> : null}
+                    {m.dus.finDeMois > 0 ? <span className="gs-discret">{tradf('dont {0} sur le paiement du mois', formaterPrix(m.dus.finDeMois))}</span> : null}
+                  </dd>
+                </div>
+              ) : null}
               {m.formule === 'PAR_PASSAGE' && montants ? <div><dt>{trad('Crédit collecte')}</dt><dd>{formaterPrix(m.credit)}</dd></div> : null}
               <div><dt>{trad('Alertes')}</dt><dd>{[m.alerteSms ? 'SMS' : null, m.alerteWa ? trad('WhatsApp') : null, m._count?.appareils ? tradf('push ({0} téléphone(s))', m._count.appareils) : null].filter(Boolean).join(' + ') || trad('Aucune')} · {m.langue === 'EN' ? trad('English') : trad('Français')}</dd></div>
               <div><dt>{trad('Inscrit le')}</dt><dd>{dateFr(m.creeLe)}{m.inscritPar ? ` · ${tradf('sur le terrain par {0}', m.inscritPar.nom)}` : ''}</dd></div>

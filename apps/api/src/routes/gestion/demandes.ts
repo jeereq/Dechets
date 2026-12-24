@@ -1,3 +1,4 @@
+import { apresTerminee } from '../../lib/dus.js';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { exigerDroit, pagination } from '../../lib/acces.js';
@@ -83,6 +84,8 @@ export async function demandesGestion(app: FastifyInstance) {
       data: { statut: 'TERMINEE' },
     });
     if (change.count === 0) throw new ErreurMetier(409, 'Seule une demande planifiée peut être terminée.');
+    const d = await prisma.demandeCollecte.findUniqueOrThrow({ where: { id: demandeId }, select: { menageId: true } });
+    await apresTerminee([d.menageId]);
     return reply.send({ data: { id: demandeId, statut: 'TERMINEE' } });
   });
 
@@ -96,7 +99,8 @@ export async function demandesGestion(app: FastifyInstance) {
       });
       if (change.count === 0) return null;
       const d = await tx.demandeCollecte.findUniqueOrThrow({ where: { id: demandeId } });
-      if (d.cout > 0) await tx.menage.update({ where: { id: d.menageId }, data: { credit: { increment: d.cout } } });
+      // Rendu seulement ce qui a été payé (pris sur le crédit) ; un passage « payé après » n'a rien coûté.
+      if (d.cout > 0 && d.regleeLe) await tx.menage.update({ where: { id: d.menageId }, data: { credit: { increment: d.cout } } });
       return d;
     });
     if (!demande) throw new ErreurMetier(409, 'Cette demande ne peut plus être annulée.');

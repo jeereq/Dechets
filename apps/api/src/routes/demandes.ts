@@ -5,6 +5,7 @@ import { lireReglageEntier } from '../lib/prix.js';
 import { prochaineReference } from '../lib/references.js';
 import { exiger, sessionDe } from '../lib/session.js';
 import { prisma } from '../prisma.js';
+import { dusDe } from '../lib/dus.js';
 import { alerterMenage } from '../services/alertes.js';
 
 const DEMANDES_OUVERTES_MAX = 3;
@@ -14,6 +15,7 @@ const corpsDemande = z
   .object({
     type: z.enum(['DES_QUE_POSSIBLE', 'JOUR_PRECIS', 'PROCHAIN_PASSAGE']),
     dateSouhaitee: z.coerce.date().optional(),
+    reglement: z.enum(['CREDIT', 'APRES_PASSAGE', 'FIN_DE_MOIS']).default('CREDIT'),
   })
   .superRefine((v, ctx) => {
     if (v.type !== 'JOUR_PRECIS') return;
@@ -43,6 +45,8 @@ const present = (d: {
   statut: string;
   datePlanifiee: Date | null;
   cout: number;
+  reglement: string;
+  regleeLe: Date | null;
   creeLe: Date;
 }) => ({
   id: d.id,
@@ -52,19 +56,46 @@ const present = (d: {
   statut: d.statut,
   datePlanifiee: d.datePlanifiee,
   cout: d.cout,
+  reglement: d.reglement,
+  regleeLe: d.regleeLe,
   creeLe: d.creeLe,
 });
+
+type Reglement = 'CREDIT' | 'APRES_PASSAGE' | 'FIN_DE_MOIS';
+
+/**
+ * Les façons de payer un passage en plus ouvertes par la direction (Réglages › Paiements) :
+ * le crédit toujours ; après le passage, et à la fin du mois pour les abonnés mensuels, si elles sont activées.
+ */
+async function reglementsPermis(formule: string): Promise<Reglement[]> {
+  const lignes = await prisma.reglage.findMany({ where: { cle: { in: ['demande_apres_passage', 'demande_fin_de_mois'] } } });
+  const actif = (cle: string) => lignes.find((l) => l.cle === cle)?.valeur !== 'false';
+  return [
+    'CREDIT',
+    ...(actif('demande_apres_passage') ? (['APRES_PASSAGE'] as const) : []),
+    ...(actif('demande_fin_de_mois') && formule === 'MENSUELLE' ? (['FIN_DE_MOIS'] as const) : []),
+  ];
+}
 
 export async function demandesRoutes(app: FastifyInstance) {
   /** Ce que coute un passage en plus, et ce qui reste apres : sert a l'ecran « Verifier ». */
   app.get('/demandes/apercu', { preHandler: exiger('MENAGE') }, async (request, reply) => {
     const session = sessionDe(request);
-    const [cout, menage] = await Promise.all([
+    const [cout, menage, dus] = await Promise.all([
       lireReglageEntier('prix_par_passage'),
-      prisma.menage.findUniqueOrThrow({ where: { id: session.id as string }, select: { credit: true } }),
+      prisma.menage.findUniqueOrThrow({ where: { id: session.id as string }, select: { credit: true, formule: true } }),
+      dusDe(session.id as string),
     ]);
     return reply.send({
-      data: { cout, credit: menage.credit, resteApres: Math.max(menage.credit - cout, 0), suffisant: menage.credit >= cout },
+      data: {
+        cout,
+        credit: menage.credit,
+        resteApres: Math.max(menage.credit - cout, 0),
+        suffisant: menage.credit >= cout,
+        reglements: await reglementsPermis(menage.formule),
+        aPayer: dus.aPayer,
+        aVenir: dus.aVenir,
+      },
     });
   });
 
@@ -104,17 +135,35 @@ export async function demandesRoutes(app: FastifyInstance) {
         throw new ErreurMetier(409, `Vous avez déjà ${DEMANDES_OUVERTES_MAX} demandes en cours.`);
       }
 
-      // Debit atomique : deux demandes simultanees ne peuvent pas depenser deux fois le meme credit.
-      const debit = await tx.menage.updateMany({
-        where: { id: menageId, credit: { gte: cout } },
-        data: { credit: { decrement: cout } },
-      });
-      if (debit.count === 0) {
-        throw new ErreurMetier(402, 'Votre crédit est insuffisant. Rechargez-le pour demander un passage.', {
-          cout,
-          credit: menage.credit,
-          manque: cout - menage.credit,
+      const permis = await reglementsPermis(menage.formule);
+      if (!permis.includes(corps.reglement)) {
+        throw new ErreurMetier(
+          409,
+          corps.reglement === 'FIN_DE_MOIS' && menage.formule !== 'MENSUELLE'
+            ? 'Le paiement à la fin du mois est réservé aux abonnés mensuels.'
+            : 'Ce mode de paiement n’est pas proposé pour l’instant.',
+        );
+      }
+
+      if (corps.reglement === 'CREDIT') {
+        // Debit atomique : deux demandes simultanees ne peuvent pas depenser deux fois le meme credit.
+        const debit = await tx.menage.updateMany({
+          where: { id: menageId, credit: { gte: cout } },
+          data: { credit: { decrement: cout } },
         });
+        if (debit.count === 0) {
+          throw new ErreurMetier(402, 'Votre crédit est insuffisant. Rechargez-le pour demander un passage.', {
+            cout,
+            credit: menage.credit,
+            manque: cout - menage.credit,
+          });
+        }
+      } else {
+        // Payé plus tard : on ne laisse pas s'accumuler les passages faits et non payés.
+        const impayes = await tx.demandeCollecte.count({ where: { menageId, reglement: 'APRES_PASSAGE', regleeLe: null, statut: 'TERMINEE' } });
+        if (corps.reglement === 'APRES_PASSAGE' && impayes >= 2) {
+          throw new ErreurMetier(409, 'Vous avez déjà deux passages faits à payer. Réglez-les avant d’en demander un autre.');
+        }
       }
 
       return tx.demandeCollecte.create({
@@ -125,6 +174,8 @@ export async function demandesRoutes(app: FastifyInstance) {
           dateSouhaitee: corps.type === 'JOUR_PRECIS' ? corps.dateSouhaitee : null,
           equipeId: menage.equipeId,
           cout,
+          reglement: corps.reglement,
+          regleeLe: corps.reglement === 'CREDIT' ? new Date() : null,
         },
       });
     });
@@ -133,6 +184,12 @@ export async function demandesRoutes(app: FastifyInstance) {
     void alerterMenage(menage, 'demande_recue', { reference: demande.reference });
 
     return reply.status(201).send({ data: { ...present(demande), credit: menage.credit } });
+  });
+
+  /** Ce qui reste à payer pour des passages en plus (payés après le passage ou à la fin du mois). */
+  app.get('/demandes/a-payer', { preHandler: exiger('MENAGE') }, async (request, reply) => {
+    const dus = await dusDe(sessionDe(request).id as string);
+    return reply.send({ data: { aPayer: dus.aPayer, aVenir: dus.aVenir, finDeMois: dus.finDeMois, lignes: dus.lignes } });
   });
 
   app.post('/demandes/:id/annuler', { preHandler: exiger('MENAGE') }, async (request, reply) => {
@@ -148,7 +205,8 @@ export async function demandesRoutes(app: FastifyInstance) {
       if (change.count === 0) return null;
 
       const d = await tx.demandeCollecte.findUniqueOrThrow({ where: { id } });
-      if (d.cout > 0) {
+      // Rendu seulement ce qui a été payé ; un passage « payé après » n'avait rien coûté.
+      if (d.cout > 0 && d.regleeLe) {
         await tx.menage.update({ where: { id: d.menageId }, data: { credit: { increment: d.cout } } });
       }
       return d;

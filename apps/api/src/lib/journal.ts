@@ -29,7 +29,55 @@ const typeEquipement = async (id: unknown) =>
 const personne = async (id: unknown) =>
   typeof id === 'string' && id ? (await prisma.personnel.findUnique({ where: { id }, select: { nom: true } }))?.nom : null;
 
+const menage = async (id: unknown) => {
+  if (typeof id !== 'string' || !id) return null;
+  const m = await prisma.menage.findUnique({ where: { id }, select: { nom: true, code: true } });
+  return m ? `${m.nom} (${m.code})` : null;
+};
+
+/** Ce qui a changé dans la fiche d'un abonné, en quelques mots. */
+const champsModifies = (r: FastifyRequest) => {
+  const c = corpsDe(r) ?? {};
+  const noms: Record<string, string> = {
+    nom: 'nom',
+    telephone: 'téléphone',
+    communeSlug: 'commune',
+    quartier: 'quartier',
+    avenue: 'avenue',
+    parcelle: 'parcelle',
+    repere: 'repère',
+    langue: 'langue',
+    alerteSms: 'alertes',
+    alerteWa: 'alertes',
+    formule: 'formule',
+    tarifId: 'tarif',
+    prix: 'prix',
+    prixDevise: 'prix',
+    evacuationsParSemaine: 'évacuations par semaine',
+    joursPassage: 'jours de passage',
+    statut: 'état',
+    equipeId: 'équipe',
+    position: 'position',
+  };
+  return [...new Set(Object.keys(c).map((k) => noms[k]).filter(Boolean))].join(', ');
+};
+
 const REGLES: Regle[] = [
+  { methode: 'POST', url: '/gestion/menages', domaine: 'abonnes', action: 'Abonné ajouté', detail: async (r) => texte(corpsDe(r)?.nom) },
+  {
+    methode: 'PATCH',
+    url: '/gestion/menages/:id',
+    domaine: 'abonnes',
+    action: 'Abonné modifié',
+    detail: async (r) => {
+      const qui = await menage(idDe(r));
+      const quoi = champsModifies(r);
+      return qui && quoi ? `${qui} : ${quoi}` : qui;
+    },
+  },
+  { methode: 'DELETE', url: '/gestion/menages/:id', domaine: 'abonnes', action: 'Abonné supprimé', detail: async (r) => menage(idDe(r)) },
+  { methode: 'POST', url: '/gestion/menages/:id/valider', domaine: 'abonnes', action: 'Inscription validée', detail: async (r) => menage(idDe(r)) },
+  { methode: 'POST', url: '/gestion/menages/:id/refuser', domaine: 'abonnes', action: 'Inscription refusée', detail: async (r) => menage(idDe(r)) },
   { methode: 'POST', url: '/gestion/vehicules', domaine: 'parc', action: 'Véhicule ajouté', detail: async (r) => texte(corpsDe(r)?.nom) },
   {
     methode: 'PATCH',
@@ -108,6 +156,16 @@ const REGLES: Regle[] = [
     },
   },
 ];
+
+/**
+ * Une ligne du journal pour ce qui se passe hors du back-office : inscription par un agent
+ * commercial sur le terrain, ou par l'abonné lui-même sur le site.
+ */
+export async function noter(auteur: { id?: string | null; nom: string }, domaine: string, action: string, detail?: string | null) {
+  await prisma.activite
+    .create({ data: { auteurId: auteur.id ?? null, auteurNom: auteur.nom, domaine, action, detail: detail?.slice(0, 160) ?? null } })
+    .catch(() => undefined);
+}
 
 declare module 'fastify' {
   interface FastifyRequest {

@@ -1,3 +1,4 @@
+import { noter } from '../lib/journal.js';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
@@ -229,6 +230,7 @@ export async function terrainRoutes(app: FastifyInstance) {
         }),
       );
       request.log.info({ agent: agent.id, menage: menage.id }, 'inscription terrain');
+      if (agent.poste !== 'ADMIN') void noter({ id: agent.id, nom: agent.nom }, 'abonnes', 'Abonné inscrit sur le terrain', `${menage.nom} (${menage.code})`);
       return reply.status(201).send({ data: menage });
     } catch (erreur) {
       if (erreur instanceof Prisma.PrismaClientKnownRequestError && erreur.code === 'P2002') {
@@ -526,9 +528,16 @@ export async function terrainRoutes(app: FastifyInstance) {
         credit: true,
         statut: true,
         commune: { select: { nom: true } },
+        id: true,
       },
     });
-    return reply.send({ data: menages });
+    // Passages en plus faits et pas encore payés : l'agent sait ce qu'il peut encaisser.
+    const dus = await prisma.demandeCollecte.groupBy({
+      by: ['menageId'],
+      where: { menageId: { in: menages.map((m) => m.id) }, reglement: { not: 'CREDIT' }, regleeLe: null, statut: 'TERMINEE' },
+      _sum: { cout: true },
+    });
+    return reply.send({ data: menages.map(({ id, ...m }) => ({ ...m, aPayer: dus.find((d) => d.menageId === id)?._sum.cout ?? 0 })) });
   });
 
   /** Ce que l'agent a encaisse un jour : la somme a remettre en caisse. */

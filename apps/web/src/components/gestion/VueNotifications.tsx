@@ -17,6 +17,7 @@ interface Activite {
 }
 
 const DOMAINES: Record<string, string> = {
+  abonnes: trad('Abonnés'),
   parc: trad('Véhicules'),
   entretien: trad('Entretien'),
   carburant: trad('Carburant'),
@@ -25,6 +26,9 @@ const DOMAINES: Record<string, string> = {
 
 /** L'onglet de « Parc et équipements » où voir la modification. */
 const ONGLET: Record<string, string> = { parc: 'vehicules', entretien: 'entretien', carburant: 'entretien', equipements: 'equipements' };
+
+/** Où voir la modification : la page Abonnés, ou l'onglet de « Parc et équipements ». */
+const voir = (ctx: ContexteGestion, domaine: string) => (domaine === 'abonnes' ? ctx.aller('abonnes') : ctx.aller('parc', ONGLET[domaine] ?? 'vehicules'));
 
 const quand = (iso: string) =>
   new Date(iso).toLocaleString(localeDates(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Kinshasa' });
@@ -56,7 +60,7 @@ export function VueNotifications({ ctx, onLues }: { ctx: ContexteGestion; onLues
     <>
       <EnTete
         titre={trad('Notifications')}
-        aide={trad('Ce que les autres membres de l’équipe ont modifié au parc (véhicules, entretien, carburant) et aux équipements. Vos propres modifications n’y figurent pas.')}
+        aide={trad('Ce que les autres membres de l’équipe ont modifié ou ajouté dans l’application : abonnés (inscriptions, modifications, validations), véhicules, entretien, carburant et équipements. Vos propres modifications n’y figurent pas.')}
       />
       <Onglets
         etiquette={trad('Domaine')}
@@ -83,7 +87,7 @@ export function VueNotifications({ ctx, onLues }: { ctx: ContexteGestion; onLues
                   {a.nouvelle ? ` · ${trad('nouveau')}` : ''}
                 </p>
               </div>
-              <button type="button" className="gs-bouton gs-bouton--petit" onClick={() => ctx.aller('parc', ONGLET[a.domaine] ?? 'vehicules')}>
+              <button type="button" className="gs-bouton gs-bouton--petit" onClick={() => voir(ctx, a.domaine)}>
                 {trad('Voir')}
               </button>
             </li>

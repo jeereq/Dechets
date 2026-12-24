@@ -90,6 +90,8 @@ export interface AbonneTrouve {
   parcelle: string;
   formule: 'PAR_PASSAGE' | 'MENSUELLE';
   credit: number;
+  /** Passages en plus faits et pas encore payés : à encaisser. */
+  aPayer?: number;
   statut: 'ACTIF' | 'SUSPENDU' | 'RESILIE';
   commune: { nom: string };
 }

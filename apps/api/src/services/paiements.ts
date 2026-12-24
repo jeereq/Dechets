@@ -1,3 +1,4 @@
+import { reglerDus } from '../lib/dus.js';
 import { prisma } from '../prisma.js';
 import { alerterMenage } from './alertes.js';
 
@@ -21,7 +22,9 @@ export async function confirmerPaiement(paiementId: string): Promise<'confirme' 
       // Un achat de fournitures est payé, il ne recharge pas le compte.
       data: { credit: { increment: paiement.objet === 'FOURNITURE' ? 0 : paiement.montant } },
     });
-    return { paiement, menage };
+    // Le crédit reçu solde d'abord les passages en plus déjà faits et pas encore payés.
+    if (paiement.objet !== 'FOURNITURE') await reglerDus(tx, menage.id);
+    return { paiement, menage: await tx.menage.findUniqueOrThrow({ where: { id: menage.id } }) };
   });
 
   if (!resultat) return 'deja_regle';

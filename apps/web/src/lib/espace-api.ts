@@ -102,8 +102,13 @@ export interface Demande {
   statut: 'RECUE' | 'PLANIFIEE' | 'TERMINEE' | 'ANNULEE';
   datePlanifiee: string | null;
   cout: number;
+  reglement?: ReglementDemande;
+  /** Vide : reste à payer (payé après le passage ou à la fin du mois). */
+  regleeLe?: string | null;
   creeLe: string;
 }
+
+export type ReglementDemande = 'CREDIT' | 'APRES_PASSAGE' | 'FIN_DE_MOIS';
 
 export interface Paiement {
   id: string;
@@ -142,6 +147,11 @@ export interface ApercuDemande {
   credit: number;
   resteApres: number;
   suffisant: boolean;
+  /** Façons de payer ouvertes pour cet abonné. */
+  reglements?: ReglementDemande[];
+  /** Passages faits restant à payer, et à venir (payés plus tard). */
+  aPayer?: number;
+  aVenir?: number;
 }
 
 export const MONTANT_MIN = 500;

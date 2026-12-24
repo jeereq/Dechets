@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   appeler,
   ErreurApi,
-  type ApercuDemande,
+  type ApercuDemande, type ReglementDemande,
   type Demande,
 } from '@/lib/espace-api';
 import { formaterPrix } from '@/lib/format';
@@ -23,6 +23,7 @@ export function VuePassages({ ctx }: { ctx: Contexte }) {
   const [type, setType] = useState<TypeDemande>('DES_QUE_POSSIBLE');
   const [date, setDate] = useState(joursA(1));
   const [apercu, setApercu] = useState<ApercuDemande | null>(null);
+  const [reglement, setReglement] = useState<ReglementDemande>('CREDIT');
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [succes, setSucces] = useState<string | null>(null);
@@ -55,7 +56,11 @@ export function VuePassages({ ctx }: { ctx: Contexte }) {
     setErreur(null);
     setSucces(null);
     try {
-      setApercu(await appeler<ApercuDemande>('/demandes/apercu'));
+      const a = await appeler<ApercuDemande>('/demandes/apercu');
+      setApercu(a);
+      // Crédit suffisant : on le prend ; sinon, le premier autre mode ouvert.
+      const modes = a.reglements ?? ['CREDIT'];
+      setReglement(a.suffisant || modes.length === 1 ? 'CREDIT' : (modes.find((m) => m !== 'CREDIT') ?? 'CREDIT'));
     } catch (e) {
       gerer(e);
     }
@@ -67,7 +72,7 @@ export function VuePassages({ ctx }: { ctx: Contexte }) {
     setErreur(null);
     try {
       const d = await appeler<Demande & { credit: number }>('/demandes', {
-        corps: { type, dateSouhaitee: type === 'JOUR_PRECIS' ? new Date(`${date}T08:00:00`).toISOString() : undefined },
+        corps: { type, reglement, dateSouhaitee: type === 'JOUR_PRECIS' ? new Date(`${date}T08:00:00`).toISOString() : undefined },
       });
       ctx.majMenage({ ...menage, credit: d.credit });
       setSucces(remplir(t.passages.succes, { reference: d.reference }));
@@ -167,7 +172,7 @@ export function VuePassages({ ctx }: { ctx: Contexte }) {
                 <dt>{t.passages.credit}</dt>
                 <dd>{formaterPrix(menage.credit)}</dd>
               </div>
-              {apercu.suffisant ? (
+              {apercu.suffisant && reglement === 'CREDIT' ? (
                 <div className="app-recap__fin">
                   <dt>{t.passages.reste}</dt>
                   <dd>{formaterPrix(apercu.resteApres)}</dd>
@@ -176,7 +181,26 @@ export function VuePassages({ ctx }: { ctx: Contexte }) {
             </dl>
           ) : null}
 
-          {apercu && !apercu.suffisant ? (
+          {apercu && (apercu.reglements ?? ['CREDIT']).length > 1 ? (
+            <fieldset className="app-choix">
+              <legend>{t.passages.payer}</legend>
+              {(apercu.reglements ?? ['CREDIT']).map((m) => {
+                const bloque = m === 'CREDIT' && !apercu.suffisant;
+                return (
+                  <label key={m} className={`app-option${reglement === m ? ' app-option--active' : ''}${bloque ? ' app-option--inactive' : ''}`}>
+                    <input type="radio" name="reglement" value={m} checked={reglement === m} disabled={bloque} onChange={() => setReglement(m)} />
+                    <span className="app-option__texte">
+                      <strong>{t.passages.reglements[m]}</strong>
+                      <span>{bloque ? t.passages.reglementsAide.CREDIT_INSUFFISANT : t.passages.reglementsAide[m]}</span>
+                    </span>
+                  </label>
+                );
+              })}
+              {apercu.aPayer ? <p className="discret">{remplir(t.passages.dejaAPayer, { montant: formaterPrix(apercu.aPayer) })}</p> : null}
+            </fieldset>
+          ) : null}
+
+          {apercu && !apercu.suffisant && reglement === 'CREDIT' ? (
             <p className="app-erreur" role="alert">
               {t.passages.insuffisant}
             </p>
@@ -186,7 +210,7 @@ export function VuePassages({ ctx }: { ctx: Contexte }) {
             </p>
           ) : null}
 
-          {apercu && !apercu.suffisant ? (
+          {apercu && !apercu.suffisant && reglement === 'CREDIT' ? (
             <button type="button" className="bouton bouton--soleil bouton--grand" onClick={() => ctx.aller('credit')}>
               {t.passages.recharger}
             </button>
@@ -226,6 +250,12 @@ export function VuePassages({ ctx }: { ctx: Contexte }) {
                         {t.passages.types[d.type]}
                         {d.dateSouhaitee ? ` · ${dateCourte(d.dateSouhaitee, locale)}` : ''}
                       </span>
+                      {d.reglement && d.reglement !== 'CREDIT' && d.statut !== 'ANNULEE' ? (
+                        <span className={d.regleeLe ? 'app-paye' : 'app-a-payer'}>
+                          {formaterPrix(d.cout)} ·{' '}
+                          {d.regleeLe ? t.passages.payee : d.reglement === 'FIN_DE_MOIS' ? t.passages.finDeMois : t.passages.apresPassage}
+                        </span>
+                      ) : null}
                       {d.datePlanifiee ? (
                         <span>{remplir(t.passages.pour, { date: dateCourte(d.datePlanifiee, locale) })}</span>
                       ) : null}
@@ -245,7 +275,11 @@ export function VuePassages({ ctx }: { ctx: Contexte }) {
                   {ouverte ? (
                     aAnnuler === d.id ? (
                       <div className="app-confirmer">
-                        <p>{remplir(t.passages.annulerQuestion, { montant: formaterPrix(d.cout) })}</p>
+                        <p>
+                          {d.reglement && d.reglement !== 'CREDIT' && !d.regleeLe
+                            ? t.passages.annulerQuestionSansCredit
+                            : remplir(t.passages.annulerQuestion, { montant: formaterPrix(d.cout) })}
+                        </p>
                         <div className="app-confirmer__boutons">
                           <button className="bouton bouton--secondaire" onClick={() => setAAnnuler(null)}>
                             {t.passages.annulerNon}

@@ -252,6 +252,8 @@ export interface DetailMenage extends Omit<LigneMenage, 'commune'> {
   positionLe: string | null;
   positionSource: 'AGENT' | 'ABONNE' | 'BUREAU' | null;
   inscritPar: { nom: string } | null;
+  /** Passages en plus payés plus tard : à payer (faits), à venir, dont fin de mois. */
+  dus?: { aPayer: number; aVenir: number; finDeMois: number };
   /** Téléphones où l'abonné a activé les notifications push. */
   _count?: { appareils: number };
 }
@@ -298,6 +300,8 @@ export interface DemandeGestion {
   statut: 'RECUE' | 'PLANIFIEE' | 'TERMINEE' | 'ANNULEE';
   datePlanifiee: string | null;
   cout: number;
+  reglement?: 'CREDIT' | 'APRES_PASSAGE' | 'FIN_DE_MOIS';
+  regleeLe?: string | null;
   creeLe: string;
   menage: {
     id: string;

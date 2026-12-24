@@ -1,3 +1,4 @@
+import { dusDe } from '../../lib/dus.js';
 import type { FastifyInstance } from 'fastify';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -304,12 +305,13 @@ export async function menagesGestion(app: FastifyInstance) {
       },
     });
     if (!m) throw new ErreurMetier(404, 'Abonné introuvable.');
+    const dus = await dusDe(m.id);
     if (!aDroit(request, 'abonnes.montants')) {
       return reply.send({
         data: { ...m, prix: null, prixDevise: null, credit: null, paiements: m.paiements.map((p) => ({ ...p, montant: null, montantDevise: null })) },
       });
     }
-    return reply.send({ data: m });
+    return reply.send({ data: { ...m, dus: { aPayer: dus.aPayer, aVenir: dus.aVenir, finDeMois: dus.finDeMois } } });
   });
 
   app.patch('/menages/:id', { preHandler: exigerDroit('abonnes.gerer') }, async (request, reply) => {

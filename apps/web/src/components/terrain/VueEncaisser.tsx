@@ -236,8 +236,17 @@ function Recherche({
                   <span>{a.commune.nom}</span>
                 </span>
                 <span className="tr-abonne__credit">
-                  {formaterPrix(a.credit)}
-                  <small>crédit</small>
+                  {a.aPayer ? (
+                    <>
+                      <span className="app-a-payer">{formaterPrix(a.aPayer)}</span>
+                      <small>à payer</small>
+                    </>
+                  ) : (
+                    <>
+                      {formaterPrix(a.credit)}
+                      <small>crédit</small>
+                    </>
+                  )}
                 </span>
               </button>
             </li>
@@ -345,6 +354,11 @@ function Saisie({
         <p className="tr-abonne-fiche__credit">
           Crédit actuel <strong>{formaterPrix(abonne.credit)}</strong>
         </p>
+        {abonne.aPayer ? (
+          <p className="app-info">
+            Passages en plus faits et pas encore payés : <strong>{formaterPrix(abonne.aPayer)}</strong>. Ce que vous encaissez les paie d’abord.
+          </p>
+        ) : null}
         {abonne.statut === 'SUSPENDU' ? (
           <p className="app-info">Ce compte est suspendu. Vous pouvez encaisser, mais prévenez le superviseur.</p>
         ) : null}

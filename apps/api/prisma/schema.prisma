@@ -269,6 +269,13 @@ enum TypeDemande {
   PROCHAIN_PASSAGE
 }
 
+/// Comment l'abonné paie un passage en plus.
+enum ReglementDemande {
+  CREDIT // pris sur le crédit tout de suite (rendu si la demande est annulée)
+  APRES_PASSAGE // payé une fois le passage fait (à l'agent, par Mobile Money…)
+  FIN_DE_MOIS // ajouté à ce que l'abonné mensuel paie à la fin du mois
+}
+
 enum StatutDemande {
   RECUE
   PLANIFIEE
@@ -277,16 +284,19 @@ enum StatutDemande {
 }
 
 model DemandeCollecte {
-  id            String        @id @default(cuid())
-  reference     String        @unique // DM-0001
+  id            String           @id @default(cuid())
+  reference     String           @unique // DM-0001
   menageId      String
-  menage        Menage        @relation(fields: [menageId], references: [id])
-  type          TypeDemande   @default(DES_QUE_POSSIBLE)
+  menage        Menage           @relation(fields: [menageId], references: [id])
+  type          TypeDemande      @default(DES_QUE_POSSIBLE)
   dateSouhaitee DateTime?
-  cout          Int           @default(0) // debite du credit a la demande, rendu si annulee
-  statut        StatutDemande @default(RECUE)
+  cout          Int              @default(0) // en francs
+  reglement     ReglementDemande @default(CREDIT)
+  /// Quand le passage a été payé (tout de suite par le crédit, sinon plus tard) ; vide = reste à payer.
+  regleeLe      DateTime?
+  statut        StatutDemande    @default(RECUE)
   equipeId      String?
-  equipe        Equipe?       @relation(fields: [equipeId], references: [id])
+  equipe        Equipe?          @relation(fields: [equipeId], references: [id])
   datePlanifiee DateTime?
 
   creeLe    DateTime @default(now())
@@ -294,6 +304,7 @@ model DemandeCollecte {
 
   @@index([statut])
   @@index([menageId])
+  @@index([menageId, regleeLe])
 }
 
 // ---------------------------------------------------------------------------
