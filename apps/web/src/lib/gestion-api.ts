@@ -343,6 +343,7 @@ export interface PassageGestion {
   statut: 'A_FAIRE' | 'FAIT' | 'VALIDE' | 'REFUSE';
   resultat: string | null;
   nbSacs: number | null;
+  natures?: string[];
   menage: {
     id: string;
     code: string;
@@ -397,6 +398,7 @@ export interface DetailTournee {
     statut: PassageGestion['statut'];
     resultat: string | null;
     nbSacs: number | null;
+    natures?: string[];
     photoAvant: string | null;
     photoApres: string | null;
     noteLe: string | null;

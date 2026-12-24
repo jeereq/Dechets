@@ -50,6 +50,7 @@ export interface PassageTerrain {
   statut: 'A_FAIRE' | 'FAIT' | 'VALIDE' | 'REFUSE';
   resultat: Resultat | null;
   nbSacs: number | null;
+  natures?: string[];
   demande: string | null;
   menage: {
     id: string;
@@ -81,7 +82,16 @@ export interface Tournee {
   equipe: { id: string } | null;
   equipes: Array<{ id: string; nom: string }>;
   passages: PassageTerrain[];
+  /** Natures de déchets à cocher pour une collecte (définies par la direction). */
+  natures?: NatureTerrain[];
   bilan: Bilan;
+}
+
+export interface NatureTerrain {
+  id: string;
+  nomFr: string;
+  nomEn: string | null;
+  descriptionFr: string | null;
 }
 
 export interface AbonneTrouve {
@@ -138,6 +148,7 @@ export interface Marquage {
   passageId: string;
   resultat: Resultat;
   nbSacs?: number;
+  natures?: string[];
   le: string;
 }
 
@@ -195,7 +206,7 @@ export function avecAttente(tournee: Tournee): Tournee {
   const passages = tournee.passages.map((p) => {
     const m = attente.get(p.id);
     return m && p.statut !== 'VALIDE'
-      ? { ...p, statut: 'FAIT' as const, resultat: m.resultat, nbSacs: m.resultat === 'COLLECTE' ? (m.nbSacs ?? null) : null, enAttente: true }
+      ? { ...p, statut: 'FAIT' as const, resultat: m.resultat, nbSacs: m.resultat === 'COLLECTE' ? (m.nbSacs ?? null) : null, natures: m.resultat === 'COLLECTE' ? (m.natures ?? []) : [], enAttente: true }
       : p;
   });
   const compte = (s: string) => passages.filter((p) => p.statut === s).length;
@@ -213,7 +224,7 @@ export function avecAttente(tournee: Tournee): Tournee {
 
 function poster(m: Marquage) {
   return terrain(`/passages/${m.passageId}/marquer`, {
-    corps: { resultat: m.resultat, ...(m.resultat === 'COLLECTE' ? { nbSacs: m.nbSacs } : {}) },
+    corps: { resultat: m.resultat, ...(m.resultat === 'COLLECTE' ? { nbSacs: m.nbSacs, natures: m.natures ?? [] } : {}) },
   });
 }
 

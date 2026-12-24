@@ -1,5 +1,6 @@
 'use client';
 
+import { useNatures } from './VueNatures';
 import { useState } from 'react';
 import { g, type DetailTournee as Detail } from '@/lib/gestion-api';
 import { imageOptimisee } from '@/lib/images';
@@ -27,6 +28,7 @@ const ETATS = [
 
 /** Une évacuation : l'équipe d'un jour, sa sortie avec le véhicule, ses passages et ses signalements. */
 export function DetailTournee({ ctx, date, equipeId, onRetour }: { ctx: ContexteGestion; date: string; equipeId: string; onRetour: () => void }) {
+  const nomsNatures = useNatures(ctx);
   const { donnees: t, erreur, recharger } = useCharge<Detail>(`/tournees/${date}/${equipeId}`, ctx);
   const { occupe, agir } = useAction(ctx);
   const [etat, setEtat] = useState('');
@@ -242,6 +244,7 @@ export function DetailTournee({ ctx, date, equipeId, onRetour }: { ctx: Contexte
                     <td>
                       {p.resultat ? RESULTAT_PASSAGE[p.resultat] : '—'}
                       {p.nbSacs != null ? <span className="gs-discret">{p.nbSacs} {trad('sac')}{p.nbSacs > 1 ? 's' : ''}</span> : null}
+                      {nomsNatures(p.natures) ? <span className="gs-discret">{nomsNatures(p.natures)}</span> : null}
                     </td>
                     <td>
                       <span className="gt-photos">

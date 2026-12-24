@@ -30,6 +30,7 @@
     "test:e2e:retours": "tsx test/retours.e2e.ts",
     "test:e2e:canaux": "tsx test/canaux.e2e.ts",
     "test:e2e:reglements": "tsx test/reglements.e2e.ts",
+    "test:e2e:natures": "tsx test/natures.e2e.ts",
     "prisma:deploy": "prisma migrate deploy",
     "start:sans-migration": "node dist/server.js",
     "verifier:production": "tsx src/scripts/verifier-production.ts",

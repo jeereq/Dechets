@@ -57,6 +57,19 @@ export async function rapportGestion(app: FastifyInstance) {
       prisma.passage.groupBy({ by: ['statut'], _count: { _all: true }, where: { date: { gte: debut, lt: fin } } }),
       deviseParDefaut(),
     ]);
+    // Natures des déchets collectés : combien de collectes (et de sacs) pour chacune.
+    const collectes = await prisma.passage.findMany({
+      where: { date: { gte: debut, lt: fin }, resultat: 'COLLECTE', statut: { in: ['FAIT', 'VALIDE'] } },
+      select: { natures: true, nbSacs: true },
+    });
+    const natures = await prisma.natureDechet.findMany({ orderBy: [{ ordre: 'asc' }, { nomFr: 'asc' }], select: { id: true, nomFr: true, nomEn: true } });
+    const parNature = natures
+      .map((n) => {
+        const l = collectes.filter((c) => c.natures.includes(n.id));
+        return { id: n.id, nomFr: n.nomFr, nomEn: n.nomEn, collectes: l.length, sacs: l.reduce((t, c) => t + (c.nbSacs ?? 0), 0) };
+      })
+      .filter((n) => n.collectes > 0)
+      .sort((a, b) => b.collectes - a.collectes);
 
     // Encaissements par jour du mois.
     const jours = Math.round((fin.getTime() - debut.getTime()) / (24 * KIN));
@@ -135,6 +148,12 @@ export async function rapportGestion(app: FastifyInstance) {
           actifs,
         },
         evacuations: { valides: nPassage('VALIDE'), faits: nPassage('FAIT'), refuses: nPassage('REFUSE'), aFaire: nPassage('A_FAIRE') },
+        dechets: {
+          collectes: collectes.length,
+          sacs: collectes.reduce((t, c) => t + (c.nbSacs ?? 0), 0),
+          sansNature: collectes.filter((c) => c.natures.length === 0).length,
+          parNature,
+        },
       },
     });
   });

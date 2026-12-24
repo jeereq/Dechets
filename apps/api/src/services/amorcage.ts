@@ -2,6 +2,7 @@ import { assurerRoles, roleDuCode } from '../lib/roles.js';
 import { COMMUNES_KINSHASA } from '@benime/shared';
 import { hacherMotDePasse, motDePasseSchema } from '../lib/motdepasse.js';
 import { amorcerTarifs } from '../lib/tarifs.js';
+import { amorcerNatures } from '../lib/natures.js';
 import { prisma } from '../prisma.js';
 
 type Journal = { info: (message: string) => void; warn: (message: string) => void };
@@ -65,6 +66,7 @@ export async function amorcer(journal: Journal = console) {
 
   // Grille tarifaire de départ (une seule fois) ; ses tarifs de référence fixent les prix ci-dessus.
   await amorcerTarifs();
+  await amorcerNatures();
 
   // Rôles de départ, et un rôle pour chaque personne qui n'en a pas.
   await assurerRoles();

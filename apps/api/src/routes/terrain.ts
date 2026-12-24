@@ -1,3 +1,4 @@
+import { naturesActives, naturesValides } from '../lib/natures.js';
 import { emailFacultatif } from '../lib/email.js';
 import { noter } from '../lib/journal.js';
 import type { FastifyInstance } from 'fastify';
@@ -38,6 +39,7 @@ const RESULTATS = ['COLLECTE', 'PERSONNE_SUR_PLACE', 'ACCES_IMPOSSIBLE', 'DECHET
 const corpsMarquage = z.object({
   resultat: z.enum(RESULTATS),
   nbSacs: z.number().int().min(1).max(200).optional(),
+  natures: z.array(z.string().min(1).max(40)).max(20).optional(),
 });
 
 /**
@@ -410,7 +412,7 @@ export async function terrainRoutes(app: FastifyInstance) {
 
     if (!estChef && !equipeAgent) {
       return reply.send({
-        data: { date: jour, aujourdhui: aujourdhui(), equipe: null, equipes: [], passages: [], bilan: bilan([]) },
+        data: { date: jour, aujourdhui: aujourdhui(), equipe: null, equipes: [], passages: [], natures: await naturesActives(), bilan: bilan([]) },
       });
     }
 
@@ -453,6 +455,7 @@ export async function terrainRoutes(app: FastifyInstance) {
       statut: p.statut,
       resultat: p.resultat,
       nbSacs: p.nbSacs,
+      natures: p.natures,
       demande: parMenage.get(p.menageId) ?? null,
       menage: p.menage,
       equipe: p.equipe,
@@ -465,6 +468,8 @@ export async function terrainRoutes(app: FastifyInstance) {
         equipe: estChef ? null : { id: equipeAgent },
         equipes,
         passages: lignes,
+        // La liste à cocher pour une collecte (gardée sur le téléphone avec la tournée).
+        natures: await naturesActives(),
         bilan: bilan(lignes),
       },
     });
@@ -484,6 +489,7 @@ export async function terrainRoutes(app: FastifyInstance) {
       throw new ErreurMetier(400, 'Indiquez le nombre de sacs collectés.');
     }
 
+    const natures = corps.resultat === 'COLLECTE' ? await naturesValides(corps.natures) : [];
     const passage = await prisma.passage.findUnique({ where: { id }, select: { equipeId: true, date: true, statut: true } });
     if (!passage) throw new ErreurMetier(404, 'Passage introuvable.');
     if (!estChefPoste(agent.poste) && passage.equipeId !== (await equipeDuJour(agent, passage.date.toISOString().slice(0, 10)))) {
@@ -502,6 +508,7 @@ export async function terrainRoutes(app: FastifyInstance) {
         statut: 'FAIT',
         resultat: corps.resultat,
         nbSacs: corps.resultat === 'COLLECTE' ? (corps.nbSacs ?? null) : null,
+        natures,
         agentId: agent.id,
       },
     });

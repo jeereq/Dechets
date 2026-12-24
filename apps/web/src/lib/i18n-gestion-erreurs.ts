@@ -71,6 +71,9 @@ export const EN_API: Record<string, string> = {
   "Il doit rester au moins un administrateur actif.": "At least one active administrator must remain.",
   "Image : un envoi vers Cloudinary, ou un fichier /photos/... du site": "Image: an upload to Cloudinary, or a /photos/... file from the site",
   "Adresse e-mail invalide.": "Invalid email address.",
+  "Une nature porte déjà ce nom.": "A waste type already has this name.",
+  "Nature introuvable.": "Waste type not found.",
+  "Une nature de déchets choisie n’existe plus. Rechargez la tournée.": "A chosen waste type no longer exists. Reload the round.",
   "Incident introuvable.": "Incident not found.",
   "Indiquez le mois d’abonnement que ce paiement couvre.": "Enter the subscription month this payment covers.",
   "Indiquez le nombre de sacs collectés.": "Enter the number of bags collected.",
@@ -176,6 +179,7 @@ export const EN_API: Record<string, string> = {
 
 /** Messages à trous : motif français → texte anglais ($1, $2… = parties capturées). */
 export const ERREURS_EN: Array<[RegExp, string]> = [
+  [/^Cette nature figure sur (\d+) passage\(s\) : masquez-la plutôt que de la supprimer\.$/, "This type is on $1 pickup(s): hide it rather than delete it."],
   [/^(.+?)\ :\ la\ même\ personne\ ne\ peut\ pas\ avoir\ deux\ rôles\ dans\ l’équipe\.$/, "$1: the same person cannot have two roles in the team."],
   [/^(.+?)\ :\ oui\ ou\ non$/, "$1: yes or no"],
   [/^(.+?)\ doit\ être\ un\ nombre\ \(ex\.\ 12\ ou\ 12,5\),\ ou\ vide$/, "$1 must be a number (e.g. 12 or 12.5), or empty"],

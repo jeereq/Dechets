@@ -8,6 +8,7 @@ import { estChefPoste,
   avecAttente,
   garderTournee,
   marquerPassage,
+  type NatureTerrain,
   terrain,
   texteErreurTerrain,
   tourneeGardee,
@@ -99,9 +100,9 @@ export function VueTournee({ ctx }: { ctx: ContexteTerrain }) {
   const estAujourdhui = date === agent.aujourdhui;
   const sansEquipe = !estChef && !agent.equipe;
 
-  async function enregistrer(p: PassageTerrain, resultat: Resultat, nbSacs?: number): Promise<boolean> {
+  async function enregistrer(p: PassageTerrain, resultat: Resultat, nbSacs?: number, natures?: string[]): Promise<boolean> {
     try {
-      const gardeSurLeTelephone = await marquerPassage({ passageId: p.id, resultat, nbSacs });
+      const gardeSurLeTelephone = await marquerPassage({ passageId: p.id, resultat, nbSacs, natures });
       ctx.actualiserAttente();
       ctx.annoncer(
         gardeSurLeTelephone
@@ -250,7 +251,8 @@ export function VueTournee({ ctx }: { ctx: ContexteTerrain }) {
               ouvert={ouvert === p.id}
               afficherEquipe={estChef && !equipeId}
               onOuvrir={() => setOuvert(ouvert === p.id ? null : p.id)}
-              onEnregistrer={(resultat, nbSacs) => enregistrer(p, resultat, nbSacs)}
+              natures={tournee?.natures ?? []}
+              onEnregistrer={(resultat, nbSacs, natures) => enregistrer(p, resultat, nbSacs, natures)}
             />
           </li>
         ))}
@@ -265,6 +267,7 @@ function CartePassage({
   ouvert,
   afficherEquipe,
   onOuvrir,
+  natures,
   onEnregistrer,
 }: {
   ctx: ContexteTerrain;
@@ -272,7 +275,8 @@ function CartePassage({
   ouvert: boolean;
   afficherEquipe: boolean;
   onOuvrir: () => void;
-  onEnregistrer: (resultat: Resultat, nbSacs?: number) => Promise<boolean>;
+  natures: NatureTerrain[];
+  onEnregistrer: (resultat: Resultat, nbSacs?: number, natures?: string[]) => Promise<boolean>;
 }) {
   const m = p.menage;
   const verrouille = p.statut === 'VALIDE';
@@ -304,6 +308,9 @@ function CartePassage({
         <p className="tr-passage__resultat">
           {RESULTAT_PASSAGE[p.resultat]}
           {p.resultat === 'COLLECTE' && p.nbSacs ? ` · ${p.nbSacs} sac${p.nbSacs > 1 ? 's' : ''}` : ''}
+          {p.resultat === 'COLLECTE' && p.natures?.length
+            ? ` · ${p.natures.map((id) => natures.find((n) => n.id === id)?.nomFr).filter(Boolean).join(', ')}`
+            : ''}
           {p.enAttente ? <span className="tr-passage__attente"> · à envoyer</span> : null}
         </p>
       ) : null}
@@ -324,29 +331,34 @@ function CartePassage({
 
       <PositionPassage ctx={ctx} menage={m} />
 
-      {ouvert && !verrouille ? <FormulaireResultat passage={p} onEnregistrer={onEnregistrer} onAnnuler={onOuvrir} /> : null}
+      {ouvert && !verrouille ? <FormulaireResultat passage={p} natures={natures} onEnregistrer={onEnregistrer} onAnnuler={onOuvrir} /> : null}
     </article>
   );
 }
 
 function FormulaireResultat({
   passage,
+  natures,
   onEnregistrer,
   onAnnuler,
 }: {
   passage: PassageTerrain;
-  onEnregistrer: (resultat: Resultat, nbSacs?: number) => Promise<boolean>;
+  natures: NatureTerrain[];
+  onEnregistrer: (resultat: Resultat, nbSacs?: number, natures?: string[]) => Promise<boolean>;
   onAnnuler: () => void;
 }) {
   const [resultat, setResultat] = useState<Resultat | null>(passage.resultat);
   const [sacs, setSacs] = useState(passage.nbSacs ?? 1);
+  // Seules les natures encore proposées restent cochées.
+  const [choisies, setChoisies] = useState<string[]>((passage.natures ?? []).filter((id) => natures.some((n) => n.id === id)));
+  const basculer = (id: string) => setChoisies(choisies.includes(id) ? choisies.filter((x) => x !== id) : [...choisies, id]);
   const [occupe, setOccupe] = useState(false);
 
   async function valider(event: React.FormEvent) {
     event.preventDefault();
     if (!resultat || occupe) return;
     setOccupe(true);
-    const ok = await onEnregistrer(resultat, resultat === 'COLLECTE' ? sacs : undefined);
+    const ok = await onEnregistrer(resultat, resultat === 'COLLECTE' ? sacs : undefined, resultat === 'COLLECTE' ? choisies : undefined);
     // En cas de succès, la carte se referme : rien à remettre à jour ici.
     if (!ok) setOccupe(false);
   }
@@ -390,6 +402,19 @@ function FormulaireResultat({
             <IconeApp nom="plus" taille={26} />
           </button>
         </div>
+            ) : null}
+            {c.resultat === 'COLLECTE' && resultat === 'COLLECTE' && natures.length > 0 ? (
+        <fieldset className="tr-natures">
+          <legend>Nature des déchets <span>(cochez tout ce qui a été ramassé)</span></legend>
+          <div className="tr-natures__liste">
+            {natures.map((n) => (
+              <label key={n.id} className={`tr-nature${choisies.includes(n.id) ? ' tr-nature--active' : ''}`} title={n.descriptionFr ?? undefined}>
+                <input type="checkbox" checked={choisies.includes(n.id)} onChange={() => basculer(n.id)} />
+                {n.nomFr}
+              </label>
+            ))}
+          </div>
+        </fieldset>
             ) : null}
           </Fragment>
         ))}

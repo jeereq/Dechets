@@ -6,6 +6,7 @@ import { trad, tradf } from '@/lib/i18n-gestion';
 import { useCharge, type ContexteGestion } from './contexte';
 import { dateFr, listeMois, MODES, moisCourant, moisFr, OBJETS } from './libelles';
 import { Chargement, EnTete, Personne } from './Petits';
+import { nomNature } from './VueNatures';
 
 type Reglement = 'CREDIT' | 'APRES_PASSAGE' | 'FIN_DE_MOIS';
 
@@ -43,6 +44,7 @@ interface Rapport {
     actifs: number;
   };
   evacuations: { valides: number; faits: number; refuses: number; aFaire: number };
+  dechets?: { collectes: number; sacs: number; sansNature: number; parNature: Array<{ id: string; nomFr: string; nomEn: string | null; collectes: number; sacs: number }> };
 }
 
 const REGLEMENT: Record<Reglement, string> = {
@@ -254,6 +256,38 @@ function Contenu({ r, ctx }: { r: Rapport; ctx: ContexteGestion }) {
           </dl>
         </section>
       </div>
+      {r.dechets ? (
+        <section className="gs-panneau">
+          <div className="gs-panneau__tete">
+            <h2>{trad('Nature des déchets collectés')}</h2>
+            <span className="gs-discret">{tradf('{0} collectes · {1} sacs', String(r.dechets.collectes), String(r.dechets.sacs))}</span>
+          </div>
+          {r.dechets.parNature.length === 0 ? (
+            <p className="gs-discret">{trad('Aucune nature de déchets notée ce mois-ci.')}</p>
+          ) : (
+            <div className="gr-repartition">
+              <ul>
+                {r.dechets.parNature.map((n) => (
+                  <li key={n.id}>
+                    <span className="gr-repartition__libelle">{nomNature(n)}</span>
+                    <span className="gr-repartition__barre" aria-hidden="true">
+                      <span style={{ width: `${r.dechets!.collectes ? Math.max((n.collectes / r.dechets!.collectes) * 100, 2) : 0}%` }} />
+                    </span>
+                    <strong>
+                      {tradf('{0} collectes', String(n.collectes))} <span className="gs-discret">· {tradf('{0} sacs', String(n.sacs))}</span>
+                    </strong>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <p className="gs-discret">
+            {trad('Une collecte peut compter plusieurs natures.')}
+            {r.dechets.sansNature ? ` ${tradf('{0} collectes sans nature notée.', String(r.dechets.sansNature))}` : ''}
+          </p>
+        </section>
+      ) : null}
+
       <p className="gs-discret gr-pied">
         {tradf('Montants en {0}. « Reste à payer » : tous les passages faits et pas encore payés, à ce jour.', r.devise.code)}
       </p>

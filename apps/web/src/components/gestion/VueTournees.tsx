@@ -1,5 +1,6 @@
 'use client';
 
+import { useNatures } from './VueNatures';
 import { useEffect, useState } from 'react';
 import { IconeGestion } from './IconesGestion';
 import {
@@ -68,6 +69,7 @@ const RESULTATS = Object.entries(RESULTAT_PASSAGE);
 const SORTIE: Record<TourneeDuJour['sortie'], string> = { PAS_PARTIE: trad('Pas partie'), EN_ROUTE: trad('En route'), RENTREE: trad('Rentrée') };
 
 function Passages({ ctx, dateInitiale, equipeInitiale, detailInitial }: { ctx: ContexteGestion; dateInitiale?: string; equipeInitiale?: string; detailInitial?: string }) {
+  const nomsNatures = useNatures(ctx);
   const [date, setDate] = useState(dateInitiale ?? aujourdhui());
   const [detail, setDetail] = useState<string | null>(detailInitial ?? null);
   const [equipeId, setEquipeId] = useState(equipeInitiale ?? '');
@@ -268,6 +270,7 @@ function Passages({ ctx, dateInitiale, equipeInitiale, detailInitial }: { ctx: C
                   <td>
                     {p.resultat ? RESULTAT_PASSAGE[p.resultat] : '—'}
                     {p.nbSacs != null ? <span className="gs-discret">{p.nbSacs} {trad('sac')}{p.nbSacs > 1 ? 's' : ''}</span> : null}
+                      {nomsNatures(p.natures) ? <span className="gs-discret">{nomsNatures(p.natures)}</span> : null}
                   </td>
                   <td className="gs-droite">
                     <ActionsPassage ctx={ctx} id={p.id} statut={p.statut} onFini={recharger} />
@@ -321,6 +324,7 @@ function Passages({ ctx, dateInitiale, equipeInitiale, detailInitial }: { ctx: C
                 [trad('Équipe'), p.equipe.nom],
                 [trad('Résultat noté'), p.resultat ? RESULTAT_PASSAGE[p.resultat] ?? p.resultat : trad('Pas encore')],
                 [trad('Sacs'), p.nbSacs != null ? String(p.nbSacs) : null],
+                [trad('Nature des déchets'), nomsNatures(p.natures) || null],
                 [trad('Noté par'), p.agent?.nom ?? null],
               ]}
             />

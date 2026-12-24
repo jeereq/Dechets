@@ -11490,3 +11490,17 @@ video.actu-detail__media {
   .gr-jour__fut, .gr-repartition__barre span { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 .gr-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; }
+.gs-bloc { display: block; }
+
+/* Application terrain : nature des déchets collectés */
+.tr-natures { border: 0; margin: 4px 0 8px; padding: 0; }
+.tr-natures legend { font-weight: 700; margin-bottom: 8px; }
+.tr-natures legend span { font-weight: 400; color: var(--gris-texte, #5b6b61); font-size: 14px; }
+.tr-natures__liste { display: flex; flex-wrap: wrap; gap: 8px; }
+.tr-nature {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; border-radius: 999px;
+  border: 1.5px solid #cfdcd3; background: var(--blanc, #fff); font-weight: 600; cursor: pointer; font-size: 15px;
+}
+.tr-nature input { width: 18px; height: 18px; accent-color: var(--vert, #156e3a); }
+.tr-nature--active { border-color: var(--vert, #156e3a); background: #eaf4ed; color: var(--vert-fonce, #0c4a2a); }
+.gs-natures .gs-actions-ligne { flex-wrap: nowrap; } .gs-natures td:first-child { min-width: 150px; }

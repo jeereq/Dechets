@@ -1,3 +1,4 @@
+import { naturesValides } from '../../lib/natures.js';
 import { apresTerminee } from '../../lib/dus.js';
 import type { FastifyInstance } from 'fastify';
 import { cleSecteur, dansSecteur } from '../../lib/secteurs.js';
@@ -296,6 +297,7 @@ export async function tourneesGestion(app: FastifyInstance) {
           statut: p.statut,
           resultat: p.resultat,
           nbSacs: p.nbSacs,
+          natures: p.natures,
           photoAvant: p.photoAvant,
           photoApres: p.photoApres,
           noteLe: p.statut === 'A_FAIRE' ? null : p.modifieLe,
@@ -426,12 +428,14 @@ export async function tourneesGestion(app: FastifyInstance) {
       z.object({
         resultat: z.enum(['COLLECTE', 'PERSONNE_SUR_PLACE', 'ACCES_IMPOSSIBLE', 'DECHETS_REFUSES', 'RIEN_A_PRENDRE']),
         nbSacs: z.number().int().min(0).max(200).optional(),
+        natures: z.array(z.string().min(1).max(40)).max(20).optional(),
       }),
       request.body,
     );
+    const natures = corps.resultat === 'COLLECTE' ? await naturesValides(corps.natures) : [];
     const change = await prisma.passage.updateMany({
       where: { id, statut: 'A_FAIRE' },
-      data: { statut: 'FAIT', resultat: corps.resultat, nbSacs: corps.nbSacs ?? null },
+      data: { statut: 'FAIT', resultat: corps.resultat, nbSacs: corps.nbSacs ?? null, natures },
     });
     if (change.count === 0) throw new ErreurMetier(409, 'Ce passage est déjà enregistré.');
     return reply.send({ data: { id, statut: 'FAIT' } });

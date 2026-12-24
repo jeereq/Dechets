@@ -7,6 +7,7 @@ import { g } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { Chargement, EnTete, Onglets } from './Petits';
 import { CarteDevises } from './VueDevises';
+import { CarteNatures } from './VueNatures';
 import { CarteTarifs } from './VueTarifs';
 import { trad, tradf } from '@/lib/i18n-gestion';
 
@@ -193,7 +194,7 @@ export function VueReglages({ ctx }: { ctx: ContexteGestion }) {
   if (reglages && !donnees) return <Chargement erreur={erreur} onReessayer={recharger} />;
 
   const onglets = [
-    ...(reglages ? [{ id: 'tarifs', libelle: trad('Tarifs') }, ...THEMES.map((t) => ({ id: t.id, libelle: t.titre })), { id: 'devises', libelle: trad('Devises') }] : []),
+    ...(reglages ? [{ id: 'tarifs', libelle: trad('Tarifs') }, ...THEMES.map((t) => ({ id: t.id, libelle: t.titre })), { id: 'dechets', libelle: trad('Déchets') }, { id: 'devises', libelle: trad('Devises') }] : []),
     ...(roles ? [{ id: 'roles', libelle: trad('Rôles') }] : []),
   ];
   return (
@@ -213,6 +214,9 @@ export function VueReglages({ ctx }: { ctx: ContexteGestion }) {
         <>
           <div hidden={theme !== 'tarifs'} role="tabpanel" aria-labelledby="onglet-tarifs" className="gs-pile">
             <CarteTarifs ctx={ctx} />
+          </div>
+          <div hidden={theme !== 'dechets'} role="tabpanel" aria-labelledby="onglet-dechets">
+            <CarteNatures ctx={ctx} />
           </div>
           <div hidden={theme !== 'devises'} role="tabpanel" aria-labelledby="onglet-devises">
             <CarteDevises ctx={ctx} />

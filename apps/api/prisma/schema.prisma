@@ -93,7 +93,7 @@ model Menage {
   nom                   String
   telephone             String          @unique
   /// Photo de profil choisie par l'abonné (Cloudinary).
-  photo     String?
+  photo                 String?
   communeId             String
   commune               Commune         @relation(fields: [communeId], references: [id])
   /// Quartier, entre la commune et l'avenue.
@@ -565,6 +565,8 @@ model Passage {
   statut     StatutPassage    @default(A_FAIRE)
   resultat   ResultatPassage?
   nbSacs     Int?
+  /// Natures des déchets collectés (identifiants de NatureDechet).
+  natures    String[]         @default([])
   photoAvant String?
   photoApres String?
 
@@ -877,4 +879,18 @@ model AbonnementPush {
 
   @@index([menageId])
   @@index([personnelId])
+}
+
+/// Nature des déchets collectés : liste définie par la direction (Réglages › Déchets).
+model NatureDechet {
+  id            String  @id @default(cuid())
+  nomFr         String  @unique
+  nomEn         String?
+  descriptionFr String?
+  descriptionEn String?
+  ordre         Int     @default(0)
+  actif         Boolean @default(true)
+
+  creeLe    DateTime @default(now())
+  modifieLe DateTime @updatedAt
 }
