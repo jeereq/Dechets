@@ -11454,3 +11454,5 @@ video.actu-detail__media {
 .app-profil-tete:has(.app-photo) { align-items: flex-start; }
 .app-profil-tete:has(.app-photo) > div:last-child { padding-top: 14px; }
 .gs-tiroir__titre-photo { display: flex; align-items: center; gap: 12px; }
+.gs-compte__email { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.gs-compte__email label { display: grid; gap: 6px; flex: 1 1 260px; font-weight: 600; }

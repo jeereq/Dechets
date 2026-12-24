@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { FormulaireMotDePasse } from '@/components/auth/FormulaireMotDePasse';
 import { textesPersonnel } from '@/components/auth/textes';
 import { appelerSimple, g, texteErreurGestion } from '@/lib/gestion-api';
@@ -49,6 +50,7 @@ export function VueCompte({ ctx }: { ctx: ContexteGestion }) {
             <dd>{agent.telephone}</dd>
           </div>
         </dl>
+        <FormulaireEmail ctx={ctx} />
       </section>
       <section className="gs-panneau">
         <h2 className="gs-panneau__titre">{textesPersonnel(langueGestion()).compte.titre}</h2>
@@ -62,5 +64,30 @@ export function VueCompte({ ctx }: { ctx: ContexteGestion }) {
         />
       </section>
     </>
+  );
+}
+
+/** Son adresse e-mail professionnelle : facultative, chacun la tient à jour. */
+function FormulaireEmail({ ctx }: { ctx: ContexteGestion }) {
+  const { occupe, agir } = useAction(ctx);
+  const [email, setEmail] = useState(ctx.agent.email ?? '');
+  const change = email.trim().toLowerCase() !== (ctx.agent.email ?? '');
+  return (
+    <form
+      className="gs-compte__email"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const valeur = email.trim();
+        void agir(() => g('/moi/email', { methode: 'PUT', corps: { email: valeur } }), valeur ? trad('Adresse e-mail enregistrée.') : trad('Adresse e-mail retirée.'), () => ctx.rafraichirAgent?.());
+      }}
+    >
+      <label>
+        {trad('E-mail professionnel')}
+        <input className="gs-champ" type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={160} placeholder={trad('prenom.nom@entreprise.cd')} autoComplete="email" />
+      </label>
+      <button type="submit" className="gs-bouton gs-bouton--plein" disabled={!change || Boolean(occupe)}>
+        {trad('Enregistrer')}
+      </button>
+    </form>
   );
 }

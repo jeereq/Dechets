@@ -70,6 +70,7 @@ export const EN_API: Record<string, string> = {
   "Entretien introuvable.": "Maintenance not found.",
   "Il doit rester au moins un administrateur actif.": "At least one active administrator must remain.",
   "Image : un envoi vers Cloudinary, ou un fichier /photos/... du site": "Image: an upload to Cloudinary, or a /photos/... file from the site",
+  "Adresse e-mail invalide.": "Invalid email address.",
   "Incident introuvable.": "Incident not found.",
   "Indiquez le mois d’abonnement que ce paiement couvre.": "Enter the subscription month this payment covers.",
   "Indiquez le nombre de sacs collectés.": "Enter the number of bags collected.",

@@ -55,6 +55,8 @@ export interface Agent {
   telephone: string;
   poste: Poste;
   photo: string | null;
+  /** Adresse e-mail professionnelle. */
+  email?: string | null;
   role: { id: string; nom: string } | null;
   /** Ce que son rôle permet dans le back-office. */
   droits: Droit[];
@@ -437,6 +439,7 @@ export interface MembrePersonnel {
   poste: Poste;
   role: { id: string; nom: string } | null;
   photo: string | null;
+  email?: string | null;
   actif: boolean;
   equipe: { id: string; nom: string } | null;
 }

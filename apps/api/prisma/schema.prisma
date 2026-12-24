@@ -214,6 +214,8 @@ model Personnel {
   role      Role?   @relation(fields: [roleId], references: [id])
   /// Photo de profil (Cloudinary).
   photo     String?
+  /// Adresse e-mail professionnelle (facultative).
+  email     String?
   actif     Boolean @default(true)
   equipeId  String?
   equipe    Equipe? @relation(fields: [equipeId], references: [id])

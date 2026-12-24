@@ -1,3 +1,4 @@
+import { emailFacultatif } from '../../lib/email.js';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -49,6 +50,7 @@ export async function personnelGestion(app: FastifyInstance) {
         poste: g.poste,
         role: g.role,
         photo: g.photo,
+        email: g.email,
         actif: g.actif,
         equipe: g.equipe,
       })),
@@ -65,6 +67,7 @@ export async function personnelGestion(app: FastifyInstance) {
           poste: z.enum(POSTES).optional(),
           equipeId: z.string().min(1).nullable().optional(),
           photo: imageFacultative,
+          email: emailFacultatif,
         })
         .refine((v) => v.roleId || v.poste, 'Choisissez un rôle'),
       request.body,
@@ -72,7 +75,7 @@ export async function personnelGestion(app: FastifyInstance) {
     const role = (await roleDemande(request, corps))!;
     try {
       const g = await prisma.personnel.create({
-        data: { nom: corps.nom, telephone: corps.telephone, poste: role.base, roleId: role.id, equipeId: corps.equipeId ?? null, photo: corps.photo ?? null },
+        data: { nom: corps.nom, telephone: corps.telephone, poste: role.base, roleId: role.id, equipeId: corps.equipeId ?? null, photo: corps.photo ?? null, email: corps.email ?? null },
       });
       return reply.status(201).send({ data: { id: g.id } });
     } catch (e) {
@@ -95,6 +98,7 @@ export async function personnelGestion(app: FastifyInstance) {
           actif: z.boolean(),
           equipeId: z.string().min(1).nullable(),
           photo: imageFacultative,
+          email: emailFacultatif,
         })
         .partial()
         .refine((v) => Object.keys(v).length > 0, 'Rien à modifier'),
@@ -127,6 +131,7 @@ export async function personnelGestion(app: FastifyInstance) {
         ...(corps.actif !== undefined ? { actif: corps.actif } : {}),
         ...(corps.equipeId !== undefined ? { equipeId: corps.equipeId } : {}),
         ...(corps.photo !== undefined ? { photo: corps.photo } : {}),
+        ...(corps.email !== undefined ? { email: corps.email } : {}),
         ...(role ? { roleId: role.id, poste: role.base } : {}),
       },
     });

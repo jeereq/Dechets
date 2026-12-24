@@ -4,6 +4,8 @@ export type PageTerrain = 'tournee' | 'journee' | 'inscrire' | 'encaisser' | 'mo
 
 export interface ContexteTerrain {
   agent: AgentTerrain;
+  /** Met à jour l'agent affiché après une modification de son profil. */
+  majAgent: (champs: Partial<AgentTerrain>) => void;
   aller: (page: PageTerrain) => void;
   /** Session expirée : retour à la connexion, sans perdre ce qui attend d'être envoyé. */
   expirer: () => void;

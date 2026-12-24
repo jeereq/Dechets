@@ -2,7 +2,7 @@
 
 import { cliquable, Lignes, SectionDetail, Tiroir } from './Fiche';
 import { useState } from 'react';
-import { g, type CategorieEquipement, type EquipementsGestion, type MembrePersonnel } from '@/lib/gestion-api';
+import { g, type CategorieEquipement, type EquipementsGestion, type LigneMenage, type MembrePersonnel } from '@/lib/gestion-api';
 import { formaterPrix } from '@/lib/format';
 import { useDevises } from './ChampMontant';
 import { Apercu, ChampUnite, ChoixCartes } from './ChampsFormulaire';
@@ -10,6 +10,7 @@ import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { CATEGORIE_EQUIPEMENT, dateFr, POSTES } from './libelles';
 import { BoutonAjout, Chargement, Confirmer, ModaleFormulaire, Personne, Vide, usePageLocale } from './Petits';
 import { trad, tradf } from '@/lib/i18n-gestion';
+import { ChercherAbonne } from './VuePaiements';
 
 type Type = EquipementsGestion['types'][number];
 type Categorie = CategorieEquipement;
@@ -189,6 +190,9 @@ function FormulaireVente({ ctx, etat, onFermer, onFini }: { ctx: ContexteGestion
   const { occupe, agir } = useAction(ctx);
   const { devises, parDefaut } = useDevises(ctx);
   const fournitures = etat.types.filter((t) => t.categorie === 'FOURNITURE');
+  // Avec l'accès aux abonnés, on cherche par nom ; sinon on tape le numéro.
+  const chercher = ctx.peut('abonnes.voir');
+  const [abonne, setAbonne] = useState<LigneMenage | null>(null);
   const [s, setS] = useState({ typeId: fournitures[0]?.id ?? '', code: '', quantite: '1', reglement: 'ESPECES' as 'ESPECES' | 'CREDIT', devise: '' });
   const type = fournitures.find((t) => t.id === s.typeId);
   const quantite = Number(s.quantite || 0);
@@ -196,6 +200,7 @@ function FormulaireVente({ ctx, etat, onFermer, onFini }: { ctx: ContexteGestion
   const devise = s.devise || parDefaut?.code || 'CDF';
   const taux = devises.find((d) => d.code === devise)?.taux ?? 1;
   const trop = type ? quantite > type.disponible : false;
+  const code = chercher ? (abonne?.code ?? '') : s.code.trim();
 
   return (
     <ModaleFormulaire
@@ -203,14 +208,14 @@ function FormulaireVente({ ctx, etat, onFermer, onFini }: { ctx: ContexteGestion
       aide={trad('Les pièces sortent du stock. Payées sur place, un paiement « fournitures » est enregistré ; elles peuvent aussi être prélevées sur le crédit de l’abonné.')}
       libelle={trad('Enregistrer la vente')}
       occupe={occupe}
-      desactive={!type || !type.prix || s.code.trim().length < 3 || quantite < 1 || trop}
+      desactive={!type || !type.prix || code.length < 3 || quantite < 1 || trop}
       onFermer={onFermer}
       onEnvoyer={() => {
         let e: EquipementsGestion | null = null;
         void agir(
           async () => {
             e = await g<EquipementsGestion>('/equipements/ventes', {
-              corps: { typeId: s.typeId, menageCode: s.code.trim(), quantite, reglement: s.reglement, ...(s.reglement === 'ESPECES' ? { devise } : {}) },
+              corps: { typeId: s.typeId, menageCode: code, quantite, reglement: s.reglement, ...(s.reglement === 'ESPECES' ? { devise } : {}) },
             });
           },
           s.reglement === 'ESPECES' ? trad('Vente enregistrée avec son paiement.') : trad('Vente enregistrée : le montant est prélevé sur le crédit.'),
@@ -221,11 +226,14 @@ function FormulaireVente({ ctx, etat, onFermer, onFini }: { ctx: ContexteGestion
       {fournitures.length === 0 ? (
         <p className="gs-modale__note">{trad('Aucune fourniture en stock : ajoutez d’abord un équipement de catégorie « Fournitures » avec son prix.')}</p>
       ) : null}
-      <div className="gs-modale__deux">
-        <label>
-          {trad('N° d’abonné')}
-          <input className="gs-champ" value={s.code} onChange={(e) => setS({ ...s, code: e.target.value.toUpperCase() })} required minLength={3} maxLength={20} placeholder="MN-0012" autoFocus />
-        </label>
+      {chercher ? <ChercherAbonne ctx={ctx} choisi={abonne} onChoisir={setAbonne} /> : null}
+      <div className={chercher ? undefined : 'gs-modale__deux'}>
+        {chercher ? null : (
+          <label>
+            {trad('N° d’abonné')}
+            <input className="gs-champ" value={s.code} onChange={(e) => setS({ ...s, code: e.target.value.toUpperCase() })} required minLength={3} maxLength={20} placeholder="MN-0012" autoFocus />
+          </label>
+        )}
         <label>
           {trad('Fourniture')}
           <select className="gs-champ" value={s.typeId} onChange={(e) => setS({ ...s, typeId: e.target.value })} required>
@@ -266,6 +274,7 @@ function FormulaireVente({ ctx, etat, onFermer, onFini }: { ctx: ContexteGestion
             <>
               {trad('À payer :')}{' '}<strong>{formaterPrix(total)}</strong>
               {s.reglement === 'ESPECES' && devise !== 'CDF' && taux > 0 ? <> {tradf('(soit {0} {1})', (Math.round((total / taux) * 100) / 100).toLocaleString(), devise)}</> : null}
+              {s.reglement === 'CREDIT' && abonne && abonne.credit < total ? <><br />{tradf('Crédit de l’abonné : {0}, insuffisant.', formaterPrix(abonne.credit))}</> : null}
             </>
           )
         ) : (

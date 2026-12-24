@@ -29,6 +29,8 @@ export interface AgentTerrain {
   telephone: string;
   poste: Poste;
   photo: string | null;
+  /** Adresse e-mail professionnelle. */
+  email?: string | null;
   role: string | null;
   equipe: { id: string; nom: string; vehicule: 'CAMION' | 'TRICYCLE' } | null;
   motDePasseDefini?: boolean;

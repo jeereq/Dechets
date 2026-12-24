@@ -1440,4 +1440,10 @@ export const EN: Record<string, string> = {
   "Inscription refusée": "Sign-up refused",
   "Abonné inscrit sur le terrain": "Subscriber signed up in the field",
   "Inscription en ligne (à valider)": "Online sign-up (to approve)",
+  "Adresse e-mail enregistrée.": "Email address saved.",
+  "Adresse e-mail retirée.": "Email address removed.",
+  "Crédit de l’abonné : {0}, insuffisant.": "Subscriber credit: {0}, not enough.",
+  "E-mail professionnel": "Work email",
+  "Facultatif.": "Optional.",
+  "prenom.nom@entreprise.cd": "firstname.lastname@company.cd",
 };

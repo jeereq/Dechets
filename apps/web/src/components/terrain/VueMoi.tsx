@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { FormulaireMotDePasse } from '@/components/auth/FormulaireMotDePasse';
 import { TEXTES_PERSONNEL } from '@/components/auth/textes';
 import { appelerSimple, texteErreurGestion } from '@/lib/gestion-api';
-import { appelerPersonnel, estChefPoste } from '@/lib/terrain-api';
+import { appelerPersonnel, estChefPoste, texteErreurTerrain } from '@/lib/terrain-api';
 import type { Locale } from '@/lib/i18n';
 import { POSTES, type ContexteTerrain } from './contexte';
 
@@ -60,6 +60,8 @@ export function VueMoi({ ctx, locale }: { ctx: ContexteTerrain; locale: Locale }
           </div>
         </dl>
       </section>
+
+      <CarteEmail ctx={ctx} />
 
       <CartePush appel={appelerPersonnel} textes={TEXTES_PUSH} />
 
@@ -120,5 +122,46 @@ export function VueMoi({ ctx, locale }: { ctx: ContexteTerrain; locale: Locale }
         </div>
       )}
     </div>
+  );
+}
+
+/** Adresse e-mail professionnelle : facultative, l'agent la tient à jour. */
+function CarteEmail({ ctx }: { ctx: ContexteTerrain }) {
+  const [email, setEmail] = useState(ctx.agent.email ?? '');
+  const [occupe, setOccupe] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
+  const change = email.trim().toLowerCase() !== (ctx.agent.email ?? '');
+
+  async function enregistrer(event: React.FormEvent) {
+    event.preventDefault();
+    setOccupe(true);
+    setMessage(null);
+    try {
+      const r = await appelerPersonnel<{ email: string | null }>('/terrain/moi/email', { methode: 'PUT', corps: { email: email.trim() } });
+      ctx.majAgent({ email: r.email });
+      setEmail(r.email ?? '');
+      setMessage({ ok: true, texte: r.email ? 'Adresse e-mail enregistrée.' : 'Adresse e-mail retirée.' });
+    } catch (e) {
+      setMessage({ ok: false, texte: texteErreurTerrain(e) });
+    } finally {
+      setOccupe(false);
+    }
+  }
+
+  return (
+    <form className="app-carte app-formulaire" onSubmit={enregistrer}>
+      <div className="champ">
+        <label htmlFor="tr-email">E-mail professionnel (facultatif)</label>
+        <input id="tr-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={160} placeholder="prenom.nom@entreprise.cd" autoComplete="email" />
+      </div>
+      <button type="submit" className="bouton bouton--secondaire bouton--grand" disabled={!change || occupe}>
+        {occupe ? 'Enregistrement…' : 'Enregistrer l’adresse'}
+      </button>
+      {message ? (
+        <p className={message.ok ? 'app-succes' : 'app-erreur'} role={message.ok ? 'status' : 'alert'}>
+          {message.texte}
+        </p>
+      ) : null}
+    </form>
   );
 }

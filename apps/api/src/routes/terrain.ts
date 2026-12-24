@@ -1,3 +1,4 @@
+import { emailFacultatif } from '../lib/email.js';
 import { noter } from '../lib/journal.js';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -50,6 +51,13 @@ export async function terrainRoutes(app: FastifyInstance) {
   const caisse = { preHandler: exigerDroit('paiements.encaisser') };
   const inscription = { preHandler: exigerDroit('abonnes.inscrire') };
 
+  /** Sa propre adresse e-mail professionnelle. */
+  app.put('/moi/email', async (request, reply) => {
+    const { email } = lire(z.object({ email: emailFacultatif }), request.body);
+    await prisma.personnel.update({ where: { id: agentDe(request).id }, data: { email: email ?? null } });
+    return reply.send({ data: { email: email ?? null } });
+  });
+
   app.get('/moi', async (request, reply) => {
     const agent = agentDe(request);
     const equipe = agent.equipeId
@@ -65,6 +73,7 @@ export async function terrainRoutes(app: FastifyInstance) {
         telephone: agent.telephone,
         poste: agent.poste,
         photo: agent.photo,
+        email: agent.email,
         role: agent.roleId ? (await prisma.role.findUnique({ where: { id: agent.roleId }, select: { nom: true } }))?.nom ?? null : null,
         equipe,
         commercial: estAgentCommercial(agent.poste, request.droits),

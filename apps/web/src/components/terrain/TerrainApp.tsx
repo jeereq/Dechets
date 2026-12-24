@@ -230,6 +230,7 @@ export function TerrainApp({ locale }: { locale: Locale }) {
 
   const ctx: ContexteTerrain = {
     agent,
+    majAgent: (champs) => setEtat({ nom: 'connecte', agent: { ...agent, ...champs } }),
     aller,
     expirer,
     annoncer,

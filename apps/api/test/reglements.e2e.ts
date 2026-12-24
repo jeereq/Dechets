@@ -178,6 +178,20 @@ try {
   r = await appel('PATCH', '/moi', tPass, { photo: '' });
   assert.equal(r.corps.data.photo, null);
   ok('photo de profil : adresse Cloudinary acceptée, autre adresse refusée, retrait possible');
+
+  // --- e-mail professionnel du personnel ------------------------------------------------------------
+  r = await appel('PUT', '/gestion/moi/email', tSup, { email: ' Grace.Mbango@Benime.cd ' });
+  assert.equal(r.statut, 200, JSON.stringify(r.corps));
+  assert.equal(r.corps.data.email, 'grace.mbango@benime.cd');
+  assert.equal((await appel('GET', '/gestion/moi', tSup)).corps.data.email, 'grace.mbango@benime.cd');
+  assert.equal((await appel('PUT', '/gestion/moi/email', tSup, { email: 'pas-une-adresse' })).statut, 400);
+  assert.equal((await appel('GET', '/terrain/moi', tSup)).corps.data.email, 'grace.mbango@benime.cd');
+  assert.equal((await appel('PUT', '/terrain/moi/email', tSup, { email: '' })).corps.data.email, null);
+  const sup = await prisma.personnel.findUniqueOrThrow({ where: { telephone: TEL.sup } });
+  assert.equal((await appel('PATCH', `/gestion/personnel/${sup.id}`, tAdmin, { email: 'sup@benime.cd' })).statut, 200);
+  const membre = ((await appel('GET', '/gestion/personnel', tAdmin)).corps.data as any[]).find((p) => p.id === sup.id);
+  assert.equal(membre.email, 'sup@benime.cd');
+  ok('e-mail professionnel : chacun le sien (back-office et terrain), et dans la fiche du personnel');
 } finally {
   await nettoyer();
   await prisma.reglage.deleteMany({ where: { cle: { in: CLES } } });

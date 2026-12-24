@@ -265,7 +265,7 @@ function FormulaireEncaissement({ ctx: c, onFermer, onFini }: { ctx: ContexteGes
 }
 
 /** Recherche au fil de la frappe (nom, téléphone, numéro, avenue) ; une fois choisi, l'abonné s'affiche en carte. */
-function ChercherAbonne({ ctx, choisi, onChoisir }: { ctx: ContexteGestion; choisi: LigneMenage | null; onChoisir: (m: LigneMenage | null) => void }) {
+export function ChercherAbonne({ ctx, choisi, onChoisir }: { ctx: ContexteGestion; choisi: LigneMenage | null; onChoisir: (m: LigneMenage | null) => void }) {
   const [q, setQ] = useState('');
   const [res, setRes] = useState<LigneMenage[] | null>(null);
   const [actif, setActif] = useState(0);

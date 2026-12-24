@@ -87,7 +87,7 @@ export function VueEquipe({ ctx }: { ctx: ContexteGestion }) {
             <tbody>
               {visibles.map((p) => (
                 <tr key={p.id} className={p.actif ? '' : 'gs-inactif'}>
-                  <td><Personne nom={p.nom} detail={p.telephone} photo={p.photo} /></td>
+                  <td><Personne nom={p.nom} detail={p.email ? `${p.telephone} · ${p.email}` : p.telephone} photo={p.photo} /></td>
                   <td>{p.role ? trad(p.role.nom) : <span className="gs-discret">—</span>}</td>
                   <td>{p.equipe?.nom ?? <span className="gs-discret">{trad('Aucune')}</span>}</td>
                   <td><Etat statut={p.actif ? 'ACTIF' : 'RESILIE'} libelle={p.actif ? trad('Actif') : trad('Désactivé')} /></td>
@@ -144,6 +144,7 @@ function FichePersonne({
   const { occupe, agir } = useAction(ctx);
   const [nom, setNom] = useState(personne?.nom ?? '');
   const [telephone, setTelephone] = useState('');
+  const [email, setEmail] = useState(personne?.email ?? '');
   const [photo, setPhoto] = useState<string | null>(personne?.photo ?? null);
   const parDefaut = roles.find((r) => r.code === 'EBOUEUR') ?? roles[0];
   const [roleId, setRoleId] = useState(personne?.role?.id ?? parDefaut?.id ?? '');
@@ -166,9 +167,9 @@ function FichePersonne({
             personne
               ? g(`/personnel/${personne.id}`, {
                   methode: 'PATCH',
-                  corps: { nom, photo, equipeId: equipeId || null, ...(soiMeme || roleId === personne.role?.id ? {} : { roleId }) },
+                  corps: { nom, photo, email: email.trim(), equipeId: equipeId || null, ...(soiMeme || roleId === personne.role?.id ? {} : { roleId }) },
                 })
-              : g('/personnel', { corps: { nom, telephone, roleId, photo, equipeId: equipeId || null } }),
+              : g('/personnel', { corps: { nom, telephone, roleId, photo, email: email.trim(), equipeId: equipeId || null } }),
           personne ? tradf('{0} : fiche mise à jour.', nom) : tradf('{0} ajouté(e) à l’équipe.', nom),
           onFini,
         )
@@ -191,6 +192,11 @@ function FichePersonne({
             <input className="gs-champ" type="tel" value={telephone} onChange={(e) => setTelephone(e.target.value)} required minLength={9} placeholder="081 234 5678" />
           </label>
         )}
+        <label>
+          {trad('E-mail professionnel')}
+          <input className="gs-champ" type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={160} placeholder={trad('prenom.nom@entreprise.cd')} autoComplete="off" />
+          <span className="gs-discret">{trad('Facultatif.')}</span>
+        </label>
         <label>
           {trad('Rôle')}
           <select className="gs-champ" value={roleId} onChange={(e) => setRoleId(e.target.value)} required disabled={soiMeme}>
