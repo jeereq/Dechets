@@ -12,6 +12,7 @@ const TEXTES = {
     titre: 'BENIME — Rapport de {0}',
     genere: 'Établi le {0}. Montants en francs congolais (FC).',
     resume: 'Résumé',
+    valeur: 'Valeur',
     encaisse: 'Encaissé',
     paiements: 'Nombre de paiements',
     moisPrecedent: 'Encaissé le mois d’avant',
@@ -68,6 +69,7 @@ const TEXTES = {
     titre: 'BENIME — Report for {0}',
     genere: 'Prepared on {0}. Amounts in Congolese francs (FC).',
     resume: 'Summary',
+    valeur: 'Value',
     encaisse: 'Received',
     paiements: 'Number of payments',
     moisPrecedent: 'Received the previous month',
@@ -198,7 +200,7 @@ export async function classeurRapport(r: Rapport, langue: Langue): Promise<Buffe
   const p = r.passagesEnPlus;
   const resume = feuille(
     t.resume,
-    [t.resume, t.montant],
+    [t.resume, t.valeur],
     [
       [t.encaisse, e.total],
       [t.paiements, e.nombre],
