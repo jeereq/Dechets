@@ -1,5 +1,6 @@
 'use client';
 
+import { PhotoAbonne } from './PhotoAbonne';
 import { avenueLisible } from '@/lib/adresse';
 import { Chargeur, SqueletteListe } from '@/components/Squelette';
 import { useCallback, useEffect, useState } from 'react';
@@ -228,6 +229,7 @@ function Recherche({
           {resultats.map((a) => (
             <li key={a.code}>
               <button className="tr-abonne" onClick={() => onChoisir(a)}>
+                <PhotoAbonne nom={a.nom} photo={a.photo} />
                 <span className="tr-abonne__texte">
                   <strong>{a.nom}</strong>
                   <span>
@@ -347,7 +349,10 @@ function Saisie({
       </button>
 
       <section className="app-carte tr-abonne-fiche">
-        <h1 className="app-titre">{abonne.nom}</h1>
+        <div className="tr-abonne-fiche__tete">
+          <PhotoAbonne nom={abonne.nom} photo={abonne.photo} taille={64} />
+          <h1 className="app-titre">{abonne.nom}</h1>
+        </div>
         <p className="tr-abonne-fiche__ligne">
           {abonne.code} · {avenueLisible(abonne.avenue)}, n° {abonne.parcelle} · {abonne.commune.nom}
         </p>

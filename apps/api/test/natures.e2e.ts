@@ -16,6 +16,8 @@ const tels = Object.values(TEL);
 const NOM = 'TEST Déchets électroniques';
 const nettoyer = async () => {
   await prisma.passage.deleteMany({ where: { menage: { telephone: TEL.menage } } });
+  await prisma.notification.deleteMany({ where: { menage: { telephone: TEL.menage } } });
+  await prisma.demandeCollecte.deleteMany({ where: { menage: { telephone: TEL.menage } } });
   await prisma.menage.deleteMany({ where: { telephone: TEL.menage } });
   await prisma.codeConnexion.deleteMany({ where: { telephone: { in: tels } } });
   await prisma.personnel.deleteMany({ where: { telephone: { in: tels } } });
@@ -84,6 +86,51 @@ try {
   const ligne = rap.dechets.parNature.find((n: any) => n.id === nouvelle.id);
   assert.deepEqual([ligne.collectes, ligne.sacs], [1, 3]);
   ok('les natures s’affichent sur la tournée et le rapport du mois en fait la répartition');
+
+  // --- l'abonné signale ce qu'il a à évacuer ------------------------------------------------------------
+  await prisma.menage.update({ where: { id: menage.id }, data: { credit: 50_000, photo: 'https://res.cloudinary.com/demo/image/upload/v1/benime/abonnes/p.jpg' } });
+  const cm = await app.inject({ method: 'POST', url: '/auth/code', payload: { telephone: TEL.menage } });
+  const tMen = (await app.inject({ method: 'POST', url: '/auth/verifier', payload: { telephone: TEL.menage, code: cm.json().data.codeDeTest } })).json().data.jeton as string;
+  const apercu = (await appel('GET', '/demandes/apercu', tMen)).corps.data;
+  const encombrants = apercu.natures.find((n: any) => n.nomFr === 'Encombrants');
+  assert.ok(encombrants && encombrants.nomEn === 'Bulky waste');
+  r = await appel('POST', '/demandes', tMen, { type: 'DES_QUE_POSSIBLE', natures: [encombrants.id] });
+  assert.equal(r.statut, 201, JSON.stringify(r.corps));
+  assert.deepEqual(r.corps.data.natures, [encombrants.id]);
+  assert.equal((await appel('POST', '/demandes', tMen, { type: 'DES_QUE_POSSIBLE', natures: ['inconnue'] })).statut, 400);
+  const liste = (await appel('GET', '/demandes', tMen)).corps.data;
+  assert.equal(liste[0].naturesNoms[0].nomFr, 'Encombrants');
+  const demandeGestion = (await appel('GET', '/gestion/demandes', tSup)).corps.data.elements.find((d: any) => d.id === r.corps.data.id);
+  assert.deepEqual(demandeGestion.natures, [encombrants.id]);
+  // Planifiée pour aujourd'hui : l'équipe voit ce qui a été signalé, et la photo de l'abonné.
+  assert.equal((await appel('POST', `/gestion/demandes/${r.corps.data.id}/planifier`, tSup, { datePlanifiee: jour })).statut, 200);
+  const ligneTerrain = (await appel('GET', `/terrain/tournee?date=${jour}`, tEbo)).corps.data.passages.find((p: any) => p.menage.id === menage.id);
+  assert.deepEqual(ligneTerrain.naturesDemandees, [encombrants.id]);
+  assert.match(ligneTerrain.menage.photo, /cloudinary/);
+  const trouve = (await appel('GET', '/terrain/abonnes?q=TNA-001', tSup)).corps.data;
+  assert.match((Array.isArray(trouve) ? trouve : trouve.elements)[0].photo, /cloudinary/);
+  ok('l’abonné signale ce qu’il a à évacuer ; le bureau et l’équipe le voient, avec sa photo');
+
+  // --- export Excel du rapport ---------------------------------------------------------------------------
+  const excel = await app.inject({ method: 'GET', url: `/gestion/rapport/excel?mois=${jour.slice(0, 7)}&langue=fr`, headers: { authorization: `Bearer ${tAdmin}` } });
+  assert.equal(excel.statusCode, 200, excel.body);
+  assert.match(String(excel.headers['content-type']), /spreadsheetml/);
+  assert.equal(excel.rawPayload.subarray(0, 2).toString(), 'PK', 'un vrai classeur (zip)');
+  const ExcelJS = (await import('exceljs')).default;
+  const classeur = new ExcelJS.Workbook();
+  await classeur.xlsx.load(excel.rawPayload as unknown as ArrayBuffer);
+  const noms = classeur.worksheets.map((w) => w.name);
+  for (const n of ['Résumé', 'Encaissements par jour', 'Qui doit payer', 'Abonnés ajoutés', 'Nature des déchets']) assert.ok(noms.includes(n), n);
+  const ajoutes = classeur.getWorksheet('Abonnés ajoutés')!;
+  let vu = false;
+  ajoutes.eachRow((ligne) => { if (ligne.getCell(2).value === 'TNA-001') vu = true; });
+  assert.ok(vu, 'l’abonné du test est dans la feuille des abonnés ajoutés');
+  const en = await app.inject({ method: 'GET', url: `/gestion/rapport/excel?mois=${jour.slice(0, 7)}&langue=en`, headers: { authorization: `Bearer ${tAdmin}` } });
+  const classeurEn = new ExcelJS.Workbook();
+  await classeurEn.xlsx.load(en.rawPayload as unknown as ArrayBuffer);
+  assert.ok(classeurEn.worksheets.some((w) => w.name === 'Summary'));
+  assert.equal((await app.inject({ method: 'GET', url: `/gestion/rapport/excel?mois=${jour.slice(0, 7)}`, headers: { authorization: `Bearer ${tSup}` } })).statusCode, 403);
+  ok('rapport du mois en Excel (français ou anglais), réservé aux montants globaux');
 
   // --- masquer, ne pas supprimer ce qui sert déjà ----------------------------------------------------
   assert.equal((await appel('DELETE', `/gestion/natures/${nouvelle.id}`, tAdmin)).statut, 409);

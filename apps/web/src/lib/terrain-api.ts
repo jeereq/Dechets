@@ -52,10 +52,13 @@ export interface PassageTerrain {
   nbSacs: number | null;
   natures?: string[];
   demande: string | null;
+  /** Ce que l'abonné a signalé avoir à évacuer dans sa demande. */
+  naturesDemandees?: string[];
   menage: {
     id: string;
     code: string;
     nom: string;
+    photo?: string | null;
     telephone: string;
     avenue: string;
     parcelle: string;
@@ -97,6 +100,7 @@ export interface NatureTerrain {
 export interface AbonneTrouve {
   code: string;
   nom: string;
+  photo?: string | null;
   telephone: string;
   avenue: string;
   parcelle: string;

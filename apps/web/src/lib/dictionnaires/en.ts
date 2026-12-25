@@ -606,6 +606,8 @@ export const en: DeepPartial<Dictionnaire> = {
       payee: 'Paid',
       aPayer: 'To pay',
       apresPassage: 'To pay after the pickup',
+      natures: 'What do you need removed? (optional)',
+      naturesAide: 'Tick what applies: the team comes prepared.',
       finDeMois: 'On your monthly payment',
 
       annulerOui: 'Yes, cancel',

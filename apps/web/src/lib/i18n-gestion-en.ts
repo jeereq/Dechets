@@ -1527,4 +1527,9 @@ export const EN: Record<string, string> = {
   "{0} sacs": "{0} bags",
   "{0} supprimée.": "{0} deleted.",
   "À chaque collecte, l’équipe coche les natures de déchets ramassées. Le rapport du mois en donne la répartition. Une nature masquée n’est plus proposée mais reste sur les anciens passages.": "At each collection, the team ticks the types of waste picked up. The monthly report shows the breakdown. A hidden type is no longer offered but stays on past pickups.",
+  "Préparation…": "Preparing…",
+  "Rapport téléchargé.": "Report downloaded.",
+  "Télécharger en Excel": "Download as Excel",
+  "À évacuer (signalé)": "To remove (reported)",
+  "À évacuer : {0}": "To remove: {0}",
 };

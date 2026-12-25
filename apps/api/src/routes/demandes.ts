@@ -1,3 +1,4 @@
+import { naturesActives, naturesValides, nomsDesNatures } from '../lib/natures.js';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { ErreurMetier, lire } from '../lib/erreurs.js';
@@ -16,6 +17,7 @@ const corpsDemande = z
     type: z.enum(['DES_QUE_POSSIBLE', 'JOUR_PRECIS', 'PROCHAIN_PASSAGE']),
     dateSouhaitee: z.coerce.date().optional(),
     reglement: z.enum(['CREDIT', 'APRES_PASSAGE', 'FIN_DE_MOIS']).default('CREDIT'),
+    natures: z.array(z.string().min(1).max(40)).max(20).optional(),
   })
   .superRefine((v, ctx) => {
     if (v.type !== 'JOUR_PRECIS') return;
@@ -47,6 +49,7 @@ const present = (d: {
   cout: number;
   reglement: string;
   regleeLe: Date | null;
+  natures: string[];
   creeLe: Date;
 }) => ({
   id: d.id,
@@ -58,6 +61,7 @@ const present = (d: {
   cout: d.cout,
   reglement: d.reglement,
   regleeLe: d.regleeLe,
+  natures: d.natures,
   creeLe: d.creeLe,
 });
 
@@ -95,6 +99,8 @@ export async function demandesRoutes(app: FastifyInstance) {
         reglements: await reglementsPermis(menage.formule),
         aPayer: dus.aPayer,
         aVenir: dus.aVenir,
+        // Ce qu'il peut signaler avoir à évacuer (liste de la direction).
+        natures: (await naturesActives()).map((n) => ({ id: n.id, nomFr: n.nomFr, nomEn: n.nomEn, descriptionFr: n.descriptionFr, descriptionEn: n.descriptionEn })),
       },
     });
   });
@@ -106,7 +112,11 @@ export async function demandesRoutes(app: FastifyInstance) {
       orderBy: { creeLe: 'desc' },
       take: 50,
     });
-    return reply.send({ data: demandes.map(present) });
+    // Les noms des natures signalées, pour l'historique (même si la nature a été masquée depuis).
+    const noms = await nomsDesNatures();
+    return reply.send({
+      data: demandes.map((d) => ({ ...present(d), naturesNoms: d.natures.map((id) => noms.get(id)).filter((n) => n !== undefined) })),
+    });
   });
 
   /**
@@ -117,6 +127,7 @@ export async function demandesRoutes(app: FastifyInstance) {
     const session = sessionDe(request);
     const menageId = session.id as string;
     const corps = lire(corpsDemande, request.body);
+    const natures = await naturesValides(corps.natures);
     const cout = await lireReglageEntier('prix_par_passage');
 
     const demande = await prisma.$transaction(async (tx) => {
@@ -176,6 +187,7 @@ export async function demandesRoutes(app: FastifyInstance) {
           cout,
           reglement: corps.reglement,
           regleeLe: corps.reglement === 'CREDIT' ? new Date() : null,
+          natures,
         },
       });
     });

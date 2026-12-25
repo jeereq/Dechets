@@ -658,6 +658,8 @@ export const fr = {
       payee: 'Payé',
       aPayer: 'À payer',
       apresPassage: 'À payer après le passage',
+      natures: 'Qu’avez-vous à évacuer ? (facultatif)',
+      naturesAide: 'Cochez ce qui s’applique : l’équipe vient avec ce qu’il faut.',
       finDeMois: 'Sur votre paiement du mois',
 
       annulerOui: 'Oui, annuler',

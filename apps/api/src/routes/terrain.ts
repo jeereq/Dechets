@@ -428,6 +428,7 @@ export async function terrainRoutes(app: FastifyInstance) {
               id: true,
               code: true,
               nom: true,
+              photo: true,
               telephone: true,
               avenue: true,
               parcelle: true,
@@ -442,7 +443,7 @@ export async function terrainRoutes(app: FastifyInstance) {
       }),
       prisma.demandeCollecte.findMany({
         where: { statut: 'PLANIFIEE', datePlanifiee: { gte: debut, lt: fin } },
-        select: { menageId: true, reference: true },
+        select: { menageId: true, reference: true, natures: true },
       }),
       estChef
         ? prisma.equipe.findMany({ orderBy: { nom: 'asc' }, select: { id: true, nom: true } })
@@ -450,6 +451,8 @@ export async function terrainRoutes(app: FastifyInstance) {
     ]);
 
     const parMenage = new Map(demandes.map((d) => [d.menageId, d.reference]));
+    // Ce que l'abonné a dit avoir à évacuer, quand le passage répond à sa demande.
+    const naturesDemandees = new Map(demandes.map((d) => [d.menageId, d.natures]));
     const lignes = passages.map((p) => ({
       id: p.id,
       statut: p.statut,
@@ -457,6 +460,7 @@ export async function terrainRoutes(app: FastifyInstance) {
       nbSacs: p.nbSacs,
       natures: p.natures,
       demande: parMenage.get(p.menageId) ?? null,
+      naturesDemandees: naturesDemandees.get(p.menageId) ?? [],
       menage: p.menage,
       equipe: p.equipe,
     }));
@@ -542,6 +546,7 @@ export async function terrainRoutes(app: FastifyInstance) {
         parcelle: true,
         formule: true,
         credit: true,
+        photo: true,
         statut: true,
         commune: { select: { nom: true } },
         id: true,

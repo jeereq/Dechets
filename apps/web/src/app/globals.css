@@ -11504,3 +11504,24 @@ video.actu-detail__media {
 .tr-nature input { width: 18px; height: 18px; accent-color: var(--vert, #156e3a); }
 .tr-nature--active { border-color: var(--vert, #156e3a); background: #eaf4ed; color: var(--vert-fonce, #0c4a2a); }
 .gs-natures .gs-actions-ligne { flex-wrap: nowrap; } .gs-natures td:first-child { min-width: 150px; }
+
+/* Application terrain : photo de l'abonné */
+.tr-photo-abonne {
+  flex: none; display: inline-grid; place-items: center; border-radius: 50%; overflow: hidden;
+  background: #e2efe6; color: var(--vert-fonce, #0c4a2a); font-weight: 800;
+}
+.tr-photo-abonne img { width: 100%; height: 100%; object-fit: cover; }
+.tr-passage__qui { display: flex; gap: 12px; align-items: center; min-width: 0; }
+.tr-abonne { align-items: center; }
+.tr-abonne-fiche__tete { display: flex; gap: 14px; align-items: center; }
+.tr-passage__signale { margin: 6px 0 0; padding: 8px 12px; border-radius: 12px; background: #fff6e0; color: #6b4a00; font-size: 15px; }
+
+/* Espace abonné : ce qu'il a à évacuer */
+.app-natures { display: flex; flex-wrap: wrap; gap: 8px; }
+.app-nature {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 8px 14px; border-radius: 999px;
+  border: 1.5px solid #cfdcd3; background: #fff; font-weight: 600; cursor: pointer;
+}
+.app-nature input { width: 18px; height: 18px; accent-color: var(--vert, #156e3a); }
+.app-nature--active { border-color: var(--vert, #156e3a); background: #eaf4ed; }
+.gs-signale { color: #6b4a00; font-weight: 600; }

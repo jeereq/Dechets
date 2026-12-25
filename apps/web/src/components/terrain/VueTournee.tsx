@@ -1,5 +1,6 @@
 'use client';
 
+import { PhotoAbonne } from './PhotoAbonne';
 import { avenueLisible } from '@/lib/adresse';
 import { Chargeur, SqueletteListe } from '@/components/Squelette';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
@@ -284,13 +285,16 @@ function CartePassage({
   return (
     <article className={`tr-passage tr-passage--${p.statut.toLowerCase()}`}>
       <header className="tr-passage__tete">
-        <div>
+        <div className="tr-passage__qui">
+          <PhotoAbonne nom={m.nom} photo={m.photo} />
+          <div>
           <h2>{m.nom}</h2>
           <p className="tr-passage__code">
             {m.code}
             {afficherEquipe ? ` · ${p.equipe.nom}` : ''}
             {p.demande ? ` · demande ${p.demande}` : ''}
           </p>
+          </div>
         </div>
         <Etat statut={p.statut === 'REFUSE' ? 'ECHEC' : p.statut} libelle={STATUT[p.statut]} />
       </header>
@@ -299,6 +303,11 @@ function CartePassage({
         {avenueLisible(m.avenue)}, n° {m.parcelle} · {m.commune.nom}
       </p>
       {m.repere ? <p className="tr-passage__repere">Repère : {m.repere}</p> : null}
+      {p.naturesDemandees?.length ? (
+        <p className="tr-passage__signale">
+          L’abonné a signalé : <strong>{p.naturesDemandees.map((id) => natures.find((n) => n.id === id)?.nomFr).filter(Boolean).join(', ')}</strong>
+        </p>
+      ) : null}
 
       {p.statut === 'REFUSE' ? (
         <p className="tr-passage__alerte">Le superviseur a refusé ce passage. Merci de le refaire.</p>

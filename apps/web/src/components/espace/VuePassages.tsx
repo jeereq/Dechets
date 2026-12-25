@@ -24,6 +24,8 @@ export function VuePassages({ ctx }: { ctx: Contexte }) {
   const [date, setDate] = useState(joursA(1));
   const [apercu, setApercu] = useState<ApercuDemande | null>(null);
   const [reglement, setReglement] = useState<ReglementDemande>('CREDIT');
+  const [natures, setNatures] = useState<string[]>([]);
+  const nomNature = (n: { nomFr: string; nomEn: string | null }) => (locale === 'en' && n.nomEn ? n.nomEn : n.nomFr);
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [succes, setSucces] = useState<string | null>(null);
@@ -72,11 +74,12 @@ export function VuePassages({ ctx }: { ctx: Contexte }) {
     setErreur(null);
     try {
       const d = await appeler<Demande & { credit: number }>('/demandes', {
-        corps: { type, reglement, dateSouhaitee: type === 'JOUR_PRECIS' ? new Date(`${date}T08:00:00`).toISOString() : undefined },
+        corps: { type, reglement, natures, dateSouhaitee: type === 'JOUR_PRECIS' ? new Date(`${date}T08:00:00`).toISOString() : undefined },
       });
       ctx.majMenage({ ...menage, credit: d.credit });
       setSucces(remplir(t.passages.succes, { reference: d.reference }));
       setOuvert(false);
+      setNatures([]);
       await charger();
     } catch (e) {
       if (e instanceof ErreurApi && e.statut === 402) setErreur(t.passages.insuffisant);
@@ -181,6 +184,25 @@ export function VuePassages({ ctx }: { ctx: Contexte }) {
             </dl>
           ) : null}
 
+          {apercu?.natures?.length ? (
+            <fieldset className="app-choix">
+              <legend>{t.passages.natures}</legend>
+              <p className="discret">{t.passages.naturesAide}</p>
+              <div className="app-natures">
+                {apercu.natures.map((n) => {
+                  const coche = natures.includes(n.id);
+                  const description = locale === 'en' && n.descriptionEn ? n.descriptionEn : n.descriptionFr;
+                  return (
+                    <label key={n.id} className={`app-nature${coche ? ' app-nature--active' : ''}`} title={description ?? undefined}>
+                      <input type="checkbox" checked={coche} onChange={() => setNatures(coche ? natures.filter((x) => x !== n.id) : [...natures, n.id])} />
+                      {nomNature(n)}
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          ) : null}
+
           {apercu && (apercu.reglements ?? ['CREDIT']).length > 1 ? (
             <fieldset className="app-choix">
               <legend>{t.passages.payer}</legend>
@@ -250,6 +272,7 @@ export function VuePassages({ ctx }: { ctx: Contexte }) {
                         {t.passages.types[d.type]}
                         {d.dateSouhaitee ? ` · ${dateCourte(d.dateSouhaitee, locale)}` : ''}
                       </span>
+                      {d.naturesNoms?.length ? <span>{d.naturesNoms.map(nomNature).join(', ')}</span> : null}
                       {d.reglement && d.reglement !== 'CREDIT' && d.statut !== 'ANNULEE' ? (
                         <span className={d.regleeLe ? 'app-paye' : 'app-a-payer'}>
                           {formaterPrix(d.cout)} ·{' '}

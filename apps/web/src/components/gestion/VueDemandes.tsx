@@ -1,5 +1,6 @@
 'use client';
 
+import { useNatures } from './VueNatures';
 import { useEffect, useState } from 'react';
 import { g, type DemandeGestion, type EquipeGestion, type Page } from '@/lib/gestion-api';
 import { formaterPrix } from '@/lib/format';
@@ -34,6 +35,7 @@ const paiementDemande = (d: { reglement?: string; regleeLe?: string | null; stat
 };
 
 export function VueDemandes({ ctx }: { ctx: ContexteGestion }) {
+  const nomsNatures = useNatures(ctx);
   const [statut, setStatut] = useState('');
   const [zone, setZone] = useState('');
   const [page, setPage] = useState(1);
@@ -123,6 +125,7 @@ export function VueDemandes({ ctx }: { ctx: ContexteGestion }) {
               <p className="gs-demande__corps">
                 {d.reference} · {TYPE_DEMANDE[d.type]}
                 {d.dateSouhaitee ? tradf(' · souhaité le {0}', dateFr(d.dateSouhaitee)) : ''} · {formaterPrix(d.cout)} ({paiementDemande(d)})
+                {nomsNatures(d.natures) ? <span className="gs-bloc gs-signale">{tradf('À évacuer : {0}', nomsNatures(d.natures))}</span> : null}
                 {d.datePlanifiee ? tradf(' · planifié le {0}', dateFr(d.datePlanifiee)) : ''}
                 {d.equipe ? ` · ${d.equipe.nom}` : ''}
               </p>
@@ -155,6 +158,7 @@ export function VueDemandes({ ctx }: { ctx: ContexteGestion }) {
               [trad('Équipe'), vue.equipe?.nom ?? null],
               [trad('Coût'), formaterPrix(vue.cout)],
               [trad('Paiement'), paiementDemande(vue)],
+              [trad('À évacuer (signalé)'), nomsNatures(vue.natures) || null],
               ...(vue.rappels ? [[trad('Rappels envoyés'), tradf('{0} (dernier le {1})', String(vue.rappels), vue.rappelLe ? dateFr(vue.rappelLe) : '—')] as [string, string]] : []),
             ]}
           />

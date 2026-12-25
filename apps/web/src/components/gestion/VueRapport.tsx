@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import { formaterMontant, type DeviseAffichage } from '@/lib/format';
-import { trad, tradf } from '@/lib/i18n-gestion';
-import { useCharge, type ContexteGestion } from './contexte';
+import { telechargerGestion } from '@/lib/gestion-api';
+import { langueGestion, trad, tradf } from '@/lib/i18n-gestion';
+import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { dateFr, listeMois, MODES, moisCourant, moisFr, OBJETS } from './libelles';
 import { Chargement, EnTete, Personne } from './Petits';
 import { nomNature } from './VueNatures';
@@ -57,6 +58,7 @@ const REGLEMENT: Record<Reglement, string> = {
 export function VueRapport({ ctx }: { ctx: ContexteGestion }) {
   const [mois, setMois] = useState(moisCourant());
   const { donnees: r, erreur, recharger } = useCharge<Rapport>(`/rapport?mois=${mois}`, ctx);
+  const { occupe, agir } = useAction(ctx);
   const choix = listeMois(17, 0).reverse();
 
   return (
@@ -76,6 +78,14 @@ export function VueRapport({ ctx }: { ctx: ContexteGestion }) {
                 ))}
               </select>
             </label>
+            <button
+              type="button"
+              className="gs-bouton"
+              disabled={!r || Boolean(occupe)}
+              onClick={() => void agir(() => telechargerGestion(`/rapport/excel?mois=${mois}&langue=${langueGestion()}`, `benime-rapport-${mois}.xlsx`), trad('Rapport téléchargé.'))}
+            >
+              {occupe ? trad('Préparation…') : trad('Télécharger en Excel')}
+            </button>
             <button type="button" className="gs-bouton" onClick={() => window.print()} disabled={!r}>
               {trad('Imprimer ou PDF')}
             </button>

@@ -107,6 +107,9 @@ export interface Demande {
   reglement?: ReglementDemande;
   /** Vide : reste à payer (payé après le passage ou à la fin du mois). */
   regleeLe?: string | null;
+  /** Ce que l'abonné a signalé avoir à évacuer. */
+  natures?: string[];
+  naturesNoms?: Array<{ nomFr: string; nomEn: string | null }>;
   creeLe: string;
 }
 
@@ -154,6 +157,8 @@ export interface ApercuDemande {
   /** Passages faits restant à payer, et à venir (payés plus tard). */
   aPayer?: number;
   aVenir?: number;
+  /** Natures de déchets qu'il peut signaler. */
+  natures?: Array<{ id: string; nomFr: string; nomEn: string | null; descriptionFr: string | null; descriptionEn: string | null }>;
 }
 
 export const MONTANT_MIN = 500;

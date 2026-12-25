@@ -22,7 +22,7 @@ export async function amorcerNatures() {
 
 /** Les natures proposées sur le terrain (actives), dans l'ordre choisi. */
 export const naturesActives = () =>
-  prisma.natureDechet.findMany({ where: { actif: true }, orderBy: [{ ordre: 'asc' }, { nomFr: 'asc' }], select: { id: true, nomFr: true, nomEn: true, descriptionFr: true } });
+  prisma.natureDechet.findMany({ where: { actif: true }, orderBy: [{ ordre: 'asc' }, { nomFr: 'asc' }], select: { id: true, nomFr: true, nomEn: true, descriptionFr: true, descriptionEn: true } });
 
 /** Vérifie que les natures choisies existent et sont actives ; renvoie la liste sans doublon. */
 export async function naturesValides(ids: string[] | undefined): Promise<string[]> {

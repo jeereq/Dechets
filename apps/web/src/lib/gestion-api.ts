@@ -1,9 +1,32 @@
+import { API_BASE } from './api';
 import type { Rubrique } from '@benime/shared';
 import { appeler, ErreurApi, HORS_RESEAU } from './espace-api';
 import type { Incarnation } from './incarnation';
 
 /** Jeton du personnel : séparé de celui des ménages, un même téléphone peut avoir les deux. */
 const CLE = 'benime_jeton_gestion';
+
+/** Télécharge un fichier du back-office (avec la session) et l'enregistre sous `nom`. */
+export async function telechargerGestion(chemin: string, nom: string): Promise<void> {
+  let reponse: Response;
+  try {
+    reponse = await fetch(`${API_BASE}/gestion${chemin}`, { headers: { authorization: `Bearer ${lireJetonGestion() ?? ''}` } });
+  } catch {
+    throw new ErreurApi(HORS_RESEAU, 'reseau');
+  }
+  if (!reponse.ok) {
+    const corps = (await reponse.json().catch(() => null)) as { erreur?: string } | null;
+    throw new ErreurApi(reponse.status, corps?.erreur ?? 'erreur');
+  }
+  const url = URL.createObjectURL(await reponse.blob());
+  const lien = document.createElement('a');
+  lien.href = url;
+  lien.download = nom;
+  document.body.appendChild(lien);
+  lien.click();
+  lien.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
 
 export function lireJetonGestion(): string | null {
   try {
@@ -309,6 +332,8 @@ export interface DemandeGestion {
   regleeLe?: string | null;
   rappels?: number;
   rappelLe?: string | null;
+  /** Ce que l'abonné a signalé avoir à évacuer. */
+  natures?: string[];
   creeLe: string;
   menage: {
     id: string;

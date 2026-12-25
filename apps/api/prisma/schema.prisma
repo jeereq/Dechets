@@ -298,6 +298,8 @@ model DemandeCollecte {
   reglement     ReglementDemande @default(CREDIT)
   /// Quand le passage a été payé (tout de suite par le crédit, sinon plus tard) ; vide = reste à payer.
   regleeLe      DateTime?
+  /// Ce que l'abonné dit avoir à évacuer (identifiants de NatureDechet).
+  natures       String[]         @default([])
   /// Premier message « passage fait, à payer » envoyé à l'abonné.
   avisLe        DateTime?
   /// Dernier rappel envoyé, et combien.
