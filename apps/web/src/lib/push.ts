@@ -25,10 +25,12 @@ async function enregistrement() {
   return navigator.serviceWorker.ready;
 }
 
-export async function lireEtatPush(appel: Appel): Promise<EtatPush> {
+export async function lireEtatPush(appel: Appel, cible: 'abonnes' | 'equipes'): Promise<EtatPush> {
+  // D'abord ce que la direction a ouvert : coupé pour tous, ou pas utilisé pour ce public → rien à proposer.
+  const r = await appel<{ cle: string | null; active: boolean; abonnes?: boolean; equipes?: boolean }>('/push/cle');
+  if (!r.active || r[cible] === false) return 'coupe';
+  const { cle } = r;
   if (!pris()) return 'indisponible';
-  const { cle, active } = await appel<{ cle: string | null; active: boolean }>('/push/cle');
-  if (!active) return 'coupe';
   if (!cle) return 'indisponible';
   if (Notification.permission === 'denied') return 'refuse';
   const sub = await (await enregistrement()).pushManager.getSubscription();

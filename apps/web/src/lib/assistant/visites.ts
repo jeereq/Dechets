@@ -234,7 +234,7 @@ export const VISITE_ABONNE: Record<'fr' | 'en', EtapeVisite[]> = {
     { cible: 'onglet-passages', titre: 'Passages', texte: 'Vos demandes et vos passages, avec leur résultat.' },
     { cible: 'onglet-credit', titre: 'Crédit', texte: 'Recharger et retrouver chaque reçu, à imprimer si besoin.' },
     { cible: 'onglet-messages', titre: 'Messages', texte: 'Les alertes de BENIME : passage planifié, paiement reçu…' },
-    { cible: 'profil', titre: 'Votre profil', texte: 'Nom, repère, langue, alertes SMS et WhatsApp, formule et mot de passe.' },
+    { cible: 'profil', titre: 'Votre profil', texte: 'Nom, repère, langue, alertes, formule et mot de passe.' },
     { cible: 'assistant', titre: 'Une question ?', texte: 'L’assistant vous répond à tout moment, par exemple « comment recharger ».' },
   ],
   en: [
@@ -245,7 +245,7 @@ export const VISITE_ABONNE: Record<'fr' | 'en', EtapeVisite[]> = {
     { cible: 'onglet-passages', titre: 'Pickups', texte: 'Your requests and pickups, with their result.' },
     { cible: 'onglet-credit', titre: 'Credit', texte: 'Top up and find every receipt, printable if needed.' },
     { cible: 'onglet-messages', titre: 'Messages', texte: 'Alerts from BENIME: pickup scheduled, payment received…' },
-    { cible: 'profil', titre: 'Your profile', texte: 'Name, landmark, language, SMS and WhatsApp alerts, plan and password.' },
+    { cible: 'profil', titre: 'Your profile', texte: 'Name, landmark, language, alerts, plan and password.' },
     { cible: 'assistant', titre: 'Any question?', texte: 'The assistant answers any time, for example “how do I top up”.' },
   ],
 };

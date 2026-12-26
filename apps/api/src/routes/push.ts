@@ -4,7 +4,7 @@ import { env } from '../env.js';
 import { ErreurMetier, lire } from '../lib/erreurs.js';
 import { exiger, sessionDe } from '../lib/session.js';
 import { prisma } from '../prisma.js';
-import { CLE_CANAL } from '../lib/canaux.js';
+import { CLE_CANAL, canauxActifs } from '../lib/canaux.js';
 import { envoyerPush, pushConfigure } from '../services/push.js';
 
 const corpsAbonnement = z.object({
@@ -29,7 +29,23 @@ function proprietaire(request: FastifyRequest) {
 export async function pushRoutes(app: FastifyInstance) {
   app.get('/push/cle', async (_request, reply) => {
     const coupe = await prisma.reglage.findUnique({ where: { cle: CLE_CANAL.PUSH } });
-    return reply.send({ data: { cle: env.VAPID_PUBLIC_KEY ?? null, active: coupe?.valeur !== 'false', configure: pushConfigure() } });
+    const actifs = await canauxActifs();
+    return reply.send({
+      data: {
+        cle: env.VAPID_PUBLIC_KEY ?? null,
+        active: coupe?.valeur !== 'false',
+        configure: pushConfigure(),
+        // Le push sert-il vraiment à ce public ? Sinon l'écran ne propose pas de l'activer.
+        abonnes: actifs.abonnes.includes('PUSH'),
+        equipes: actifs.equipes.includes('PUSH'),
+      },
+    });
+  });
+
+  /** Les canaux ouverts par la direction pour chaque public : les écrans n'affichent que ceux-là. */
+  app.get('/canaux', async (_request, reply) => {
+    reply.header('cache-control', 'no-store');
+    return reply.send({ data: await canauxActifs() });
   });
 
   const connecte = { preHandler: exiger('MENAGE', 'PERSONNEL') };
@@ -42,6 +58,8 @@ export async function pushRoutes(app: FastifyInstance) {
 
   app.post('/push/appareils', connecte, async (request, reply) => {
     const c = lire(corpsAbonnement, request.body);
+    const coupe = await prisma.reglage.findUnique({ where: { cle: CLE_CANAL.PUSH } });
+    if (coupe?.valeur === 'false') throw new ErreurMetier(409, 'Les notifications sont coupées pour tous par la direction.');
     const qui = proprietaire(request);
     const data = { p256dh: c.keys.p256dh, auth: c.keys.auth, appareil: c.appareil ?? null, menageId: null, personnelId: null, ...qui, vuLe: new Date() };
     await prisma.abonnementPush.upsert({ where: { endpoint: c.endpoint }, update: data, create: { endpoint: c.endpoint, ...data } });

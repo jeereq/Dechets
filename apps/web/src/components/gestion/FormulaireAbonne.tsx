@@ -1,5 +1,6 @@
 'use client';
 
+import { canalOuvert, useCanaux } from '@/lib/canaux';
 import { useEffect, useState } from 'react';
 import type { CommunePublique } from '@benime/shared';
 import { getCommunes } from '@/lib/api';
@@ -24,6 +25,7 @@ export function FormulaireAbonne({ ctx, onFermer, onCree }: { ctx: ContexteGesti
   const grille = useGrille();
   const { donnees: equipes } = useCharge<EquipeGestion[]>(ctx.peut('abonnes.gerer') ? '/equipes' : null, ctx);
   const [communes, setCommunes] = useState<CommunePublique[]>([]);
+  const canaux = useCanaux();
   const [s, setS] = useState({ nom: '', telephone: '', communeSlug: '', quartier: '', avenue: '', parcelle: '', repere: '', equipeId: '', langue: 'FR', alerteSms: true, alerteWa: true });
   const [abo, setAbo] = useState<SaisieAbonnement>(abonnementVide());
   const maj = <K extends keyof typeof s>(k: K, v: (typeof s)[K]) => setS((x) => ({ ...x, [k]: v }));
@@ -152,17 +154,24 @@ export function FormulaireAbonne({ ctx, onFermer, onCree }: { ctx: ContexteGesti
             </select>
           </label>
         </div>
-        <fieldset className="gs-cases">
-          <legend>{trad('Alertes')}</legend>
-          <label>
-            <input type="checkbox" checked={s.alerteSms} onChange={(e) => maj('alerteSms', e.target.checked)} />
-            SMS
-          </label>
-          <label>
-            <input type="checkbox" checked={s.alerteWa} onChange={(e) => maj('alerteWa', e.target.checked)} />
-            {trad('WhatsApp')}
-          </label>
-        </fieldset>
+        {/* Seuls les canaux ouverts par la direction (Réglages › Messages) sont proposés. */}
+        {canalOuvert(canaux, 'SMS') || canalOuvert(canaux, 'WHATSAPP') ? (
+          <fieldset className="gs-cases">
+            <legend>{trad('Alertes')}</legend>
+            {canalOuvert(canaux, 'SMS') ? (
+              <label>
+                <input type="checkbox" checked={s.alerteSms} onChange={(e) => maj('alerteSms', e.target.checked)} />
+                SMS
+              </label>
+            ) : null}
+            {canalOuvert(canaux, 'WHATSAPP') ? (
+              <label>
+                <input type="checkbox" checked={s.alerteWa} onChange={(e) => maj('alerteWa', e.target.checked)} />
+                {trad('WhatsApp')}
+              </label>
+            ) : null}
+          </fieldset>
+        ) : null}
         {incoherence ? <p className="gs-modale__note">{incoherence}</p> : null}
       </Section>
     </ModaleFormulaire>

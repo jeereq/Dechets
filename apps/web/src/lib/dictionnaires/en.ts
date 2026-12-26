@@ -36,7 +36,7 @@ export const en: DeepPartial<Dictionnaire> = {
       'We collect waste from households and businesses. We transport it and turn it into recycled products.',
     faits: [
       { titre: 'At least 2 collections a week', texte: 'Plus extra pickups on request, as you need.' },
-      { titre: 'SMS and WhatsApp alerts', texte: 'Before every visit from our teams.' },
+      { titre: 'Alerts on your phone', texte: 'Before every visit from our teams.' },
       { titre: 'Several ways to pay', texte: 'Mobile money, card, cash, transfer, bank transfer.' },
     ],
     etapes: [
@@ -84,7 +84,7 @@ export const en: DeepPartial<Dictionnaire> = {
         titre: "Sanitation",
         accroche: "Collection, transport and recovery of waste.",
         texte: "Our service in operation today, as a pilot in {communes}. You are alerted before every pickup and you pay the way you want.",
-        points: ["At least 2 collections a week, and extra pickups on request", "SMS and WhatsApp alerts before every pickup", "Mobile money, card, cash to an agent, bank transfer or transfer"],
+        points: ["At least 2 collections a week, and extra pickups on request", "Alerts on your phone before every pickup", "Mobile money, card, cash to an agent, bank transfer or transfer"],
         details: [
           "Our trucks and tricycles come at least twice a week. When you have more waste, you request an extra pickup from the app.",
           "A message alerts you before the pickup, then confirms when it is done, with before and after photos.",
@@ -92,7 +92,7 @@ export const en: DeepPartial<Dictionnaire> = {
         ],
         etapes: [
           { titre: "You sign up", texte: "Choose your plan, enter your street and your number. It takes a few minutes." },
-          { titre: "We come by", texte: "Our team comes on a fixed day and takes your bags. You are alerted by SMS and WhatsApp." },
+          { titre: "We come by", texte: "Our team comes on a fixed day and takes your bags. You are alerted on your phone." },
           { titre: "You pay and follow up", texte: "You pay the way you want, receive your receipt and give your feedback." },
         ],
       },
@@ -393,13 +393,13 @@ export const en: DeepPartial<Dictionnaire> = {
       nom: 'Per collection',
       texte: 'You pay each time the truck or tricycle comes, according to our rates.',
       unite: 'per collection',
-      points: ['Payment after each collection', 'SMS and WhatsApp alerts'],
+      points: ['Payment after each collection', 'Alerts on your phone'],
     },
     mensuelle: {
       nom: 'Monthly',
       texte: 'At least 2 collections a week. You pay at the end of the month.',
       unite: 'per month',
-      points: ['At least 2 collections a week', 'Payment at the end of the month', 'SMS and WhatsApp alerts'],
+      points: ['At least 2 collections a week', 'Payment at the end of the month', 'Alerts on your phone'],
     },
     modes: [
       { nom: 'Airtel Money', detail: 'Phone, via FlexPay' },
@@ -413,7 +413,7 @@ export const en: DeepPartial<Dictionnaire> = {
     creditEtapes: [
       { titre: 'Choose a plan', texte: 'Per collection or per month.' },
       { titre: 'Pay the way you want', texte: 'Mobile money, card, cash, bank transfer or transfer.' },
-      { titre: 'Get your receipt', texte: 'By SMS and WhatsApp, with every payment.' },
+      { titre: 'Get your receipt', texte: 'On your phone, with every payment.' },
     ],
     paiementTitre: 'Several ways to pay',
     grilleTitre: 'Price list',

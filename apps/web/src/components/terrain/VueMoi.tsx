@@ -65,7 +65,7 @@ export function VueMoi({ ctx, locale }: { ctx: ContexteTerrain; locale: Locale }
       <CarteEmail ctx={ctx} />
       <InstallerApp nomApp="BENIME Terrain" />
 
-      <CartePush appel={appelerPersonnel} textes={TEXTES_PUSH} />
+      <CartePush appel={appelerPersonnel} textes={TEXTES_PUSH} cible="equipes" />
 
       <section className="app-carte">
         <h2 className="app-titre">{TEXTES_PERSONNEL.compte.titre}</h2>

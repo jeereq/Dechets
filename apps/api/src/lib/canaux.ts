@@ -88,6 +88,18 @@ export async function lireConfigCanaux(): Promise<ConfigCanaux> {
   };
 }
 
+/**
+ * Les canaux réellement utilisés pour chaque public : ouverts pour tous par la direction ET choisis
+ * pour au moins un de ses types de messages (hors codes de connexion, qui partent toujours).
+ * Les écrans ne proposent que ceux-là (cases SMS / WhatsApp, activation des notifications).
+ */
+export async function canauxActifs(config?: ConfigCanaux): Promise<Record<'abonnes' | 'equipes', CanalEnvoi[]>> {
+  const c = config ?? (await lireConfigCanaux());
+  const pour = (cible: 'abonnes' | 'equipes') =>
+    CANAUX.filter((canal) => c.globaux[canal] && TYPES_MESSAGES.some((t) => t.public === cible && t.id !== 'codes' && c.choix[t.id].includes(canal)));
+  return { abonnes: pour('abonnes'), equipes: pour('equipes') };
+}
+
 /** Les canaux par lesquels un type de message part : son choix, moins les canaux coupés pour tous. */
 export async function canauxPour(type: TypeMessage, config?: ConfigCanaux): Promise<CanalEnvoi[]> {
   const c = config ?? (await lireConfigCanaux());

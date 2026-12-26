@@ -61,7 +61,7 @@ export const BASE_ABONNE: Record<'fr' | 'en', Fiche[]> = {
       id: 'messages',
       titre: 'Comment suis-je prévenu ?',
       mots: ['messages', 'alertes', 'sms', 'whatsapp', 'notification', 'prevenir'],
-      reponse: ['Par SMS et WhatsApp, selon votre choix dans le profil. Tous les messages se retrouvent aussi dans l’onglet Messages.'],
+      reponse: ['Sur votre téléphone, par les moyens que BENIME utilise (SMS, WhatsApp ou notification) et que vous gardez dans votre profil. Tous les messages se retrouvent aussi dans l’onglet Messages.'],
       action: { libelle: 'Voir mes messages', cible: 'vue:messages' },
     },
     {
@@ -69,7 +69,7 @@ export const BASE_ABONNE: Record<'fr' | 'en', Fiche[]> = {
       titre: 'Comment modifier mes informations ?',
       mots: ['profil', 'modifier', 'nom', 'repere', 'langue', 'formule', 'mot de passe', 'deconnexion', 'adresse'],
       reponse: [
-        'Touchez votre initiale en haut à droite : nom, repère, langue des messages, alertes SMS et WhatsApp, formule, et un mot de passe si vous en voulez un.',
+        'Touchez votre initiale en haut à droite : nom, repère, langue des messages, alertes, formule, et un mot de passe si vous en voulez un.',
         'Pour changer d’adresse, contactez BENIME : l’équipe doit la vérifier.',
       ],
       action: { libelle: 'Ouvrir mon profil', cible: 'vue:profil' },
@@ -152,7 +152,7 @@ export const BASE_ABONNE: Record<'fr' | 'en', Fiche[]> = {
       id: 'messages',
       titre: 'How am I notified?',
       mots: ['messages', 'alerts', 'sms', 'whatsapp', 'notification'],
-      reponse: ['By SMS and WhatsApp, as chosen in your profile. All messages are also in the Messages tab.'],
+      reponse: ['On your phone, through the channels BENIME uses (SMS, WhatsApp or notification) that you keep in your profile. All messages are also in the Messages tab.'],
       action: { libelle: 'See my messages', cible: 'vue:messages' },
     },
     {
@@ -160,7 +160,7 @@ export const BASE_ABONNE: Record<'fr' | 'en', Fiche[]> = {
       titre: 'How do I change my details?',
       mots: ['profile', 'change', 'name', 'landmark', 'language', 'plan', 'password', 'log out', 'address'],
       reponse: [
-        'Tap your initial at the top right: name, landmark, message language, SMS and WhatsApp alerts, plan, and a password if you want one.',
+        'Tap your initial at the top right: name, landmark, message language, alerts, plan, and a password if you want one.',
         'To change address, contact BENIME: the team needs to check it.',
       ],
       action: { libelle: 'Open my profile', cible: 'vue:profil' },

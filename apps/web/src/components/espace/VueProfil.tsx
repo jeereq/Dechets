@@ -4,6 +4,7 @@ import { InstallerApp } from '@/components/InstallerApp';
 import { useState } from 'react';
 import { FormulaireMotDePasse } from '@/components/auth/FormulaireMotDePasse';
 import { textesMenage } from '@/components/auth/textes';
+import { canalOuvert, useCanaux } from '@/lib/canaux';
 import { CartePush } from '@/components/push/CartePush';
 import { appeler, garderJeton, type Formule, type Menage } from '@/lib/espace-api';
 import { formaterPrix } from '@/lib/format';
@@ -21,6 +22,7 @@ export function VueProfil({ ctx, onSortie }: { ctx: Contexte; onSortie: () => vo
   const [langue, setLangue] = useState(menage.langue);
   const [alerteSms, setAlerteSms] = useState(menage.alerteSms);
   const [alerteWa, setAlerteWa] = useState(menage.alerteWa);
+  const canaux = useCanaux();
   const [formule, setFormule] = useState<Formule>(menage.formule);
   const [occupe, setOccupe] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
@@ -92,7 +94,7 @@ export function VueProfil({ ctx, onSortie }: { ctx: Contexte; onSortie: () => vo
       <PositionMoi ctx={ctx} />
       <InstallerApp langue={ctx.locale} nomApp="My BENIME" />
 
-      <CartePush appel={appeler} textes={t.profil.push} />
+      <CartePush appel={appeler} textes={t.profil.push} cible="abonnes" />
 
       <form className="app-carte app-formulaire" onSubmit={enregistrer}>
         <div className="champ">
@@ -116,17 +118,24 @@ export function VueProfil({ ctx, onSortie }: { ctx: Contexte; onSortie: () => vo
           </div>
         </fieldset>
 
-        <fieldset className="app-choix">
-          <legend>{t.profil.alertes}</legend>
-          <label className="app-interrupteur">
-            <input type="checkbox" checked={alerteSms} onChange={(e) => setAlerteSms(e.target.checked)} />
-            <span>{t.profil.sms}</span>
-          </label>
-          <label className="app-interrupteur">
-            <input type="checkbox" checked={alerteWa} onChange={(e) => setAlerteWa(e.target.checked)} />
-            <span>{t.profil.whatsapp}</span>
-          </label>
-        </fieldset>
+        {/* Seuls les canaux ouverts par la direction (Réglages › Messages) sont proposés. */}
+        {canalOuvert(canaux, 'SMS') || canalOuvert(canaux, 'WHATSAPP') ? (
+          <fieldset className="app-choix">
+            <legend>{t.profil.alertes}</legend>
+            {canalOuvert(canaux, 'SMS') ? (
+              <label className="app-interrupteur">
+                <input type="checkbox" checked={alerteSms} onChange={(e) => setAlerteSms(e.target.checked)} />
+                <span>{t.profil.sms}</span>
+              </label>
+            ) : null}
+            {canalOuvert(canaux, 'WHATSAPP') ? (
+              <label className="app-interrupteur">
+                <input type="checkbox" checked={alerteWa} onChange={(e) => setAlerteWa(e.target.checked)} />
+                <span>{t.profil.whatsapp}</span>
+              </label>
+            ) : null}
+          </fieldset>
+        ) : null}
 
         <fieldset className="app-choix">
           <legend>{t.profil.formule}</legend>

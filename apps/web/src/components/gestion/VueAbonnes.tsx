@@ -28,6 +28,7 @@ import { FiltreZone } from './FiltreZone';
 import { FormulaireAbonne } from './FormulaireAbonne';
 import { ModaleInfosAbonne, SupprimerAbonne } from './InfosAbonne';
 import { imageOptimisee } from '@/lib/images';
+import { canalOuvert, useCanaux } from '@/lib/canaux';
 import { Avatar, BoutonAjout, Chargement, Chiffres, Confirmer, EnTete, Etat, ModaleFormulaire, Onglets, Pagination, Personne, Vide } from './Petits';
 import { langueGestion, localeDates, trad, tradf } from '@/lib/i18n-gestion';
 import { ouvrirEnTantQue, type EspaceIncarne } from '@/lib/incarnation';
@@ -208,6 +209,7 @@ function FicheAbonne({
   onFermer: () => void;
   onMaj: () => void;
 }) {
+  const canaux = useCanaux();
   const { donnees: m, erreur, recharger } = useCharge<DetailMenage>(`/menages/${id}`, ctx);
   const { devises: devisesFiche } = useDevises(ctx);
   const { donnees: equipes } = useCharge<EquipeGestion[]>(ctx.peut('abonnes.gerer') ? '/equipes' : null, ctx);
@@ -259,7 +261,7 @@ function FicheAbonne({
                 </div>
               ) : null}
               {m.formule === 'PAR_PASSAGE' && montants ? <div><dt>{trad('Crédit collecte')}</dt><dd>{formaterPrix(m.credit)}</dd></div> : null}
-              <div><dt>{trad('Alertes')}</dt><dd>{[m.alerteSms ? 'SMS' : null, m.alerteWa ? trad('WhatsApp') : null, m._count?.appareils ? tradf('push ({0} téléphone(s))', m._count.appareils) : null].filter(Boolean).join(' + ') || trad('Aucune')} · {m.langue === 'EN' ? trad('English') : trad('Français')}</dd></div>
+              <div><dt>{trad('Alertes')}</dt><dd>{[m.alerteSms && canalOuvert(canaux, 'SMS') ? 'SMS' : null, m.alerteWa && canalOuvert(canaux, 'WHATSAPP') ? trad('WhatsApp') : null, m._count?.appareils && canalOuvert(canaux, 'PUSH') ? tradf('push ({0} téléphone(s))', m._count.appareils) : null].filter(Boolean).join(' + ') || trad('Aucune')} · {m.langue === 'EN' ? trad('English') : trad('Français')}</dd></div>
               <div><dt>{trad('Inscrit le')}</dt><dd>{dateFr(m.creeLe)}{m.inscritPar ? ` · ${tradf('sur le terrain par {0}', m.inscritPar.nom)}` : ''}</dd></div>
             </dl>
             {ctx.peut('abonnes.gerer') ? (

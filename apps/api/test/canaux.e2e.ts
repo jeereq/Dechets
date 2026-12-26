@@ -127,6 +127,26 @@ try {
   await appel('PUT', '/gestion/reglages/canaux', tAdmin, { globaux: { PUSH: false, WHATSAPP: true } });
   assert.equal((await appel('GET', '/push/cle')).corps.data.active, false);
   ok('push coupé pour tous : les espaces le savent (la carte « Notifications » disparaît)');
+
+  // --- les écrans n'affichent que les canaux ouverts ------------------------------------------------
+  let canaux = (await appel('GET', '/canaux')).corps.data;
+  assert.ok(!canaux.abonnes.includes('PUSH') && !canaux.equipes.includes('PUSH'), 'push coupé pour tous');
+  await appel('PUT', '/gestion/reglages/canaux', tAdmin, { globaux: { PUSH: true, WHATSAPP: false } });
+  canaux = (await appel('GET', '/canaux')).corps.data;
+  assert.ok(!canaux.abonnes.includes('WHATSAPP'), 'WhatsApp coupé : la case disparaît');
+  assert.ok(canaux.abonnes.includes('SMS'));
+  // Le push ouvert mais choisi pour aucun message des abonnés : pas proposé aux abonnés.
+  const sansPush = { compte: ['SMS'], commune: ['SMS'], demandes: ['SMS'], paiements: ['SMS'], passages_a_payer: ['SMS'], actualites_abonnes: ['SMS'] };
+  await appel('PUT', '/gestion/reglages/canaux', tAdmin, { choix: { ...sansPush, planning: ['PUSH'] } });
+  canaux = (await appel('GET', '/canaux')).corps.data;
+  assert.ok(!canaux.abonnes.includes('PUSH') && canaux.equipes.includes('PUSH'));
+  const cle = (await appel('GET', '/push/cle')).corps.data;
+  assert.deepEqual([cle.active, cle.abonnes, cle.equipes], [true, false, true]);
+  // Un téléphone ne s'inscrit pas à un canal coupé pour tous.
+  await appel('PUT', '/gestion/reglages/canaux', tAdmin, { globaux: { PUSH: false } });
+  assert.equal((await appel('POST', '/push/appareils', tAb, appareil(3))).statut, 409);
+  await appel('PUT', '/gestion/reglages/canaux', tAdmin, { globaux: { PUSH: true, WHATSAPP: true } });
+  ok('écrans : seuls les canaux ouverts par la direction (et utilisés pour ce public) sont proposés');
 } finally {
   await nettoyer();
   await prisma.reglage.deleteMany({ where: { cle: { in: CLES } } });

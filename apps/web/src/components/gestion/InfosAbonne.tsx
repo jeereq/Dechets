@@ -1,5 +1,6 @@
 'use client';
 
+import { canalOuvert, useCanaux } from '@/lib/canaux';
 import { useEffect, useState } from 'react';
 import type { CommunePublique } from '@benime/shared';
 import { getCommunes } from '@/lib/api';
@@ -13,6 +14,7 @@ import { Confirmer, ModaleFormulaire } from './Petits';
 export function ModaleInfosAbonne({ ctx, m, onFermer, onFini }: { ctx: ContexteGestion; m: DetailMenage; onFermer: () => void; onFini: () => void }) {
   const { occupe, agir } = useAction(ctx);
   const [communes, setCommunes] = useState<CommunePublique[]>([]);
+  const canaux = useCanaux();
   const [s, setS] = useState({
     nom: m.nom,
     telephone: m.telephone,
@@ -114,17 +116,24 @@ export function ModaleInfosAbonne({ ctx, m, onFermer, onFini }: { ctx: ContexteG
               <option value="EN">{trad('English')}</option>
             </select>
           </label>
-          <fieldset className="gs-cases">
-            <legend>{trad('Alertes')}</legend>
-            <label>
-              <input type="checkbox" checked={s.alerteSms} onChange={(e) => maj('alerteSms', e.target.checked)} />
-              SMS
-            </label>
-            <label>
-              <input type="checkbox" checked={s.alerteWa} onChange={(e) => maj('alerteWa', e.target.checked)} />
-              {trad('WhatsApp')}
-            </label>
-          </fieldset>
+          {/* Seuls les canaux ouverts par la direction (Réglages › Messages) sont proposés. */}
+          {canalOuvert(canaux, 'SMS') || canalOuvert(canaux, 'WHATSAPP') ? (
+            <fieldset className="gs-cases">
+              <legend>{trad('Alertes')}</legend>
+              {canalOuvert(canaux, 'SMS') ? (
+                <label>
+                  <input type="checkbox" checked={s.alerteSms} onChange={(e) => maj('alerteSms', e.target.checked)} />
+                  SMS
+                </label>
+              ) : null}
+              {canalOuvert(canaux, 'WHATSAPP') ? (
+                <label>
+                  <input type="checkbox" checked={s.alerteWa} onChange={(e) => maj('alerteWa', e.target.checked)} />
+                  {trad('WhatsApp')}
+                </label>
+              ) : null}
+            </fieldset>
+          ) : null}
         </div>
       </Section>
     </ModaleFormulaire>

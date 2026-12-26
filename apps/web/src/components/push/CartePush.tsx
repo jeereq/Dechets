@@ -18,18 +18,18 @@ export interface TextesPush {
 
 /**
  * « Notifications sur ce téléphone » : l'espace abonné et l'application terrain s'en servent.
- * Rien n'apparaît si la direction n'utilise pas les notifications push.
+ * Rien n'apparaît si la direction n'utilise pas les notifications push pour ce public.
  */
-export function CartePush({ appel, textes }: { appel: Appel; textes: TextesPush }) {
+export function CartePush({ appel, textes, cible }: { appel: Appel; textes: TextesPush; cible: 'abonnes' | 'equipes' }) {
   const [etat, setEtat] = useState<EtatPush | null>(null);
   const [occupe, setOccupe] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
 
   useEffect(() => {
-    void lireEtatPush(appel)
+    void lireEtatPush(appel, cible)
       .then(setEtat)
       .catch(() => setEtat('indisponible'));
-  }, [appel]);
+  }, [appel, cible]);
 
   if (etat === null || etat === 'coupe') return null;
 

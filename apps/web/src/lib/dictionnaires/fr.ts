@@ -33,7 +33,7 @@ export const fr = {
       'Nous collectons les déchets des ménages et des entreprises. Nous les transportons et nous les valorisons en produits recyclés.',
     faits: [
       { titre: 'Au moins 2 évacuations par semaine', texte: 'Et des passages en plus sur demande, selon vos besoins.' },
-      { titre: 'Alertes SMS et WhatsApp', texte: 'Avant chaque passage de nos équipes.' },
+      { titre: 'Alertes sur votre téléphone', texte: 'Avant chaque passage de nos équipes.' },
       { titre: 'Plusieurs façons de payer', texte: 'Mobile money, carte, cash, virement, transfert bancaire.' },
     ],
     etapesTitre: 'Collecte, transport, valorisation',
@@ -90,7 +90,7 @@ export const fr = {
         titre: "Assainissement",
         accroche: "Collecte, transport et valorisation des déchets.",
         texte: "Notre activité en service aujourd'hui, en phase pilote à {communes}. Vous êtes prévenu avant chaque passage et vous payez comme vous voulez.",
-        points: ["Au moins 2 évacuations par semaine, et des passages en plus sur demande", "Alertes par SMS et WhatsApp avant chaque passage", "Mobile money, carte, cash à un agent, virement ou transfert"],
+        points: ["Au moins 2 évacuations par semaine, et des passages en plus sur demande", "Alertes sur votre téléphone avant chaque passage", "Mobile money, carte, cash à un agent, virement ou transfert"],
         details: [
           "Nos camions et tricycles passent au moins 2 fois par semaine. Quand vous avez plus de déchets, vous demandez un passage de plus depuis l'application.",
           "Un message vous prévient avant le passage, puis confirme quand il est fait, avec des photos avant et après.",
@@ -98,7 +98,7 @@ export const fr = {
         ],
         etapes: [
           { titre: "Vous vous inscrivez", texte: "Choisissez votre formule, indiquez votre avenue et votre numéro. Cela prend quelques minutes." },
-          { titre: "Nous passons", texte: "Notre équipe vient à jour fixe et prend vos sacs. Vous êtes prévenu par SMS et WhatsApp." },
+          { titre: "Nous passons", texte: "Notre équipe vient à jour fixe et prend vos sacs. Vous êtes prévenu sur votre téléphone." },
           { titre: "Vous payez et vous suivez", texte: "Vous payez comme vous voulez, vous recevez votre reçu et vous donnez votre avis." },
         ],
       },
@@ -413,13 +413,13 @@ export const fr = {
       nom: 'Par évacuation',
       texte: 'Vous payez à chaque passage du camion ou du tricycle, selon notre tarification.',
       unite: 'par évacuation',
-      points: ['Paiement après chaque passage', 'Alertes par SMS et WhatsApp'],
+      points: ['Paiement après chaque passage', 'Alertes sur votre téléphone'],
     },
     mensuelle: {
       nom: 'Par mois',
       texte: 'Au moins 2 évacuations par semaine. Vous payez à la fin du mois.',
       unite: 'par mois',
-      points: ['Au moins 2 évacuations par semaine', 'Paiement en fin de mois', 'Alertes par SMS et WhatsApp'],
+      points: ['Au moins 2 évacuations par semaine', 'Paiement en fin de mois', 'Alertes sur votre téléphone'],
     },
     paiementTitre: 'Plusieurs façons de payer',
     paiementNote: 'Mobile money et carte : paiement traité par FlexPay.',
@@ -476,7 +476,7 @@ export const fr = {
     creditEtapes: [
       { titre: 'Choisissez une formule', texte: 'Par évacuation ou par mois.' },
       { titre: 'Payez comme vous voulez', texte: 'Mobile money, carte, cash, virement ou transfert.' },
-      { titre: 'Recevez votre reçu', texte: 'Par SMS et WhatsApp, à chaque paiement.' },
+      { titre: 'Recevez votre reçu', texte: 'Sur votre téléphone, à chaque paiement.' },
     ],
   },
   questions: {
@@ -506,7 +506,7 @@ export const fr = {
       },
       {
         q: 'Quand passez-vous ?',
-        r: 'Au moins 2 fois par semaine, aux jours de votre avenue. Vous recevez une alerte par SMS et WhatsApp avant chaque passage.',
+        r: 'Au moins 2 fois par semaine, aux jours de votre avenue. Vous recevez une alerte sur votre téléphone avant chaque passage.',
       },
       {
         q: 'Puis-je demander un passage en plus ?',
