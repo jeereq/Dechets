@@ -1,11 +1,11 @@
 'use client';
 
 import { BoutonDetail, cliquable, Lignes, Tiroir } from './Fiche';
-import { imageOptimisee } from '@/lib/images';
+import { afficheVideo, imageOptimisee, videoOptimisee } from '@/lib/images';
 import { useState } from 'react';
 import { g, type RealisationGestion } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
-import { ChampImage } from './ChampImage';
+import { ChampImage, ChampVideo } from './ChampImage';
 import { dateFr } from './libelles';
 import { BoutonAjout, Chargement, Chiffres, Confirmer, EnTete, Etat, ModaleFormulaire, Onglets, Vide, usePageLocale } from './Petits';
 import { trad, tradf } from '@/lib/i18n-gestion';
@@ -22,6 +22,7 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
   const [legende, setLegende] = useState('');
   const [photoAvant, setPhotoAvant] = useState('');
   const [photoApres, setPhotoApres] = useState('');
+  const [video, setVideo] = useState('');
 
   const liste = (donnees ?? []).filter((r) => filtre === 'toutes' || (filtre === 'publiees' ? r.publiee : !r.publiee));
   const { visibles, barre } = usePageLocale(liste, filtre);
@@ -44,7 +45,7 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
           onFermer={() => setAjout(false)}
           onEnvoyer={() =>
             void agir(
-              () => g('/realisations', { corps: { lieu, date: `${date}T12:00:00.000Z`, legende: legende || null, photoAvant, photoApres, publiee: false } }),
+              () => g('/realisations', { corps: { lieu, date: `${date}T12:00:00.000Z`, legende: legende || null, photoAvant, photoApres, video: video || null, publiee: false } }),
               trad('Réalisation ajoutée en brouillon.'),
               () => {
                 setAjout(false);
@@ -52,6 +53,7 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
                 setLegende('');
                 setPhotoAvant('');
                 setPhotoApres('');
+                setVideo('');
                 recharger();
               },
             )
@@ -75,6 +77,7 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
             <ChampImage libelle={trad('Photo avant')} valeur={photoAvant || null} dossier="realisations" onChange={setPhotoAvant} />
             <ChampImage libelle={trad('Photo après')} valeur={photoApres || null} dossier="realisations" onChange={setPhotoApres} />
           </div>
+          <ChampVideo libelle={trad('Courte vidéo (facultatif, 60 s au plus)')} valeur={video || null} dossier="realisations" onChange={setVideo} />
         </ModaleFormulaire>
       ) : null}
 
@@ -132,6 +135,15 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
                   />
                 ))}
               </div>
+              <ChampVideo
+                libelle={trad('Courte vidéo (facultatif)')}
+                valeur={r.video ?? null}
+                dossier="realisations"
+                desactive={occupe || !gere}
+                onChange={(adresse) =>
+                  agir(() => g(`/realisations/${r.id}`, { methode: 'PATCH', corps: { video: adresse || null } }), adresse ? trad('Vidéo enregistrée.') : trad('Vidéo retirée.'), recharger).then(() => undefined)
+                }
+              />
               <div className="gs-actions-ligne">
                 {gere ? <button
                   className="gs-bouton"
@@ -168,6 +180,7 @@ export function VueRealisations({ ctx }: { ctx: ContexteGestion }) {
                 </figure>
               ))}
             </div>
+            {vue.video ? <video className="gs-actu__photo gs-actu__photo--grande" src={videoOptimisee(vue.video)} poster={afficheVideo(vue.video)} controls playsInline preload="metadata" /> : null}
             <Lignes
               lignes={[
                 [trad('Lieu'), vue.lieu],

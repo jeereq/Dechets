@@ -1,5 +1,6 @@
 'use client';
 
+import { InstallerApp } from '@/components/InstallerApp';
 import { Chargeur, SqueletteListe } from '@/components/Squelette';
 import { useEffect, useState } from 'react';
 import { appeler, type Demande, type Message } from '@/lib/espace-api';
@@ -125,6 +126,7 @@ export function VueAccueil({ ctx }: { ctx: Contexte }) {
           <FilActualites elements={actualites.slice(0, 3)} langue={locale === 'en' ? 'en' : 'fr'} />
         </section>
       ) : null}
+      <InstallerApp langue={locale} nomApp="My BENIME" masquerSiInstallee />
     </div>
   );
 }

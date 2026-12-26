@@ -1,0 +1,2 @@
+/** À placer tôt dans la page : garde l'invitation du navigateur pour la proposer au bon moment. */
+export const SCRIPT_INSTALLATION = `window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__benimeInstallation=e;window.dispatchEvent(new Event('benime-installation'));});window.addEventListener('appinstalled',function(){window.__benimeInstallation=null;window.dispatchEvent(new Event('benime-installation'));});`;

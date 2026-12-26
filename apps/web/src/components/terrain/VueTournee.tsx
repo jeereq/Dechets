@@ -1,6 +1,8 @@
 'use client';
 
 import { PhotoAbonne } from './PhotoAbonne';
+import { ErreurEnvoi, IMAGE_MAX, TYPES_IMAGE, envoyerVersCloudinary, type SignatureEnvoi } from '@/lib/envoi-image';
+import { imageOptimisee } from '@/lib/images';
 import { avenueLisible } from '@/lib/adresse';
 import { Chargeur, SqueletteListe } from '@/components/Squelette';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
@@ -10,8 +12,10 @@ import { estChefPoste,
   garderTournee,
   marquerPassage,
   type NatureTerrain,
+  type DetailsEvacuation,
   terrain,
   texteErreurTerrain,
+  appelerPersonnel,
   tourneeGardee,
   type PassageTerrain,
   type Resultat,
@@ -101,9 +105,9 @@ export function VueTournee({ ctx }: { ctx: ContexteTerrain }) {
   const estAujourdhui = date === agent.aujourdhui;
   const sansEquipe = !estChef && !agent.equipe;
 
-  async function enregistrer(p: PassageTerrain, resultat: Resultat, nbSacs?: number, natures?: string[]): Promise<boolean> {
+  async function enregistrer(p: PassageTerrain, resultat: Resultat, details: DetailsEvacuation): Promise<boolean> {
     try {
-      const gardeSurLeTelephone = await marquerPassage({ passageId: p.id, resultat, nbSacs, natures });
+      const gardeSurLeTelephone = await marquerPassage({ passageId: p.id, resultat, ...details });
       ctx.actualiserAttente();
       ctx.annoncer(
         gardeSurLeTelephone
@@ -253,7 +257,7 @@ export function VueTournee({ ctx }: { ctx: ContexteTerrain }) {
               afficherEquipe={estChef && !equipeId}
               onOuvrir={() => setOuvert(ouvert === p.id ? null : p.id)}
               natures={tournee?.natures ?? []}
-              onEnregistrer={(resultat, nbSacs, natures) => enregistrer(p, resultat, nbSacs, natures)}
+              onEnregistrer={(resultat, details) => enregistrer(p, resultat, details)}
             />
           </li>
         ))}
@@ -277,7 +281,7 @@ function CartePassage({
   afficherEquipe: boolean;
   onOuvrir: () => void;
   natures: NatureTerrain[];
-  onEnregistrer: (resultat: Resultat, nbSacs?: number, natures?: string[]) => Promise<boolean>;
+  onEnregistrer: (resultat: Resultat, details: DetailsEvacuation) => Promise<boolean>;
 }) {
   const m = p.menage;
   const verrouille = p.statut === 'VALIDE';
@@ -331,7 +335,7 @@ function CartePassage({
         </a>
         {!verrouille ? (
           <button className="bouton bouton--principal tr-passage__saisir" onClick={onOuvrir} aria-expanded={ouvert}>
-            {p.statut === 'A_FAIRE' || p.statut === 'REFUSE' ? 'Enregistrer' : 'Modifier'}
+            {p.statut === 'A_FAIRE' || p.statut === 'REFUSE' ? 'Évacuer' : 'Modifier'}
           </button>
         ) : (
           <span className="tr-passage__verrou">Validé par le superviseur</span>
@@ -353,7 +357,7 @@ function FormulaireResultat({
 }: {
   passage: PassageTerrain;
   natures: NatureTerrain[];
-  onEnregistrer: (resultat: Resultat, nbSacs?: number, natures?: string[]) => Promise<boolean>;
+  onEnregistrer: (resultat: Resultat, details: DetailsEvacuation) => Promise<boolean>;
   onAnnuler: () => void;
 }) {
   const [resultat, setResultat] = useState<Resultat | null>(passage.resultat);
@@ -361,13 +365,23 @@ function FormulaireResultat({
   // Seules les natures encore proposées restent cochées.
   const [choisies, setChoisies] = useState<string[]>((passage.natures ?? []).filter((id) => natures.some((n) => n.id === id)));
   const basculer = (id: string) => setChoisies(choisies.includes(id) ? choisies.filter((x) => x !== id) : [...choisies, id]);
+  const [poids, setPoids] = useState(passage.poidsKg != null ? String(passage.poidsKg).replace('.', ',') : '');
+  const [tri, setTri] = useState<'' | 'TRIES' | 'EN_VRAC'>(passage.tri ?? '');
+  const [photos, setPhotos] = useState<{ avant: string; apres: string }>({ avant: passage.photoAvant ?? '', apres: passage.photoApres ?? '' });
   const [occupe, setOccupe] = useState(false);
+  const poidsNombre = poids.trim() ? Number(poids.replace(',', '.')) : null;
+  const poidsInvalide = poidsNombre !== null && (!Number.isFinite(poidsNombre) || poidsNombre < 0 || poidsNombre > 20000);
 
   async function valider(event: React.FormEvent) {
     event.preventDefault();
-    if (!resultat || occupe) return;
+    if (!resultat || occupe || poidsInvalide) return;
     setOccupe(true);
-    const ok = await onEnregistrer(resultat, resultat === 'COLLECTE' ? sacs : undefined, resultat === 'COLLECTE' ? choisies : undefined);
+    const collecte = resultat === 'COLLECTE';
+    const ok = await onEnregistrer(resultat, {
+      ...(collecte ? { nbSacs: sacs, natures: choisies, poidsKg: poidsNombre, tri: tri || null } : {}),
+      ...(photos.avant ? { photoAvant: photos.avant } : {}),
+      ...(photos.apres ? { photoApres: photos.apres } : {}),
+    });
     // En cas de succès, la carte se referme : rien à remettre à jour ici.
     if (!ok) setOccupe(false);
   }
@@ -425,19 +439,106 @@ function FormulaireResultat({
           </div>
         </fieldset>
             ) : null}
+            {c.resultat === 'COLLECTE' && resultat === 'COLLECTE' ? (
+        <div className="tr-evacuation">
+          <div className="champ">
+            <label htmlFor={`poids-${passage.id}`}>Poids en kg (facultatif, estimé ou pesé)</label>
+            <input id={`poids-${passage.id}`} inputMode="decimal" value={poids} onChange={(e) => setPoids(e.target.value.replace(/[^\d.,]/g, '').slice(0, 8))} placeholder="Ex. : 25" aria-invalid={poidsInvalide} />
+            {poidsInvalide ? <p className="app-erreur">Poids invalide.</p> : null}
+          </div>
+          <fieldset className="tr-natures">
+            <legend>Les déchets étaient</legend>
+            <div className="tr-natures__liste">
+              {(
+                [
+                  ['TRIES', 'Triés'],
+                  ['EN_VRAC', 'En vrac'],
+                ] as const
+              ).map(([k, v]) => (
+                <label key={k} className={`tr-nature${tri === k ? ' tr-nature--active' : ''}`}>
+                  <input type="radio" name={`tri-${passage.id}`} checked={tri === k} onChange={() => setTri(tri === k ? '' : k)} onClick={() => tri === k && setTri('')} />
+                  {v}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+            ) : null}
           </Fragment>
         ))}
       </fieldset>
+
+      {resultat ? <PhotosEvacuation photos={photos} onChange={setPhotos} /> : null}
 
       <div className="tr-formulaire__boutons">
         <button type="button" className="bouton bouton--secondaire" onClick={onAnnuler} disabled={occupe}>
           Annuler
         </button>
         <button className="bouton bouton--principal" disabled={!resultat || occupe}>
-          {occupe ? 'Envoi…' : 'Valider le passage'}
+          {occupe ? 'Envoi…' : 'Enregistrer l’évacuation'}
         </button>
       </div>
     </form>
+  );
+}
+
+/**
+ * Photos avant / après (facultatives) : envoyées tout de suite, elles demandent du réseau.
+ * Sans réseau, on le dit et l'évacuation s'enregistre quand même sans photo.
+ */
+function PhotosEvacuation({ photos, onChange }: { photos: { avant: string; apres: string }; onChange: (p: { avant: string; apres: string }) => void }) {
+  const [envoi, setEnvoi] = useState<'avant' | 'apres' | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+
+  async function choisir(cle: 'avant' | 'apres', event: React.ChangeEvent<HTMLInputElement>) {
+    const fichier = event.target.files?.[0];
+    event.target.value = '';
+    if (!fichier) return;
+    if (!TYPES_IMAGE.includes(fichier.type)) return setErreur('Choisissez une photo JPEG, PNG ou WebP.');
+    if (fichier.size > IMAGE_MAX) return setErreur('Photo trop lourde (8 Mo au maximum).');
+    setEnvoi(cle);
+    setErreur(null);
+    try {
+      const signature = await appelerPersonnel<SignatureEnvoi>('/terrain/photos/signature', { methode: 'POST', corps: {} });
+      const adresse = await envoyerVersCloudinary(fichier, signature);
+      onChange({ ...photos, [cle]: adresse });
+    } catch (e) {
+      setErreur(
+        e instanceof ErreurEnvoi && e.cause === 'reseau'
+          ? 'Pas de réseau : la photo n’a pas pu partir. Vous pouvez enregistrer sans photo.'
+          : texteErreurTerrain(e),
+      );
+    } finally {
+      setEnvoi(null);
+    }
+  }
+
+  return (
+    <fieldset className="tr-photos">
+      <legend>
+        Photos <span>(facultatif)</span>
+      </legend>
+      <div className="tr-photos__liste">
+        {(
+          [
+            ['avant', 'Avant'],
+            ['apres', 'Après'],
+          ] as const
+        ).map(([cle, libelle]) => (
+          <label key={cle} className={`tr-photo${photos[cle] ? ' tr-photo--prise' : ''}`}>
+            {photos[cle] ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={imageOptimisee(photos[cle], 240, 180)} alt={`Photo ${libelle.toLowerCase()}`} />
+            ) : (
+              <IconeApp nom="photo" taille={26} />
+            )}
+            <span>{envoi === cle ? 'Envoi…' : photos[cle] ? `${libelle} : changer` : `Photo ${libelle.toLowerCase()}`}</span>
+            <input className="sr-only" type="file" accept="image/*" capture="environment" onChange={(e) => void choisir(cle, e)} disabled={envoi !== null} />
+          </label>
+        ))}
+      </div>
+      {erreur ? <p className="app-erreur" role="alert">{erreur}</p> : null}
+    </fieldset>
   );
 }
 

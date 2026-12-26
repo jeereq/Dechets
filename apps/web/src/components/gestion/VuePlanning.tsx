@@ -64,7 +64,7 @@ function CarteEquipe({
         <div>
           <h2>{equipe.nom}</h2>
           <p className="gs-discret">
-            {equipe.travaille ? trad('Travaille ce jour-là') : trad('Ne travaille pas ce jour-là d’habitude')} {trad('· habituellement')}{' '}{TYPE_VEHICULE[equipe.vehiculeHabituel]!.toLowerCase()}
+            {equipe.travaille ? trad('Travaille ce jour-là') : trad('Ne travaille pas ce jour-là d’habitude')} {trad('· habituellement')}{' '}{equipe.vehiculeParcHabituel?.nom ?? TYPE_VEHICULE[equipe.vehiculeHabituel]!.toLowerCase()}
           </p>
         </div>
         <div className="gp-equipe__etat">

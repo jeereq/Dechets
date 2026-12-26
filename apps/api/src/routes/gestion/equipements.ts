@@ -10,8 +10,9 @@ const type = z.object({
   nom: z.string().trim().min(2).max(40),
   categorie: z.enum(['EPI', 'OUTIL', 'TENUE', 'FOURNITURE']),
   quantiteTotale: z.coerce.number().int().min(0).max(100000),
-  /** Prix de vente unitaire en francs : pour les fournitures vendues aux abonnés. */
-  prix: z.coerce.number().int().min(0).max(10_000_000).nullable().optional(),
+  /** Prix de vente unitaire, dans sa devise (CDF, USD…) : pour les fournitures vendues aux abonnés. */
+  prix: z.coerce.number().min(0).max(10_000_000).nullable().optional(),
+  prixDevise: z.string().trim().toUpperCase().length(3).optional(),
 });
 
 /**
@@ -45,7 +46,7 @@ export async function equipementsGestion(app: FastifyInstance) {
     return {
       types: types.map((t) => {
         const enDotation = parType.get(t.id) ?? 0;
-        return { id: t.id, nom: t.nom, categorie: t.categorie, prix: t.prix, quantiteTotale: t.quantiteTotale, enDotation, disponible: t.quantiteTotale - enDotation };
+        return { id: t.id, nom: t.nom, categorie: t.categorie, prix: t.prix, prixDevise: t.prixDevise, quantiteTotale: t.quantiteTotale, enDotation, disponible: t.quantiteTotale - enDotation };
       }),
       dotations: ouvertes.map((d) => ({
         id: d.id,
@@ -63,6 +64,7 @@ export async function equipementsGestion(app: FastifyInstance) {
         menage: v.menage,
         quantite: v.quantite,
         prixUnitaire: v.prixUnitaire,
+        prixDevise: v.prixDevise,
         montant: v.montant,
         reglement: v.reglement,
         paiement: v.paiement,
@@ -74,8 +76,17 @@ export async function equipementsGestion(app: FastifyInstance) {
 
   app.get('/equipements', chef, async (_request, reply) => reply.send({ data: await etat() }));
 
+  /** La devise du prix doit être une devise active ; le prix est arrondi à ses décimales. */
+  async function prixValide<T extends { prix?: number | null; prixDevise?: string }>(corps: T): Promise<T> {
+    if (corps.prixDevise === undefined) return corps;
+    const devise = await prisma.devise.findUnique({ where: { code: corps.prixDevise } });
+    if (!devise || !devise.active) throw new ErreurMetier(400, `La devise ${corps.prixDevise} n’est pas dans la liste des devises actives.`);
+    const facteur = 10 ** devise.decimales;
+    return { ...corps, prix: corps.prix == null ? corps.prix : Math.round(corps.prix * facteur) / facteur };
+  }
+
   app.post('/equipements/types', chef, async (request, reply) => {
-    const corps = lire(type, request.body);
+    const corps = await prixValide(lire(type, request.body));
     if (await prisma.typeEquipement.findUnique({ where: { nom: corps.nom } })) {
       throw new ErreurMetier(409, `« ${corps.nom} » existe déjà.`);
     }
@@ -84,7 +95,7 @@ export async function equipementsGestion(app: FastifyInstance) {
   });
 
   app.patch<{ Params: { id: string } }>('/equipements/types/:id', chef, async (request, reply) => {
-    const corps = lire(type.partial(), request.body);
+    const corps = await prixValide(lire(type.partial(), request.body));
     const t = await prisma.typeEquipement.findUnique({ where: { id: request.params.id } });
     if (!t) throw new ErreurMetier(404, 'Équipement introuvable.');
     if (corps.quantiteTotale !== undefined) {
@@ -172,7 +183,11 @@ export async function equipementsGestion(app: FastifyInstance) {
       const remis = await tx.dotation.aggregate({ _sum: { quantite: true }, where: { typeId: t.id, renduLe: null } });
       const dispo = t.quantiteTotale - (remis._sum.quantite ?? 0);
       if (corps.quantite > dispo) throw new ErreurMetier(409, `Il ne reste que ${dispo} « ${t.nom} » en stock.`);
-      const montant = t.prix * corps.quantite;
+      // Le prix est dans sa devise (CDF ou USD…) : on compte en francs au taux du jour.
+      const devisePrix = await tx.devise.findUnique({ where: { code: t.prixDevise } });
+      if (!devisePrix) throw new ErreurMetier(409, `La devise ${t.prixDevise} du prix de « ${t.nom} » n’existe plus.`);
+      const montantDevisePrix = Math.round(t.prix * corps.quantite * 100) / 100;
+      const montant = devisePrix.code === 'CDF' ? Math.round(montantDevisePrix) : Math.round(montantDevisePrix * devisePrix.taux);
 
       let paiementId: string | null = null;
       if (corps.reglement === 'CREDIT') {
@@ -184,7 +199,8 @@ export async function equipementsGestion(app: FastifyInstance) {
       } else {
         const devise = await tx.devise.findUnique({ where: { code: corps.devise } });
         if (!devise || !devise.active) throw new ErreurMetier(400, `La devise ${corps.devise} n’est pas dans la liste des devises actives.`);
-        const enDevise = devise.code === 'CDF' ? montant : Math.round((montant / devise.taux) * 100) / 100;
+        // Payé dans la devise du prix : le montant exact ; sinon converti au taux du jour.
+        const enDevise = devise.code === devisePrix.code ? montantDevisePrix : devise.code === 'CDF' ? montant : Math.round((montant / devise.taux) * 100) / 100;
         const p = await tx.paiement.create({
           data: {
             reference: await prochaineReference(tx, 'PM'),
@@ -202,7 +218,7 @@ export async function equipementsGestion(app: FastifyInstance) {
       }
       await tx.typeEquipement.update({ where: { id: t.id }, data: { quantiteTotale: { decrement: corps.quantite } } });
       await tx.vente.create({
-        data: { typeId: t.id, menageId: menage.id, quantite: corps.quantite, prixUnitaire: t.prix, montant, reglement: corps.reglement, paiementId, agentId: agent.id },
+        data: { typeId: t.id, menageId: menage.id, quantite: corps.quantite, prixUnitaire: t.prix, prixDevise: t.prixDevise, montant, reglement: corps.reglement, paiementId, agentId: agent.id },
       });
     });
     return reply.status(201).send({ data: await etat() });

@@ -1,5 +1,6 @@
 'use client';
 
+import { InstallerApp } from '@/components/InstallerApp';
 import { useState } from 'react';
 import { FormulaireMotDePasse } from '@/components/auth/FormulaireMotDePasse';
 import { textesMenage } from '@/components/auth/textes';
@@ -89,6 +90,7 @@ export function VueProfil({ ctx, onSortie }: { ctx: Contexte; onSortie: () => vo
       </section>
 
       <PositionMoi ctx={ctx} />
+      <InstallerApp langue={ctx.locale} nomApp="My BENIME" />
 
       <CartePush appel={appeler} textes={t.profil.push} />
 

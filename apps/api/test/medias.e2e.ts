@@ -98,7 +98,7 @@ try {
   pub = await appel('GET', '/realisations');
   const vue = pub.corps.data.find((x: any) => x.id === idPaire);
   assert.ok(vue && vue.photoAvant && vue.photoApres);
-  assert.deepEqual(Object.keys(vue).sort(), ['date', 'id', 'legende', 'lieu', 'photoApres', 'photoAvant']);
+  assert.deepEqual(Object.keys(vue).sort(), ['date', 'id', 'legende', 'lieu', 'photoApres', 'photoAvant', 'video']);
   ok('site public : publiee + deux photos = visible, sans champ interne');
   r = await appel('PATCH', `/gestion/realisations/${idPaire}`, { publiee: false }, t);
   pub = await appel('GET', '/realisations');

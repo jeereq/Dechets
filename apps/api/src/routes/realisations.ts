@@ -12,7 +12,7 @@ export async function realisationsRoutes(app: FastifyInstance) {
       where: { publiee: true, photoAvant: { not: null }, photoApres: { not: null } },
       orderBy: { date: 'desc' },
       take: 24,
-      select: { id: true, lieu: true, date: true, legende: true, photoAvant: true, photoApres: true },
+      select: { id: true, lieu: true, date: true, legende: true, photoAvant: true, photoApres: true, video: true },
     });
 
     reply.header('cache-control', 'public, max-age=60');
@@ -24,6 +24,7 @@ export async function realisationsRoutes(app: FastifyInstance) {
         legende: r.legende,
         photoAvant: r.photoAvant as string,
         photoApres: r.photoApres as string,
+        video: r.video,
       })),
     });
   });

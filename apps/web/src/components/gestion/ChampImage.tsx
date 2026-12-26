@@ -10,8 +10,11 @@ const TYPES = TYPES_IMAGE;
 const TAILLE_MAX = IMAGE_MAX;
 
 /** Envoie le fichier directement à Cloudinary, avec une signature demandée à l'API (le secret reste sur le serveur). */
-async function envoyerVersCloudinary(fichier: File, dossier: 'equipe' | 'realisations' | 'personnel' | 'actualites', genre: 'image' | 'video' = 'image'): Promise<string> {
-  const s = await g<SignatureEnvoi>('/medias/signature', { corps: { dossier } });
+export type DossierImage = 'equipe' | 'realisations' | 'personnel' | 'actualites' | 'passages';
+
+async function envoyerVersCloudinary(fichier: File, dossier: DossierImage, genre: 'image' | 'video' = 'image'): Promise<string> {
+  // Les photos d'évacuation ont leur propre signature (droit des tournées, pas du site).
+  const s = dossier === 'passages' ? await g<SignatureEnvoi>('/passages/photos/signature', { corps: {} }) : await g<SignatureEnvoi>('/medias/signature', { corps: { dossier } });
   try {
     return await envoyer(fichier, s, genre);
   } catch (e) {
@@ -35,7 +38,7 @@ export function ChampImage({
   libelle: string;
   valeur: string | null;
   onChange: (adresse: string) => void | Promise<void>;
-  dossier: 'equipe' | 'realisations' | 'personnel' | 'actualites';
+  dossier: DossierImage;
   desactive?: boolean;
 }) {
   const id = useId();
@@ -117,11 +120,13 @@ export function ChampVideo({
   valeur,
   onChange,
   desactive = false,
+  dossier = 'actualites',
 }: {
   libelle: string;
   valeur: string | null;
   onChange: (adresse: string) => void | Promise<void>;
   desactive?: boolean;
+  dossier?: 'actualites' | 'realisations';
 }) {
   const id = useId();
   const [envoi, setEnvoi] = useState(false);
@@ -140,7 +145,7 @@ export function ChampVideo({
     setEnvoi(true);
     setErreur(null);
     try {
-      await onChange(await envoyerVersCloudinary(fichier, 'actualites', 'video'));
+      await onChange(await envoyerVersCloudinary(fichier, dossier, 'video'));
     } catch (e) {
       setErreur(e instanceof Error && !('statut' in e) ? e.message : texteErreurGestion(e));
     } finally {

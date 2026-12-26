@@ -7,7 +7,7 @@ import { GalerieTravaux } from '@/components/GalerieTravaux';
 import { PiedDePage } from '@/components/PiedDePage';
 import { TitrePage } from '@/components/TitrePage';
 import { getRealisations } from '@/lib/api';
-import { imageOptimisee } from '@/lib/images';
+import { afficheVideo, imageOptimisee, videoOptimisee } from '@/lib/images';
 import { estLocale, getDictionnaire } from '@/lib/i18n';
 import { metaPage } from '@/lib/seo';
 import type { Metadata } from 'next';
@@ -122,6 +122,7 @@ export default async function Travaux({ params }: { params: Promise<{ locale: st
                     legende={r.legende}
                     avant={r.photoAvant}
                     apres={r.photoApres}
+                    video={r.video ?? null}
                     etiquettes={{ avant: t.travaux.avant, apres: t.travaux.apres }}
                   />
                 ))}
@@ -147,6 +148,7 @@ function PaireAvantApres({
   legende,
   avant,
   apres,
+  video,
   etiquettes,
 }: {
   lieu: string;
@@ -154,6 +156,7 @@ function PaireAvantApres({
   legende: string | null;
   avant: string;
   apres: string;
+  video: string | null;
   etiquettes: { avant: string; apres: string };
 }) {
   const photo = (src: string, etiquette: string) => (
@@ -189,6 +192,17 @@ function PaireAvantApres({
         {photo(avant, etiquettes.avant)}
         {photo(apres, etiquettes.apres)}
       </div>
+      {video ? (
+        <video
+          src={videoOptimisee(video)}
+          poster={afficheVideo(video)}
+          controls
+          playsInline
+          preload="none"
+          aria-label={lieu}
+          style={{ width: '100%', borderRadius: 'var(--r)', background: '#0b2a18', maxHeight: 360 }}
+        />
+      ) : null}
       <strong style={{ fontSize: 19 }}>{lieu}</strong>
       <span className="discret">{date}</span>
       {legende ? <span>{legende}</span> : null}

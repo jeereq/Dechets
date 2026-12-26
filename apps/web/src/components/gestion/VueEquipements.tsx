@@ -19,18 +19,23 @@ const CATEGORIES: Array<{ id: Categorie; titre: string; detail: string }> = [
   { id: 'EPI', titre: trad('Protection'), detail: trad('Gilet, gants, bottes, masque, casque') },
   { id: 'OUTIL', titre: trad('Outil'), detail: trad('Pelle, balai, râteau, bac, brouette') },
   { id: 'TENUE', titre: trad('Tenue'), detail: trad('Polo, képi, t-shirt aux couleurs de BENIME') },
-  { id: 'FOURNITURE', titre: trad('Fournitures'), detail: trad('Sachets poubelle… vendus aux abonnés') },
+  { id: 'FOURNITURE', titre: trad('Fournitures'), detail: trad('Sachets, bacs poubelles… vendus aux abonnés') },
 ];
+
+/** Un prix de fourniture dans sa devise : « 2 500 FC », « 1,5 USD ». */
+const prixFourniture = (montant: number, devise = 'CDF') =>
+  devise === 'CDF' ? formaterPrix(montant) : `${montant.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} ${devise}`;
 
 /** Créer ou modifier une sorte d'équipement du stock. */
 function FormulaireType({ ctx, type, onFermer, onFini }: { ctx: ContexteGestion; type: Type | null; onFermer: () => void; onFini: (e: EquipementsGestion) => void }) {
   const { occupe, agir } = useAction(ctx);
-  const [s, setS] = useState({ nom: type?.nom ?? '', categorie: (type?.categorie ?? 'EPI') as Categorie, total: type ? String(type.quantiteTotale) : '', prix: type?.prix != null ? String(type.prix) : '' });
+  const { devises } = useDevises(ctx);
+  const [s, setS] = useState({ nom: type?.nom ?? '', categorie: (type?.categorie ?? 'EPI') as Categorie, total: type ? String(type.quantiteTotale) : '', prix: type?.prix != null ? String(type.prix).replace('.', ',') : '', prixDevise: type?.prixDevise ?? 'CDF' });
   const total = Number(s.total || 0);
   const trop = type ? total < type.enDotation : false;
   const vendu = s.categorie === 'FOURNITURE';
-  const prix = s.prix.trim() ? Math.round(Number(s.prix.replace(/\s/g, '').replace(',', '.'))) : null;
-  const prixInvalide = vendu && (prix === null || !Number.isFinite(prix) || prix < 1);
+  const prix = s.prix.trim() ? Number(s.prix.replace(/\s/g, '').replace(',', '.')) : null;
+  const prixInvalide = vendu && (prix === null || !Number.isFinite(prix) || prix <= 0);
 
   return (
     <ModaleFormulaire
@@ -41,7 +46,7 @@ function FormulaireType({ ctx, type, onFermer, onFini }: { ctx: ContexteGestion;
       desactive={s.nom.trim().length < 2 || trop || prixInvalide}
       onFermer={onFermer}
       onEnvoyer={() => {
-        const corps = { nom: s.nom, categorie: s.categorie, quantiteTotale: total, prix: vendu ? prix : null };
+        const corps = { nom: s.nom, categorie: s.categorie, quantiteTotale: total, prix: vendu ? prix : null, ...(vendu ? { prixDevise: s.prixDevise } : {}) };
         let etat: EquipementsGestion | null = null;
         void agir(
           async () => {
@@ -67,14 +72,24 @@ function FormulaireType({ ctx, type, onFermer, onFini }: { ctx: ContexteGestion;
           aide={type ? tradf('{0} remise(s) en ce moment : le total ne peut pas être plus bas.', type.enDotation) : undefined}
         />
         {vendu ? (
-          <ChampUnite
-            libelle={trad('Prix de vente à l’abonné')}
-            unite={trad('FC / pièce')}
-            valeur={s.prix}
-            onChange={(x) => setS({ ...s, prix: x })}
-            max={9}
-            aide={trad('Le prix payé par l’abonné pour une pièce (un sachet).')}
-          />
+          <div className="gs-prix-devise">
+            <ChampUnite
+              libelle={trad('Prix de vente à l’abonné')}
+              unite={tradf('{0} / pièce', s.prixDevise === 'CDF' ? 'FC' : s.prixDevise)}
+              valeur={s.prix}
+              onChange={(x) => setS({ ...s, prix: x.replace(/[^\d.,\s]/g, '') })}
+              max={9}
+              aide={trad('Le prix payé par l’abonné pour une pièce.')}
+            />
+            <label>
+              {trad('Devise')}
+              <select className="gs-champ" value={s.prixDevise} onChange={(e) => setS({ ...s, prixDevise: e.target.value })}>
+                {(devises.length ? devises : [{ code: 'CDF' }]).map((d) => (
+                  <option key={d.code} value={d.code}>{d.code === 'CDF' ? trad('Francs (CDF)') : d.code === 'USD' ? trad('Dollars (USD)') : d.code}</option>
+                ))}
+              </select>
+            </label>
+          </div>
         ) : null}
       </div>
       {type ? (
@@ -196,8 +211,12 @@ function FormulaireVente({ ctx, etat, onFermer, onFini }: { ctx: ContexteGestion
   const [s, setS] = useState({ typeId: fournitures[0]?.id ?? '', code: '', quantite: '1', reglement: 'ESPECES' as 'ESPECES' | 'CREDIT', devise: '' });
   const type = fournitures.find((t) => t.id === s.typeId);
   const quantite = Number(s.quantite || 0);
-  const total = type?.prix ? type.prix * quantite : 0;
-  const devise = s.devise || parDefaut?.code || 'CDF';
+  // Le prix est dans sa devise : le total aussi, avec son équivalent en francs au taux du jour.
+  const devisePrix = type?.prixDevise ?? 'CDF';
+  const tauxPrix = devises.find((d) => d.code === devisePrix)?.taux ?? 1;
+  const totalDevisePrix = type?.prix ? Math.round(type.prix * quantite * 100) / 100 : 0;
+  const total = devisePrix === 'CDF' ? Math.round(totalDevisePrix) : Math.round(totalDevisePrix * tauxPrix);
+  const devise = s.devise || devisePrix || parDefaut?.code || 'CDF';
   const taux = devises.find((d) => d.code === devise)?.taux ?? 1;
   const trop = type ? quantite > type.disponible : false;
   const code = chercher ? (abonne?.code ?? '') : s.code.trim();
@@ -239,7 +258,7 @@ function FormulaireVente({ ctx, etat, onFermer, onFini }: { ctx: ContexteGestion
           <select className="gs-champ" value={s.typeId} onChange={(e) => setS({ ...s, typeId: e.target.value })} required>
             {fournitures.map((t) => (
               <option key={t.id} value={t.id} disabled={t.disponible < 1 || !t.prix}>
-                {t.nom} · {t.prix ? formaterPrix(t.prix) : trad('prix à fixer')} · {t.disponible} {trad('en stock')}
+                {t.nom} · {t.prix ? prixFourniture(t.prix, t.prixDevise) : trad('prix à fixer')} · {t.disponible} {trad('en stock')}
               </option>
             ))}
           </select>
@@ -272,8 +291,9 @@ function FormulaireVente({ ctx, etat, onFermer, onFini }: { ctx: ContexteGestion
             <>{trad('Seulement')}{' '}<strong>{type.disponible}</strong> {trad('en stock.')}</>
           ) : (
             <>
-              {trad('À payer :')}{' '}<strong>{formaterPrix(total)}</strong>
-              {s.reglement === 'ESPECES' && devise !== 'CDF' && taux > 0 ? <> {tradf('(soit {0} {1})', (Math.round((total / taux) * 100) / 100).toLocaleString(), devise)}</> : null}
+              {trad('À payer :')}{' '}<strong>{prixFourniture(totalDevisePrix, devisePrix)}</strong>
+              {devisePrix !== 'CDF' ? <> {tradf('(soit {0})', formaterPrix(total))}</> : null}
+              {s.reglement === 'ESPECES' && devise !== devisePrix && devise !== 'CDF' && taux > 0 ? <> {tradf('(soit {0} {1})', (Math.round((total / taux) * 100) / 100).toLocaleString('fr-FR'), devise)}</> : null}
               {s.reglement === 'CREDIT' && abonne && abonne.credit < total ? <><br />{tradf('Crédit de l’abonné : {0}, insuffisant.', formaterPrix(abonne.credit))}</> : null}
             </>
           )
@@ -328,7 +348,7 @@ export function OngletEquipements({ ctx }: { ctx: ContexteGestion }) {
                     <td><strong>{t.nom}</strong></td>
                     <td>
                       {CATEGORIE_EQUIPEMENT[t.categorie]}
-                      {t.categorie === 'FOURNITURE' ? <span className="gs-discret">{t.prix ? tradf('{0} la pièce', formaterPrix(t.prix)) : trad('prix à fixer')}</span> : null}
+                      {t.categorie === 'FOURNITURE' ? <span className="gs-discret">{t.prix ? tradf('{0} la pièce', prixFourniture(t.prix, t.prixDevise)) : trad('prix à fixer')}</span> : null}
                     </td>
                     <td className="gs-droite">{t.quantiteTotale}</td>
                     <td className="gs-droite">{t.enDotation}</td>
@@ -407,7 +427,7 @@ export function OngletEquipements({ ctx }: { ctx: ContexteGestion }) {
         <header className="gs-theme__tete gs-theme__tete--actions">
           <div>
             <h2>{trad('Vendu aux abonnés')}</h2>
-            <p className="gs-discret">{trad('Sachets poubelle et autres fournitures remis aux ménages contre paiement.')}</p>
+            <p className="gs-discret">{trad('Sachets, bacs poubelles et autres fournitures vendus aux abonnés.')}</p>
           </div>
           <BoutonAjout onClick={() => setModale({ quoi: 'vente' })}>{trad('Vendre à un abonné')}</BoutonAjout>
         </header>
@@ -425,7 +445,10 @@ export function OngletEquipements({ ctx }: { ctx: ContexteGestion }) {
                     <td><Personne nom={v.menage.nom} detail={v.menage.code} /></td>
                     <td>{v.type}</td>
                     <td className="gs-droite">{v.quantite}</td>
-                    <td className="gs-droite">{formaterPrix(v.montant)}</td>
+                    <td className="gs-droite">
+                      {v.prixDevise && v.prixDevise !== 'CDF' ? prixFourniture(Math.round(v.prixUnitaire * v.quantite * 100) / 100, v.prixDevise) : formaterPrix(v.montant)}
+                      {v.prixDevise && v.prixDevise !== 'CDF' ? <span className="gs-discret">{formaterPrix(v.montant)}</span> : null}
+                    </td>
                     <td>
                       {v.reglement === 'ESPECES' ? trad('Payé sur place') : trad('Sur son crédit')}
                       <span className="gs-discret">{[v.paiement?.reference, v.agent].filter(Boolean).join(' · ')}</span>

@@ -245,6 +245,7 @@ export function DetailTournee({ ctx, date, equipeId, onRetour }: { ctx: Contexte
                       {p.resultat ? RESULTAT_PASSAGE[p.resultat] : '—'}
                       {p.nbSacs != null ? <span className="gs-discret">{p.nbSacs} {trad('sac')}{p.nbSacs > 1 ? 's' : ''}</span> : null}
                       {nomsNatures(p.natures) ? <span className="gs-discret">{nomsNatures(p.natures)}</span> : null}
+                      {p.poidsKg != null ? <span className="gs-discret">{tradf('{0} kg', String(p.poidsKg).replace('.', ','))}{p.tri === 'TRIES' ? ` · ${trad('triés')}` : p.tri === 'EN_VRAC' ? ` · ${trad('en vrac')}` : ''}</span> : null}
                     </td>
                     <td>
                       <span className="gt-photos">
@@ -259,7 +260,7 @@ export function DetailTournee({ ctx, date, equipeId, onRetour }: { ctx: Contexte
                     </td>
                     <td className="gs-droite">
                       <span className="gs-actions-ligne gs-actions-ligne--fin">
-                        <ActionsPassage ctx={ctx} id={p.id} statut={p.statut} onFini={recharger} />
+                        <ActionsPassage ctx={ctx} id={p.id} statut={p.statut} nom={p.menage.nom} onFini={recharger} />
                         {p.statut === 'A_FAIRE' ? (
                           <Confirmer
                             libelle={trad('Retirer')}

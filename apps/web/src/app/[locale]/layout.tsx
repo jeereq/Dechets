@@ -1,3 +1,4 @@
+import { SCRIPT_INSTALLATION } from '@/lib/installation';
 import { Atkinson_Hyperlegible } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import { AssistantSite } from '@/components/aide/AssistantSite';
@@ -91,6 +92,8 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} className={police.variable}>
       <body style={{ fontFamily: 'var(--police), system-ui, sans-serif' }}>
+        {/* Garde l'invitation « Installer l'application » du navigateur pour la proposer dans l'espace. */}
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_INSTALLATION }} />
         <DonneesStructurees donnees={entreprise} />
         <ChargementEntete libelle={t.commun.chargement} fixe />
         <CarteDefs />

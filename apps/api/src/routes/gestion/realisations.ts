@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { exigerDroit } from '../../lib/acces.js';
 import { ErreurMetier, lire } from '../../lib/erreurs.js';
-import { imageFacultative } from '../../lib/medias.js';
+import { imageFacultative, videoFacultative } from '../../lib/medias.js';
 import { prisma } from '../../prisma.js';
 
 const corps = z.object({
@@ -12,6 +12,7 @@ const corps = z.object({
   legende: z.string().trim().max(400).nullable().optional(),
   photoAvant: imageFacultative,
   photoApres: imageFacultative,
+  video: videoFacultative,
   publiee: z.boolean().optional(),
 });
 

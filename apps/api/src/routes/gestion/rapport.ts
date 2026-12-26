@@ -129,7 +129,7 @@ export async function calculerRapport(mois: string, debiteurs = 15) {
       resultat: 'COLLECTE',
       statut: { in: ['FAIT', 'VALIDE'] },
     },
-    select: { natures: true, nbSacs: true },
+    select: { natures: true, nbSacs: true, poidsKg: true, tri: true },
   });
   const natures = await prisma.natureDechet.findMany({
     orderBy: [{ ordre: 'asc' }, { nomFr: 'asc' }],
@@ -144,6 +144,7 @@ export async function calculerRapport(mois: string, debiteurs = 15) {
         nomEn: n.nomEn,
         collectes: l.length,
         sacs: l.reduce((t, c) => t + (c.nbSacs ?? 0), 0),
+        poidsKg: Math.round(l.reduce((t, c) => t + (c.poidsKg ?? 0), 0) * 10) / 10,
       };
     })
     .filter((n) => n.collectes > 0)
@@ -285,6 +286,11 @@ export async function calculerRapport(mois: string, debiteurs = 15) {
       collectes: collectes.length,
       sacs: collectes.reduce((t, c) => t + (c.nbSacs ?? 0), 0),
       sansNature: collectes.filter((c) => c.natures.length === 0).length,
+      // Poids noté (estimé ou pesé) et déchets remis triés ou en vrac.
+      poidsKg: Math.round(collectes.reduce((t, c) => t + (c.poidsKg ?? 0), 0) * 10) / 10,
+      avecPoids: collectes.filter((c) => c.poidsKg != null).length,
+      tries: collectes.filter((c) => c.tri === 'TRIES').length,
+      enVrac: collectes.filter((c) => c.tri === 'EN_VRAC').length,
       parNature,
     },
   };

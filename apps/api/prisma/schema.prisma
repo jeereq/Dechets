@@ -183,15 +183,20 @@ enum Vehicule {
 }
 
 model Equipe {
-  id        String   @id @default(cuid())
-  nom       String // « Equipe 1 »
-  vehicule  Vehicule @default(TRICYCLE)
-  jours     Int[] // 1 = lundi ... 7 = dimanche
-  communeId String?
-  commune   Commune? @relation(fields: [communeId], references: [id])
+  id             String        @id @default(cuid())
+  nom            String // « Equipe 1 »
+  vehicule       Vehicule      @default(TRICYCLE)
+  /// Le véhicule précis du parc qu'utilise l'équipe d'habitude (son type devient celui de l'équipe).
+  vehiculeParcId String?
+  vehiculeParc   VehiculeParc? @relation("VehiculeHabituel", fields: [vehiculeParcId], references: [id], onDelete: SetNull)
+  /// Équipe supprimée alors qu'elle avait un historique : cachée partout, son historique reste.
+  archiveeLe     DateTime?
+  jours          Int[] // 1 = lundi ... 7 = dimanche
+  communeId      String?
+  commune        Commune?      @relation(fields: [communeId], references: [id])
   /// Secteur de l'équipe dans sa commune : quartiers et avenues couverts (vides = toute la commune).
-  quartiers String[] @default([])
-  avenues   String[] @default([])
+  quartiers      String[]      @default([])
+  avenues        String[]      @default([])
 
   membres      Personnel[]
   menages      Menage[]
@@ -205,20 +210,22 @@ model Equipe {
 }
 
 model Personnel {
-  id        String  @id @default(cuid())
-  nom       String
-  telephone String  @unique
+  id         String    @id @default(cuid())
+  nom        String
+  telephone  String    @unique
   /// Fonction de base, recopiée du rôle (planning, application terrain).
-  poste     Poste
-  roleId    String?
-  role      Role?   @relation(fields: [roleId], references: [id])
+  poste      Poste
+  roleId     String?
+  role       Role?     @relation(fields: [roleId], references: [id])
   /// Photo de profil (Cloudinary).
-  photo     String?
+  photo      String?
   /// Adresse e-mail professionnelle (facultative).
-  email     String?
-  actif     Boolean @default(true)
-  equipeId  String?
-  equipe    Equipe? @relation(fields: [equipeId], references: [id])
+  email      String?
+  /// Personne supprimée alors qu'elle avait un historique : cachée partout, son nom reste sur ses anciens passages.
+  supprimeLe DateTime?
+  actif      Boolean   @default(true)
+  equipeId   String?
+  equipe     Equipe?   @relation(fields: [equipeId], references: [id])
 
   passagesFaits     Passage[]           @relation("PassageAgent")
   passagesValides   Passage[]           @relation("PassageValidateur")
@@ -382,11 +389,12 @@ model VehiculeParc {
   assuranceLe    DateTime?      @db.Date // fin de validite de l'assurance
   controleLe     DateTime?      @db.Date // fin de validite du controle technique
 
-  kilometrage     Int? // dernier releve du compteur
-  affectations    Affectation[]
-  incidents       Incident[]
-  entretiens      Entretien[]
-  achatsCarburant AchatCarburant[]
+  kilometrage        Int? // dernier releve du compteur
+  affectations       Affectation[]
+  equipesHabituelles Equipe[]         @relation("VehiculeHabituel")
+  incidents          Incident[]
+  entretiens         Entretien[]
+  achatsCarburant    AchatCarburant[]
 
   creeLe    DateTime @default(now())
   modifieLe DateTime @updatedAt
@@ -510,8 +518,9 @@ model TypeEquipement {
   nom            String              @unique
   categorie      CategorieEquipement @default(EPI)
   quantiteTotale Int                 @default(0)
-  /// Prix de vente unitaire en francs (fournitures vendues aux abonnés).
-  prix           Int?
+  /// Prix de vente unitaire (fournitures vendues aux abonnés), dans la devise `prixDevise` (CDF ou USD…).
+  prix           Float?
+  prixDevise     String              @default("CDF")
   dotations      Dotation[]
   ventes         Vente[]
   creeLe         DateTime            @default(now())
@@ -542,6 +551,12 @@ model Dotation {
   @@index([typeId])
 }
 
+/// Les déchets remis à l'équipe : déjà triés par l'abonné, ou en vrac.
+enum TriDechets {
+  TRIES
+  EN_VRAC
+}
+
 enum ResultatPassage {
   COLLECTE
   PERSONNE_SUR_PLACE
@@ -569,6 +584,9 @@ model Passage {
   nbSacs     Int?
   /// Natures des déchets collectés (identifiants de NatureDechet).
   natures    String[]         @default([])
+  /// Poids estimé ou pesé (kg) et état des déchets (triés ou en vrac).
+  poidsKg    Float?
+  tri        TriDechets?
   photoAvant String?
   photoApres String?
 
@@ -667,6 +685,8 @@ model Realisation {
   legende    String?
   photoAvant String?
   photoApres String?
+  /// Courte vidéo (60 s au plus, Cloudinary), facultative.
+  video      String?
   publiee    Boolean  @default(false)
 
   creeLe    DateTime @default(now())
@@ -838,7 +858,8 @@ model Vente {
   menageId     String
   menage       Menage         @relation(fields: [menageId], references: [id])
   quantite     Int
-  prixUnitaire Int
+  prixUnitaire Float // dans la devise du prix
+  prixDevise   String         @default("CDF")
   montant      Int // en francs
   reglement    ReglementVente
   paiementId   String?        @unique

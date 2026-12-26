@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { g, type MembreSiteGestion } from '@/lib/gestion-api';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
 import { ChampImage } from './ChampImage';
-import { BoutonAjout, Chargement, Confirmer, EnTete, Etat, ModaleFormulaire, Personne, Vide, usePageLocale } from './Petits';
+import { Avatar, BoutonAjout, Chargement, Confirmer, EnTete, Etat, ModaleFormulaire, Personne, Vide, usePageLocale } from './Petits';
+import { Lignes, Tiroir } from './Fiche';
+import { imageOptimisee } from '@/lib/images';
 import { trad, tradf } from '@/lib/i18n-gestion';
 
 type Valeurs = {
@@ -92,6 +94,7 @@ export function VueEquipeSite({ ctx }: { ctx: ContexteGestion }) {
   const gere = ctx.peut('site.gerer');
   const [ajout, setAjout] = useState(false);
   const [edition, setEdition] = useState<string | null>(null);
+  const [vue, setVue] = useState<string | null>(null);
   const { visibles, barre } = usePageLocale(donnees);
   const debut = donnees ? donnees.indexOf(visibles[0]!) : 0;
 
@@ -180,7 +183,9 @@ export function VueEquipeSite({ ctx }: { ctx: ContexteGestion }) {
             <li key={m.id} className="gs-demande">
                 <>
                   <div className="gs-demande__tete">
-                    <Personne nom={m.nom} photo={m.photo} detail={`${m.fonctionFr}${m.fonctionEn ? ` · ${m.fonctionEn}` : ''}`} />
+                    <button type="button" className="gs-personne-lien" onClick={() => setVue(m.id)} aria-label={tradf('Voir le profil de {0}', m.nom)}>
+                      <Personne nom={m.nom} photo={m.photo} detail={`${m.fonctionFr}${m.fonctionEn ? ` · ${m.fonctionEn}` : ''}`} />
+                    </button>
                     <Etat statut={m.visible ? 'VALIDE' : 'RECUE'} libelle={m.visible ? trad('Affichée sur le site') : trad('Masquée')} />
                   </div>
                   {m.presentationFr ? <p className="gs-demande__corps">{m.presentationFr}</p> : null}
@@ -217,6 +222,44 @@ export function VueEquipeSite({ ctx }: { ctx: ContexteGestion }) {
         </ul>
       )}
       {barre}
+      {(() => {
+        const m = vue ? donnees?.find((x) => x.id === vue) : undefined;
+        if (!m) return null;
+        return (
+          <Tiroir
+            etiquette={trad('Profil de la personne')}
+            titre={
+              <span className="gs-tiroir__titre-photo">
+                <Avatar nom={m.nom} photo={m.photo} taille={48} />
+                {m.nom}
+              </span>
+            }
+            sousTitre={m.fonctionFr}
+            etat={<Etat statut={m.visible ? 'VALIDE' : 'RECUE'} libelle={m.visible ? trad('Affichée sur le site') : trad('Masquée')} />}
+            onFermer={() => setVue(null)}
+            actions={
+              gere ? (
+                <button type="button" className="gs-bouton gs-bouton--plein" onClick={() => { setVue(null); setEdition(m.id); setAjout(false); }}>
+                  {trad('Modifier')}
+                </button>
+              ) : undefined
+            }
+          >
+            {m.photo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className="gs-profil-photo" src={imageOptimisee(m.photo, 640, 640)} alt={m.nom} />
+            ) : null}
+            <Lignes
+              lignes={[
+                [trad('Fonction'), m.fonctionFr],
+                [trad('Fonction (anglais)'), m.fonctionEn || null],
+                [trad('Présentation'), m.presentationFr || null],
+                [trad('Présentation (anglais)'), m.presentationEn || null],
+              ]}
+            />
+          </Tiroir>
+        );
+      })()}
     </>
   );
 }

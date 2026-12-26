@@ -1,4 +1,6 @@
-import { naturesActives, naturesValides } from '../lib/natures.js';
+import { naturesActives } from '../lib/natures.js';
+import { corpsEvacuation, donneesEvacuation } from '../lib/evacuation.js';
+import { preparerEnvoi } from '../lib/cloudinary.js';
 import { emailFacultatif } from '../lib/email.js';
 import { noter } from '../lib/journal.js';
 import type { FastifyInstance } from 'fastify';
@@ -36,11 +38,7 @@ async function equipeDuJour(agent: { id: string; equipeId: string | null }, jour
 
 const RESULTATS = ['COLLECTE', 'PERSONNE_SUR_PLACE', 'ACCES_IMPOSSIBLE', 'DECHETS_REFUSES', 'RIEN_A_PRENDRE'] as const;
 
-const corpsMarquage = z.object({
-  resultat: z.enum(RESULTATS),
-  nbSacs: z.number().int().min(1).max(200).optional(),
-  natures: z.array(z.string().min(1).max(40)).max(20).optional(),
-});
+const corpsMarquage = corpsEvacuation;
 
 /**
  * Application de terrain. Les chauffeurs et eboueurs notent leurs passages, les
@@ -446,7 +444,7 @@ export async function terrainRoutes(app: FastifyInstance) {
         select: { menageId: true, reference: true, natures: true },
       }),
       estChef
-        ? prisma.equipe.findMany({ orderBy: { nom: 'asc' }, select: { id: true, nom: true } })
+        ? prisma.equipe.findMany({ where: { archiveeLe: null }, orderBy: { nom: 'asc' }, select: { id: true, nom: true } })
         : Promise.resolve([] as Array<{ id: string; nom: string }>),
     ]);
 
@@ -459,6 +457,10 @@ export async function terrainRoutes(app: FastifyInstance) {
       resultat: p.resultat,
       nbSacs: p.nbSacs,
       natures: p.natures,
+      poidsKg: p.poidsKg,
+      tri: p.tri,
+      photoAvant: p.photoAvant,
+      photoApres: p.photoApres,
       demande: parMenage.get(p.menageId) ?? null,
       naturesDemandees: naturesDemandees.get(p.menageId) ?? [],
       menage: p.menage,
@@ -484,16 +486,19 @@ export async function terrainRoutes(app: FastifyInstance) {
    * pas valide, et refaire un passage qu'il a refuse. Rejouer la meme requete
    * (mauvais reseau, envoi en double) donne le meme resultat.
    */
+  /** Photos avant / après d'une évacuation : l'API signe, le téléphone envoie directement à Cloudinary. */
+  app.post('/photos/signature', collecte, async (_request, reply) => {
+    const envoi = preparerEnvoi('passages');
+    if (!envoi) throw new ErreurMetier(503, "L'envoi de photos n'est pas encore disponible.");
+    return reply.send({ data: envoi });
+  });
+
   app.post('/passages/:id/marquer', collecte, async (request, reply) => {
     const agent = agentDe(request);
     const { id } = lire(z.object({ id: z.string().min(1) }), request.params);
     const corps = lire(corpsMarquage, request.body);
 
-    if (corps.resultat === 'COLLECTE' && !corps.nbSacs) {
-      throw new ErreurMetier(400, 'Indiquez le nombre de sacs collectés.');
-    }
-
-    const natures = corps.resultat === 'COLLECTE' ? await naturesValides(corps.natures) : [];
+    const donnees = await donneesEvacuation(corps, { sacsObligatoires: true });
     const passage = await prisma.passage.findUnique({ where: { id }, select: { equipeId: true, date: true, statut: true } });
     if (!passage) throw new ErreurMetier(404, 'Passage introuvable.');
     if (!estChefPoste(agent.poste) && passage.equipeId !== (await equipeDuJour(agent, passage.date.toISOString().slice(0, 10)))) {
@@ -510,9 +515,7 @@ export async function terrainRoutes(app: FastifyInstance) {
       where: { id, statut: { in: ['A_FAIRE', 'FAIT', 'REFUSE'] } },
       data: {
         statut: 'FAIT',
-        resultat: corps.resultat,
-        nbSacs: corps.resultat === 'COLLECTE' ? (corps.nbSacs ?? null) : null,
-        natures,
+        ...donnees,
         agentId: agent.id,
       },
     });

@@ -226,8 +226,9 @@ export async function planningGestion(app: FastifyInstance) {
 
     const [equipes, vehicules, personnel, affectations] = await Promise.all([
       prisma.equipe.findMany({
+        where: { archiveeLe: null },
         orderBy: { nom: 'asc' },
-        include: { membres: { where: { actif: true }, select: { id: true, nom: true, poste: true } } },
+        include: { membres: { where: { actif: true }, select: { id: true, nom: true, poste: true } }, vehiculeParc: { select: { id: true, nom: true } } },
       }),
       prisma.vehiculeParc.findMany({ orderBy: { nom: 'asc' } }),
       prisma.personnel.findMany({
@@ -276,6 +277,7 @@ export async function planningGestion(app: FastifyInstance) {
             id: e.id,
             nom: e.nom,
             vehiculeHabituel: e.vehicule,
+            vehiculeParcHabituel: e.vehiculeParc,
             travaille: e.jours.includes(iso),
             membresHabituels: e.membres,
             affectation: a

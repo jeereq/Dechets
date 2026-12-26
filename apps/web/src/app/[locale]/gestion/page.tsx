@@ -11,6 +11,7 @@ export function generateStaticParams() {
 export const metadata: Metadata = {
   title: 'Back-office',
   robots: { index: false, follow: false },
+  manifest: '/gestion.webmanifest',
 };
 
 export default async function GestionPage({ params }: { params: Promise<{ locale: string }> }) {

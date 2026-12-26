@@ -131,6 +131,8 @@ export interface PlanningEquipe {
   id: string;
   nom: string;
   vehiculeHabituel: 'CAMION' | 'TRICYCLE';
+  /** Le véhicule précis du parc qu'utilise l'équipe d'habitude. */
+  vehiculeParcHabituel?: { id: string; nom: string } | null;
   travaille: boolean;
   membresHabituels: Array<{ id: string; nom: string; poste: string }>;
   affectation: null | {
@@ -176,7 +178,7 @@ export interface IncidentGestion {
 }
 
 export interface EquipementsGestion {
-  types: Array<{ id: string; nom: string; categorie: CategorieEquipement; prix: number | null; quantiteTotale: number; enDotation: number; disponible: number }>;
+  types: Array<{ id: string; nom: string; categorie: CategorieEquipement; prix: number | null; prixDevise?: string; quantiteTotale: number; enDotation: number; disponible: number }>;
   dotations: Array<{
     id: string;
     type: string;
@@ -194,6 +196,7 @@ export interface EquipementsGestion {
     menage: { id: string; code: string; nom: string };
     quantite: number;
     prixUnitaire: number;
+    prixDevise?: string;
     montant: number;
     reglement: 'ESPECES' | 'CREDIT';
     paiement: { reference: string; montantDevise: number | null; deviseCode: string | null } | null;
@@ -334,6 +337,10 @@ export interface DemandeGestion {
   rappelLe?: string | null;
   /** Ce que l'abonné a signalé avoir à évacuer. */
   natures?: string[];
+  poidsKg?: number | null;
+  tri?: 'TRIES' | 'EN_VRAC' | null;
+  photoAvant?: string | null;
+  photoApres?: string | null;
   creeLe: string;
   menage: {
     id: string;
@@ -353,6 +360,8 @@ export interface EquipeGestion {
   id: string;
   nom: string;
   vehicule: 'CAMION' | 'TRICYCLE';
+  /** Le véhicule précis du parc qu'elle utilise d'habitude. */
+  vehiculeParc?: { id: string; nom: string; plaque: string | null; type: 'CAMION' | 'TRICYCLE'; statut: string } | null;
   jours: number[];
   commune: { slug: string; nom: string } | null;
   /** Secteur dans la commune (vides : toute la commune). */
@@ -369,6 +378,10 @@ export interface PassageGestion {
   resultat: string | null;
   nbSacs: number | null;
   natures?: string[];
+  poidsKg?: number | null;
+  tri?: 'TRIES' | 'EN_VRAC' | null;
+  photoAvant?: string | null;
+  photoApres?: string | null;
   menage: {
     id: string;
     code: string;
@@ -424,6 +437,8 @@ export interface DetailTournee {
     resultat: string | null;
     nbSacs: number | null;
     natures?: string[];
+    poidsKg?: number | null;
+    tri?: 'TRIES' | 'EN_VRAC' | null;
     photoAvant: string | null;
     photoApres: string | null;
     noteLe: string | null;
@@ -472,6 +487,7 @@ export interface MembrePersonnel {
   email?: string | null;
   actif: boolean;
   equipe: { id: string; nom: string } | null;
+  creeLe?: string;
 }
 
 /** Un rôle : un nom, une fonction de base et des droits (Réglages › Rôles). */
@@ -525,6 +541,7 @@ export interface RealisationGestion {
   legende: string | null;
   photoAvant: string | null;
   photoApres: string | null;
+  video?: string | null;
   publiee: boolean;
 }
 

@@ -54,6 +54,8 @@ export interface RealisationPublique {
   legende: string | null;
   photoAvant: string;
   photoApres: string;
+  /** Courte vidéo du chantier, facultative. */
+  video?: string | null;
 }
 
 /** Avant/après publiés depuis le back-office. Vide si l'API est arrêtée : la section disparaît. */

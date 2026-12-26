@@ -89,8 +89,8 @@ export function FormulaireAbonne({ ctx, onFermer, onCree }: { ctx: ContexteGesti
       <Section titre={trad('Identité et adresse')}>
         <div className="gs-modale__deux">
           <label>
-            {trad('Nom du ménage')}
-            <input className="gs-champ" value={s.nom} onChange={(e) => maj('nom', e.target.value)} required minLength={2} maxLength={120} placeholder={trad('Ménage Kasongo')} autoFocus />
+            {trad('Nom de l’abonné')}
+            <input className="gs-champ" value={s.nom} onChange={(e) => maj('nom', e.target.value)} required minLength={2} maxLength={120} placeholder={trad('Famille Kasongo, Restaurant Le Palmier…')} autoFocus />
           </label>
           <label>
             {trad('Téléphone')}

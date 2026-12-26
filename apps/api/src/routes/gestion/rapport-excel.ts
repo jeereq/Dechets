@@ -25,6 +25,9 @@ const TEXTES = {
     evacuations: 'Évacuations validées',
     collectes: 'Collectes notées',
     sacs: 'Sacs collectés',
+    poids: 'Poids noté (kg)',
+    tries: 'Collectes triées',
+    enVrac: 'Collectes en vrac',
     jours: 'Encaissements par jour',
     jour: 'Jour',
     montant: 'Montant (FC)',
@@ -82,6 +85,9 @@ const TEXTES = {
     evacuations: 'Approved collections',
     collectes: 'Collections recorded',
     sacs: 'Bags collected',
+    poids: 'Recorded weight (kg)',
+    tries: 'Sorted collections',
+    enVrac: 'Unsorted collections',
     jours: 'Payments per day',
     jour: 'Day',
     montant: 'Amount (FC)',
@@ -214,13 +220,16 @@ export async function classeurRapport(r: Rapport, langue: Langue): Promise<Buffe
       [t.evacuations, r.evacuations.valides],
       [t.collectes, r.dechets.collectes],
       [t.sacs, r.dechets.sacs],
+      [t.poids, r.dechets.poidsKg],
+      [t.tries, r.dechets.tries],
+      [t.enVrac, r.dechets.enVrac],
     ],
     { largeurs: [40, 20] },
   );
   // Seules les lignes d'argent ont le format FC.
   for (const ligne of [4, 6, 8, 9]) resume.getCell(`B${ligne}`).numFmt = FC;
-  resume.getCell('A17').value = remplir(t.genere, kinshasa(new Date()).toISOString().slice(0, 10).split('-').reverse().join('/'));
-  resume.getCell('A17').font = { italic: true, color: { argb: 'FF5B6B61' } };
+  resume.getCell('A20').value = remplir(t.genere, kinshasa(new Date()).toISOString().slice(0, 10).split('-').reverse().join('/'));
+  resume.getCell('A20').font = { italic: true, color: { argb: 'FF5B6B61' } };
 
   feuille(t.jours, [t.jour, t.montant], e.parJour.map((j) => [new Date(Date.UTC(annee, m - 1, j.jour)), j.montant]), { montants: [2], dates: [1], total: true, largeurs: [14, 18] });
   feuille(t.moyens, [t.moyen, t.nombre, t.montant], e.parMode.map((l) => [lib(l.cle), l.nombre, l.montant]), { montants: [3], total: true, largeurs: [24, 12, 18] });
@@ -248,9 +257,9 @@ export async function classeurRapport(r: Rapport, langue: Langue): Promise<Buffe
   );
   const natures = feuille(
     t.natures,
-    [t.nature, t.nbCollectes, t.sacs],
-    r.dechets.parNature.map((n) => [langue === 'en' && n.nomEn ? n.nomEn : n.nomFr, n.collectes, n.sacs]),
-    { largeurs: [28, 14, 14] },
+    [t.nature, t.nbCollectes, t.sacs, t.poids],
+    r.dechets.parNature.map((n) => [langue === 'en' && n.nomEn ? n.nomEn : n.nomFr, n.collectes, n.sacs, n.poidsKg]),
+    { largeurs: [28, 14, 14, 16] },
   );
   natures.addRow([]);
   natures.addRow([t.sansNature, r.dechets.sansNature]);

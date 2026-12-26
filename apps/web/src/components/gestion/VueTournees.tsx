@@ -1,5 +1,6 @@
 'use client';
 
+import { imageOptimisee } from '@/lib/images';
 import { useNatures } from './VueNatures';
 import { useEffect, useState } from 'react';
 import { IconeGestion } from './IconesGestion';
@@ -13,11 +14,11 @@ import {
 import { ActionsPassage } from './ActionsPassage';
 import { DetailTournee } from './DetailTournee';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
-import { dateFr, JOURS, POSTES, RESULTAT_PASSAGE, STATUT_PASSAGE } from './libelles';
+import { dateFr, JOURS, POSTES, RESULTAT_PASSAGE, STATUT_PASSAGE, STATUT_VEHICULE } from './libelles';
 import { AjoutPassages } from './AjoutPassages';
 import { BoutonDetail, cliquable, Lignes, SectionDetail, Tiroir } from './Fiche';
 import { ChoixSecteur, RattacherSecteur } from './SecteurEquipe';
-import { BoutonAjout, Chargement, Chiffres, EnTete, Etat, ModaleFormulaire, Onglets, Personne, Vide, usePageLocale } from './Petits';
+import { BoutonAjout, Chargement, Chiffres, EnTete, Etat, ModaleFormulaire, Onglets, Personne, Vide, usePageLocale, Confirmer } from './Petits';
 import { trad, tradf } from '@/lib/i18n-gestion';
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
@@ -271,9 +272,10 @@ function Passages({ ctx, dateInitiale, equipeInitiale, detailInitial }: { ctx: C
                     {p.resultat ? RESULTAT_PASSAGE[p.resultat] : '—'}
                     {p.nbSacs != null ? <span className="gs-discret">{p.nbSacs} {trad('sac')}{p.nbSacs > 1 ? 's' : ''}</span> : null}
                       {nomsNatures(p.natures) ? <span className="gs-discret">{nomsNatures(p.natures)}</span> : null}
+                      {p.poidsKg != null ? <span className="gs-discret">{tradf('{0} kg', String(p.poidsKg).replace('.', ','))}{p.tri === 'TRIES' ? ` · ${trad('triés')}` : p.tri === 'EN_VRAC' ? ` · ${trad('en vrac')}` : ''}</span> : null}
                   </td>
                   <td className="gs-droite">
-                    <ActionsPassage ctx={ctx} id={p.id} statut={p.statut} onFini={recharger} />
+                    <ActionsPassage ctx={ctx} id={p.id} statut={p.statut} nom={p.menage.nom} onFini={recharger} />
                   </td>
                 </tr>
               ))}
@@ -307,7 +309,7 @@ function Passages({ ctx, dateInitiale, equipeInitiale, detailInitial }: { ctx: C
             onFermer={() => setPassageVu(null)}
             actions={
               <>
-                <ActionsPassage ctx={ctx} id={p.id} statut={p.statut} onFini={() => { setPassageVu(null); recharger(); }} />
+                <ActionsPassage ctx={ctx} id={p.id} statut={p.statut} nom={p.menage.nom} onFini={() => { setPassageVu(null); recharger(); }} />
                 <button type="button" className="gs-bouton" onClick={() => { setPassageVu(null); setDetail(p.equipe.id); }}>
                   {tradf('Voir l’évacuation de {0}', p.equipe.nom)}
                 </button>
@@ -325,9 +327,24 @@ function Passages({ ctx, dateInitiale, equipeInitiale, detailInitial }: { ctx: C
                 [trad('Résultat noté'), p.resultat ? RESULTAT_PASSAGE[p.resultat] ?? p.resultat : trad('Pas encore')],
                 [trad('Sacs'), p.nbSacs != null ? String(p.nbSacs) : null],
                 [trad('Nature des déchets'), nomsNatures(p.natures) || null],
+                [trad('Poids'), p.poidsKg != null ? tradf('{0} kg', String(p.poidsKg).replace('.', ',')) : null],
+                [trad('Déchets'), p.tri === 'TRIES' ? trad('Triés') : p.tri === 'EN_VRAC' ? trad('En vrac') : null],
                 [trad('Noté par'), p.agent?.nom ?? null],
               ]}
             />
+            {p.photoAvant || p.photoApres ? (
+              <div className="gs-photos-passage">
+                {(['photoAvant', 'photoApres'] as const).map((cle) =>
+                  p[cle] ? (
+                    <figure key={cle}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <a href={p[cle]!} target="_blank" rel="noreferrer"><img src={imageOptimisee(p[cle]!, 480, 360)} alt={cle === 'photoAvant' ? trad('Photo avant') : trad('Photo après')} /></a>
+                      <figcaption>{cle === 'photoAvant' ? trad('Avant') : trad('Après')}</figcaption>
+                    </figure>
+                  ) : null,
+                )}
+              </div>
+            ) : null}
           </Tiroir>
         );
       })()}
@@ -359,6 +376,8 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
 
   const [nom, setNom] = useState('');
   const [vehicule, setVehicule] = useState<'CAMION' | 'TRICYCLE'>('TRICYCLE');
+  const [vehiculeParcId, setVehiculeParcId] = useState('');
+  const { donnees: parc } = useCharge<Array<{ id: string; nom: string; plaque: string | null; type: 'CAMION' | 'TRICYCLE'; statut: string; equipesHabituelles: Array<{ id: string; nom: string }> }>>('/equipes/vehicules', ctx);
   const [jours, setJours] = useState<number[]>([]);
   const [communeSlug, setCommuneSlug] = useState('');
   const [secteur, setSecteur] = useState<{ quartiers: string[]; avenues: string[] }>({ quartiers: [], avenues: [] });
@@ -368,12 +387,14 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
     if (e === 'nouvelle') {
       setNom('');
       setVehicule('TRICYCLE');
+      setVehiculeParcId('');
       setJours([]);
       setCommuneSlug('');
       setSecteur({ quartiers: [], avenues: [] });
     } else {
       setNom(e.nom);
       setVehicule(e.vehicule);
+      setVehiculeParcId(e.vehiculeParc?.id ?? '');
       setJours(e.jours);
       setCommuneSlug(e.commune?.slug ?? '');
       setSecteur({ quartiers: e.quartiers ?? [], avenues: e.avenues ?? [] });
@@ -445,6 +466,7 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
             const corps = {
               nom,
               vehicule,
+              vehiculeParcId: vehiculeParcId || null,
               jours,
               communeSlug: communeSlug || null,
               // Le secteur n'a de sens que dans la commune de l'équipe.
@@ -468,9 +490,39 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
           <div className="gs-modale__deux">
             <label>
               {trad('Véhicule habituel')}
-              <select className="gs-champ" value={vehicule} onChange={(e) => setVehicule(e.target.value as 'CAMION' | 'TRICYCLE')}>
-                <option value="TRICYCLE">{trad('Tricycle')}</option>
-                <option value="CAMION">{trad('Camion')}</option>
+              <select
+                className="gs-champ"
+                value={vehiculeParcId || `type:${vehicule}`}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (v.startsWith('type:')) {
+                    setVehiculeParcId('');
+                    setVehicule(v.slice(5) as 'CAMION' | 'TRICYCLE');
+                  } else {
+                    setVehiculeParcId(v);
+                    const choisi = parc?.find((x) => x.id === v);
+                    if (choisi) setVehicule(choisi.type);
+                  }
+                }}
+              >
+                {(['TRICYCLE', 'CAMION'] as const).map((type) => (
+                  <optgroup key={type} label={type === 'CAMION' ? trad('Camions') : trad('Tricycles')}>
+                    {(parc ?? [])
+                      .filter((v) => v.type === type)
+                      .map((v) => {
+                        const autre = v.equipesHabituelles.find((x) => edition === 'nouvelle' || x.id !== edition?.id);
+                        return (
+                          <option key={v.id} value={v.id}>
+                            {v.nom}
+                            {v.plaque ? ` · ${v.plaque}` : ''}
+                            {v.statut !== 'DISPONIBLE' ? ` (${STATUT_VEHICULE[v.statut]?.toLowerCase() ?? v.statut})` : ''}
+                            {autre ? ` — ${tradf('déjà pour {0}', autre.nom)}` : ''}
+                          </option>
+                        );
+                      })}
+                    <option value={`type:${type}`}>{type === 'CAMION' ? trad('Un camion, sans préciser lequel') : trad('Un tricycle, sans préciser lequel')}</option>
+                  </optgroup>
+                ))}
               </select>
             </label>
             <label>
@@ -531,7 +583,7 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
             <li key={e.id} className="gs-demande gs-cliquable" {...cliquable(() => setEquipeVue(e.id), tradf('Voir le détail de {0}', e.nom))}>
               <div className="gs-demande__tete">
                 <strong>{e.nom}</strong>
-                <span className="gs-discret">{e.vehicule === 'CAMION' ? trad('Camion') : trad('Tricycle')}</span>
+                <span className="gs-discret">{e.vehiculeParc?.nom ?? (e.vehicule === 'CAMION' ? trad('Camion') : trad('Tricycle'))}</span>
               </div>
               <p className="gs-demande__corps">
                 {e.commune?.nom ?? trad('Sans commune')} · {e.menages} {trad('abonné')}{e.menages > 1 ? 's' : ''}
@@ -563,19 +615,37 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
           <Tiroir
             etiquette={trad('Détail de l’équipe')}
             titre={e.nom}
-            sousTitre={e.vehicule === 'CAMION' ? trad('Camion') : trad('Tricycle')}
+            sousTitre={e.vehiculeParc?.nom ?? (e.vehicule === 'CAMION' ? trad('Camion') : trad('Tricycle'))}
             onFermer={() => setEquipeVue(null)}
             actions={
-              <button
-                type="button"
-                className="gs-bouton gs-bouton--plein"
-                onClick={() => {
-                  setEquipeVue(null);
-                  ouvrir(e);
-                }}
-              >
-                {trad('Modifier')}
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="gs-bouton gs-bouton--plein"
+                  onClick={() => {
+                    setEquipeVue(null);
+                    ouvrir(e);
+                  }}
+                >
+                  {trad('Modifier')}
+                </button>
+                <Confirmer
+                  libelle={trad('Supprimer l’équipe')}
+                  question={tradf(
+                    'Supprimer {0} ? Ses {1} abonnés et ses {2} membres restent, sans équipe : vous les réattribuerez. Ses évacuations à venir sont retirées ; son historique est gardé.',
+                    e.nom,
+                    String(e.menages),
+                    String(e.membres.length),
+                  )}
+                  occupe={occupe}
+                  onConfirme={() =>
+                    void agir(() => g(`/equipes/${e.id}`, { methode: 'DELETE' }), tradf('{0} supprimée.', e.nom), () => {
+                      setEquipeVue(null);
+                      recharger();
+                    })
+                  }
+                />
+              </>
             }
           >
             <Lignes
@@ -586,7 +656,7 @@ function Equipes({ ctx }: { ctx: ContexteGestion }) {
                 [trad('Secteur'), e.commune && !e.quartiers?.length && !e.avenues?.length ? trad('Toute la commune') : null],
                 [trad('Jours de passage'), e.jours.length ? e.jours.map((j) => JOURS[j - 1]).join(', ') : trad('Aucun jour défini')],
                 [trad('Abonnés'), String(e.menages)],
-                [trad('Véhicule habituel'), e.vehicule === 'CAMION' ? trad('Camion') : trad('Tricycle')],
+                [trad('Véhicule habituel'), e.vehiculeParc ? `${e.vehiculeParc.nom}${e.vehiculeParc.plaque ? ` · ${e.vehiculeParc.plaque}` : ''}` : e.vehicule === 'CAMION' ? trad('Camion') : trad('Tricycle')],
               ]}
             />
             <RattacherSecteur equipe={e} onFini={recharger} />

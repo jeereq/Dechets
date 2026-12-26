@@ -67,7 +67,7 @@ export function ModaleInfosAbonne({ ctx, m, onFermer, onFini }: { ctx: ContexteG
       <Section titre={trad('Identité et adresse')}>
         <div className="gs-modale__deux">
           <label>
-            {trad('Nom du ménage')}
+            {trad('Nom de l’abonné')}
             <input className="gs-champ" value={s.nom} onChange={(e) => maj('nom', e.target.value)} required minLength={2} maxLength={120} autoFocus />
           </label>
           <label>

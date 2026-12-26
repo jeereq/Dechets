@@ -1,5 +1,6 @@
 'use client';
 
+import { InstallerApp } from '@/components/InstallerApp';
 import { CartePush, type TextesPush } from '@/components/push/CartePush';
 import { imageOptimisee } from '@/lib/images';
 import Link from 'next/link';
@@ -62,6 +63,7 @@ export function VueMoi({ ctx, locale }: { ctx: ContexteTerrain; locale: Locale }
       </section>
 
       <CarteEmail ctx={ctx} />
+      <InstallerApp nomApp="BENIME Terrain" />
 
       <CartePush appel={appelerPersonnel} textes={TEXTES_PUSH} />
 

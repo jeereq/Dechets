@@ -78,7 +78,7 @@ export async function tableauGestion(app: FastifyInstance) {
           }),
         [],
       ),
-      si('planning.gerer', () => prisma.equipe.findMany({ where: { jours: { has: jourSemaine } }, select: { id: true } }), []),
+      si('planning.gerer', () => prisma.equipe.findMany({ where: { jours: { has: jourSemaine }, archiveeLe: null }, select: { id: true } }), []),
       si('parc.gerer', () => prisma.incident.count({ where: { statut: 'OUVERT' } }), 0),
       si('parc.gerer', () => echeancesParc(), []),
     ]);

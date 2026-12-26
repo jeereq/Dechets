@@ -51,6 +51,10 @@ export interface PassageTerrain {
   resultat: Resultat | null;
   nbSacs: number | null;
   natures?: string[];
+  poidsKg?: number | null;
+  tri?: 'TRIES' | 'EN_VRAC' | null;
+  photoAvant?: string | null;
+  photoApres?: string | null;
   demande: string | null;
   /** Ce que l'abonné a signalé avoir à évacuer dans sa demande. */
   naturesDemandees?: string[];
@@ -153,8 +157,15 @@ export interface Marquage {
   resultat: Resultat;
   nbSacs?: number;
   natures?: string[];
+  poidsKg?: number | null;
+  tri?: 'TRIES' | 'EN_VRAC' | null;
+  photoAvant?: string;
+  photoApres?: string;
   le: string;
 }
+
+/** Ce que l'équipe note en plus du résultat. */
+export type DetailsEvacuation = Pick<Marquage, 'nbSacs' | 'natures' | 'poidsKg' | 'tri' | 'photoAvant' | 'photoApres'>;
 
 const CLE_ATTENTE = 'benime_terrain_attente';
 const CLE_CACHE = 'benime_terrain_cache';
@@ -210,7 +221,7 @@ export function avecAttente(tournee: Tournee): Tournee {
   const passages = tournee.passages.map((p) => {
     const m = attente.get(p.id);
     return m && p.statut !== 'VALIDE'
-      ? { ...p, statut: 'FAIT' as const, resultat: m.resultat, nbSacs: m.resultat === 'COLLECTE' ? (m.nbSacs ?? null) : null, natures: m.resultat === 'COLLECTE' ? (m.natures ?? []) : [], enAttente: true }
+      ? { ...p, statut: 'FAIT' as const, resultat: m.resultat, nbSacs: m.resultat === 'COLLECTE' ? (m.nbSacs ?? null) : null, natures: m.resultat === 'COLLECTE' ? (m.natures ?? []) : [], poidsKg: m.resultat === 'COLLECTE' ? (m.poidsKg ?? null) : null, tri: m.resultat === 'COLLECTE' ? (m.tri ?? null) : null, photoAvant: m.photoAvant ?? p.photoAvant ?? null, photoApres: m.photoApres ?? p.photoApres ?? null, enAttente: true }
       : p;
   });
   const compte = (s: string) => passages.filter((p) => p.statut === s).length;
@@ -228,7 +239,12 @@ export function avecAttente(tournee: Tournee): Tournee {
 
 function poster(m: Marquage) {
   return terrain(`/passages/${m.passageId}/marquer`, {
-    corps: { resultat: m.resultat, ...(m.resultat === 'COLLECTE' ? { nbSacs: m.nbSacs, natures: m.natures ?? [] } : {}) },
+    corps: {
+      resultat: m.resultat,
+      ...(m.resultat === 'COLLECTE' ? { nbSacs: m.nbSacs, natures: m.natures ?? [], poidsKg: m.poidsKg ?? null, tri: m.tri ?? null } : {}),
+      ...(m.photoAvant ? { photoAvant: m.photoAvant } : {}),
+      ...(m.photoApres ? { photoApres: m.photoApres } : {}),
+    },
   });
 }
 

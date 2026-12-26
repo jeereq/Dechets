@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { g, type EquipeGestion, type MembrePersonnel, type Poste, type RoleGestion } from '@/lib/gestion-api';
 import { ChampImage } from './ChampImage';
 import { useAction, useCharge, type ContexteGestion } from './contexte';
-import { BoutonAjout, Chargement, Chiffres, EnTete, Etat, ModaleFormulaire, Personne, Vide, usePageLocale } from './Petits';
+import { Avatar, BoutonAjout, Chargement, Chiffres, Confirmer, EnTete, Etat, ModaleFormulaire, Personne, Vide, usePageLocale } from './Petits';
+import { Lignes, Tiroir } from './Fiche';
+import { dateFr } from './libelles';
 import { trad, tradf } from '@/lib/i18n-gestion';
 
 const DIRECTION: Poste[] = ['ADMIN', 'SUPERVISEUR'];
@@ -16,6 +18,13 @@ export function VueEquipe({ ctx }: { ctx: ContexteGestion }) {
   const { visibles, barre } = usePageLocale(donnees);
   const { occupe, agir } = useAction(ctx);
   const [fiche, setFiche] = useState<MembrePersonnel | 'nouveau' | null>(null);
+  const [vue, setVue] = useState<string | null>(null);
+  const supprimable = (p: MembrePersonnel) => ctx.peut('personnel.supprimer') && p.id !== ctx.agent.id && (ctx.estAdmin || p.poste !== 'ADMIN');
+  const supprimer = (p: MembrePersonnel) =>
+    void agir(() => g<{ archive: boolean }>(`/personnel/${p.id}`, { methode: 'DELETE' }), tradf('{0} a été supprimé(e) de l’équipe.', p.nom), () => {
+      setVue(null);
+      recharger();
+    });
 
   // Rôles qu'on peut donner : pas de direction sans être administrateur, ni plus de droits que les siens.
   const donnables = (roles ?? []).filter(
@@ -53,6 +62,57 @@ export function VueEquipe({ ctx }: { ctx: ContexteGestion }) {
         />
       ) : null}
 
+      {(() => {
+        const p = vue ? donnees?.find((x) => x.id === vue) : undefined;
+        if (!p) return null;
+        return (
+          <Tiroir
+            etiquette={trad('Profil de la personne')}
+            titre={
+              <span className="gs-tiroir__titre-photo">
+                <Avatar nom={p.nom} photo={p.photo} taille={48} />
+                {p.nom}
+              </span>
+            }
+            sousTitre={p.role ? trad(p.role.nom) : undefined}
+            etat={<Etat statut={p.actif ? 'ACTIF' : 'RESILIE'} libelle={p.actif ? trad('Actif') : trad('Désactivé')} />}
+            onFermer={() => setVue(null)}
+            actions={
+              modifiable(p) ? (
+                <>
+                  <button type="button" className="gs-bouton gs-bouton--plein" onClick={() => { setVue(null); setFiche(p); }}>
+                    {trad('Modifier')}
+                  </button>
+                  {p.id !== ctx.agent.id ? (
+                    <button type="button" className="gs-bouton" disabled={occupe} onClick={() => void agir(() => g(`/personnel/${p.id}`, { methode: 'PATCH', corps: { actif: !p.actif } }), p.actif ? trad('Accès retiré.') : trad('Accès rétabli.'), recharger)}>
+                      {p.actif ? trad('Désactiver') : trad('Réactiver')}
+                    </button>
+                  ) : null}
+                  {supprimable(p) ? (
+                    <Confirmer
+                      libelle={trad('Supprimer')}
+                      question={tradf('Supprimer {0} de l’équipe ? Son accès est retiré et son numéro libéré ; son nom reste sur les évacuations et encaissements passés.', p.nom)}
+                      occupe={occupe}
+                      onConfirme={() => supprimer(p)}
+                    />
+                  ) : null}
+                </>
+              ) : undefined
+            }
+          >
+            <Lignes
+              lignes={[
+                [trad('Téléphone'), <a key="t" href={`tel:${p.telephone}`}>{p.telephone}</a>],
+                [trad('E-mail professionnel'), p.email ? <a key="e" href={`mailto:${p.email}`}>{p.email}</a> : null],
+                [trad('Rôle'), p.role ? trad(p.role.nom) : null],
+                [trad('Équipe'), p.equipe?.nom ?? trad('Aucune')],
+                [trad('Dans l’application depuis'), p.creeLe ? dateFr(p.creeLe) : null],
+              ]}
+            />
+          </Tiroir>
+        );
+      })()}
+
       {fiche ? (
         <FichePersonne
           ctx={ctx}
@@ -87,7 +147,11 @@ export function VueEquipe({ ctx }: { ctx: ContexteGestion }) {
             <tbody>
               {visibles.map((p) => (
                 <tr key={p.id} className={p.actif ? '' : 'gs-inactif'}>
-                  <td><Personne nom={p.nom} detail={p.email ? `${p.telephone} · ${p.email}` : p.telephone} photo={p.photo} /></td>
+                  <td>
+                    <button type="button" className="gs-personne-lien" onClick={() => setVue(p.id)} aria-label={tradf('Voir le profil de {0}', p.nom)}>
+                      <Personne nom={p.nom} detail={p.email ? `${p.telephone} · ${p.email}` : p.telephone} photo={p.photo} />
+                    </button>
+                  </td>
                   <td>{p.role ? trad(p.role.nom) : <span className="gs-discret">—</span>}</td>
                   <td>{p.equipe?.nom ?? <span className="gs-discret">{trad('Aucune')}</span>}</td>
                   <td><Etat statut={p.actif ? 'ACTIF' : 'RESILIE'} libelle={p.actif ? trad('Actif') : trad('Désactivé')} /></td>
@@ -106,6 +170,14 @@ export function VueEquipe({ ctx }: { ctx: ContexteGestion }) {
                           >
                             {p.actif ? trad('Désactiver') : trad('Réactiver')}
                           </button>
+                        ) : null}
+                        {supprimable(p) ? (
+                          <Confirmer
+                            libelle={trad('Supprimer')}
+                            question={tradf('Supprimer {0} de l’équipe ? Son accès est retiré et son numéro libéré ; son nom reste sur les évacuations et encaissements passés.', p.nom)}
+                            occupe={occupe}
+                            onConfirme={() => supprimer(p)}
+                          />
                         ) : null}
                       </span>
                     ) : gere ? (

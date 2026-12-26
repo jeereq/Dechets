@@ -1,5 +1,6 @@
 'use client';
 
+import { InstallerApp } from '@/components/InstallerApp';
 import { useState } from 'react';
 import { FormulaireMotDePasse } from '@/components/auth/FormulaireMotDePasse';
 import { textesPersonnel } from '@/components/auth/textes';
@@ -52,6 +53,7 @@ export function VueCompte({ ctx }: { ctx: ContexteGestion }) {
         </dl>
         <FormulaireEmail ctx={ctx} />
       </section>
+      <InstallerApp langue={langueGestion()} nomApp="BENIME Gestion" />
       <section className="gs-panneau">
         <h2 className="gs-panneau__titre">{textesPersonnel(langueGestion()).compte.titre}</h2>
         <FormulaireMotDePasse

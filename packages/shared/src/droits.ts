@@ -21,6 +21,7 @@ export const DROITS = [
   { id: 'site.gerer', groupe: 'Site et zones', libelle: 'Modifier les actualités, les réalisations et l’équipe dirigeante' },
   { id: 'personnel.voir', groupe: 'Administration', libelle: 'Équipe terrain : voir le personnel et la composition des équipes' },
   { id: 'personnel.gerer', groupe: 'Administration', libelle: 'Équipe terrain : ajouter, modifier et désactiver le personnel' },
+  { id: 'personnel.supprimer', groupe: 'Administration', libelle: 'Équipe terrain : supprimer une personne' },
   { id: 'parc.gerer', groupe: 'Administration', libelle: 'Parc : véhicules, pannes, entretien, carburant, équipements' },
   { id: 'reglages.gerer', groupe: 'Administration', libelle: 'Réglages : tarifs, devises, messages, chiffres du site' },
   { id: 'roles.gerer', groupe: 'Administration', libelle: 'Créer et modifier les rôles (droit de direction)' },
@@ -54,7 +55,7 @@ export const ROLES_DE_DEPART: Array<{ code: Fonction | 'COMMERCIAL'; nom: string
     base: 'SUPERVISEUR',
     // Le personnel et la vitrine du site se modifient à la direction ; le superviseur les voit.
     // Les montants globaux restent à la direction : elle les ouvre au rôle qu'elle choisit.
-    droits: TOUS_LES_DROITS.filter((d) => !['reglages.gerer', 'roles.gerer', 'personnel.gerer', 'site.gerer', 'finances.voir'].includes(d)),
+    droits: TOUS_LES_DROITS.filter((d) => !['reglages.gerer', 'roles.gerer', 'personnel.gerer', 'personnel.supprimer', 'site.gerer', 'finances.voir'].includes(d)),
     description: 'Pilote l’activité : abonnés, demandes, évacuations, planning, paiements, parc.',
   },
   { code: 'CHAUFFEUR', nom: 'Chauffeur', base: 'CHAUFFEUR', droits: [], description: 'Conduit le véhicule de son équipe ; application terrain.' },

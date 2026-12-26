@@ -28,7 +28,7 @@ import { FiltreZone } from './FiltreZone';
 import { FormulaireAbonne } from './FormulaireAbonne';
 import { ModaleInfosAbonne, SupprimerAbonne } from './InfosAbonne';
 import { imageOptimisee } from '@/lib/images';
-import { Avatar, BoutonAjout, Chargement, Chiffres, EnTete, Etat, ModaleFormulaire, Onglets, Pagination, Personne, Vide } from './Petits';
+import { Avatar, BoutonAjout, Chargement, Chiffres, Confirmer, EnTete, Etat, ModaleFormulaire, Onglets, Pagination, Personne, Vide } from './Petits';
 import { langueGestion, localeDates, trad, tradf } from '@/lib/i18n-gestion';
 import { ouvrirEnTantQue, type EspaceIncarne } from '@/lib/incarnation';
 import { CarteAbonnes, PositionAbonne } from './CarteAbonnes';
@@ -554,6 +554,17 @@ function ModaleAbonnement({ ctx, m, onFermer, onFini }: { ctx: ContexteGestion; 
       </label>
       <ChampsAbonnement s={abo} onChange={setAbo} devises={devises} grille={grille} />
       {incoherence ? <p className="gs-modale__note">{incoherence}</p> : null}
+      {m.statut !== 'RESILIE' ? (
+        <div className="gs-modale__danger">
+          <p className="gs-discret">{trad('L’abonné ne veut plus du service : résiliez son abonnement. Les passages s’arrêtent ; son historique et ses paiements restent.')}</p>
+          <Confirmer
+            libelle={trad('Résilier l’abonnement')}
+            question={tradf('Résilier l’abonnement de {0} ?', m.nom)}
+            occupe={occupe}
+            onConfirme={() => void agir(() => g(`/menages/${m.id}`, { methode: 'PATCH', corps: { statut: 'RESILIE' } }), trad('Abonnement résilié.'), onFini)}
+          />
+        </div>
+      ) : null}
     </ModaleFormulaire>
   );
 }

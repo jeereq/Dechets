@@ -39,6 +39,7 @@ export async function personnelGestion(app: FastifyInstance) {
 
   app.get('/personnel', { preHandler: exigerDroit('personnel.gerer', 'personnel.voir', 'parc.gerer', 'planning.gerer') }, async (_request, reply) => {
     const gens = await prisma.personnel.findMany({
+      where: { supprimeLe: null },
       orderBy: [{ actif: 'desc' }, { nom: 'asc' }],
       include: { equipe: { select: { id: true, nom: true } }, role: { select: { id: true, nom: true } } },
     });
@@ -53,6 +54,7 @@ export async function personnelGestion(app: FastifyInstance) {
         email: g.email,
         actif: g.actif,
         equipe: g.equipe,
+        creeLe: g.creeLe,
       })),
     });
   });
@@ -84,6 +86,54 @@ export async function personnelGestion(app: FastifyInstance) {
       }
       throw e;
     }
+  });
+
+  /**
+   * Supprimer une personne (droit « personnel.supprimer »). Sans historique, elle est effacée ;
+   * si son nom figure sur des passages, encaissements ou plannings passés, elle est retirée de partout
+   * (plus d'accès, plus dans les listes) et son numéro est libéré, mais son nom reste sur cet historique.
+   */
+  app.delete('/personnel/:id', { preHandler: exigerDroit('personnel.supprimer') }, async (request, reply) => {
+    const { id } = lire(z.object({ id: z.string().min(1) }), request.params);
+    const moi = agentDe(request);
+    if (id === moi.id) throw new ErreurMetier(409, 'Vous ne pouvez pas supprimer votre propre compte.');
+    const p = await prisma.personnel.findUnique({ where: { id } });
+    if (!p || p.supprimeLe) throw new ErreurMetier(404, 'Personne introuvable.');
+    if (p.poste === 'ADMIN' && moi.poste !== 'ADMIN') throw new ErreurMetier(403, 'Seul un administrateur peut supprimer un administrateur.');
+    if (p.poste === 'ADMIN' && (await prisma.personnel.count({ where: { poste: 'ADMIN', actif: true, supprimeLe: null } })) <= 1) {
+      throw new ErreurMetier(409, 'C’est le dernier administrateur : il ne peut pas être supprimé.');
+    }
+    // Ses accès disparaissent dans tous les cas (le mot de passe reste s'il sert aussi à un compte d'abonné).
+    const aussiAbonne = (await prisma.menage.count({ where: { telephone: p.telephone } })) > 0;
+    await prisma.$transaction([
+      prisma.codeConnexion.deleteMany({ where: { telephone: p.telephone } }),
+      ...(aussiAbonne ? [] : [prisma.identifiant.deleteMany({ where: { telephone: p.telephone } })]),
+      prisma.affectationMembre.deleteMany({ where: { personnelId: id, date: { gte: new Date(new Date().toISOString().slice(0, 10)) } } }),
+    ]);
+    // Son nom figure-t-il sur un historique (passages, encaissements, ventes, plannings, sorties, incidents, remises) ?
+    const traces = await Promise.all([
+      prisma.passage.count({ where: { OR: [{ agentId: id }, { valideParId: id }] } }),
+      prisma.paiement.count({ where: { agentId: id } }),
+      prisma.vente.count({ where: { agentId: id } }),
+      prisma.affectationMembre.count({ where: { personnelId: id } }),
+      prisma.sortie.count({ where: { OR: [{ departParId: id }, { retourParId: id }] } }),
+      prisma.incident.count({ where: { OR: [{ signaleParId: id }, { resoluParId: id }] } }),
+      prisma.dotation.count({ where: { personnelId: id } }),
+      prisma.menage.count({ where: { inscritParId: id } }),
+    ]);
+    if (traces.every((n) => n === 0)) {
+      try {
+        await prisma.personnel.delete({ where: { id } });
+        return reply.send({ data: { id, archive: false } });
+      } catch (e) {
+        if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2003')) throw e;
+      }
+    }
+    await prisma.personnel.update({
+      where: { id },
+      data: { supprimeLe: new Date(), actif: false, equipeId: null, telephone: `supprime-${id}`, email: null },
+    });
+    return reply.send({ data: { id, archive: true } });
   });
 
   app.patch('/personnel/:id', chef, async (request, reply) => {

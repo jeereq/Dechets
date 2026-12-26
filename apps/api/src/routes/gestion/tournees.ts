@@ -1,4 +1,5 @@
-import { naturesValides } from '../../lib/natures.js';
+import { corpsEvacuation, donneesEvacuation } from '../../lib/evacuation.js';
+import { preparerEnvoi } from '../../lib/cloudinary.js';
 import { apresTerminee } from '../../lib/dus.js';
 import type { FastifyInstance } from 'fastify';
 import { cleSecteur, dansSecteur } from '../../lib/secteurs.js';
@@ -12,6 +13,8 @@ const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date invalide (AAAA-
 const corpsEquipe = z.object({
   nom: z.string().trim().min(2).max(60),
   vehicule: z.enum(['CAMION', 'TRICYCLE']),
+  /** Le véhicule précis du parc (facultatif) : son type remplace « vehicule ». */
+  vehiculeParcId: z.string().min(1).nullable().optional(),
   jours: z.array(z.number().int().min(1).max(7)).max(7),
   communeSlug: z.string().trim().min(1).nullable().optional(),
   /** Secteur dans la commune : quartiers entiers et/ou avenues précises (vides = toute la commune). */
@@ -40,8 +43,10 @@ export async function tourneesGestion(app: FastifyInstance) {
 
   app.get('/equipes', { preHandler: exigerDroit('tournees.gerer', 'abonnes.gerer', 'planning.gerer', 'personnel.gerer', 'personnel.voir', 'demandes.traiter') }, async (_request, reply) => {
     const equipes = await prisma.equipe.findMany({
+      where: { archiveeLe: null },
       orderBy: { nom: 'asc' },
       include: {
+        vehiculeParc: { select: { id: true, nom: true, plaque: true, type: true, statut: true } },
         commune: { select: { slug: true, nom: true } },
         membres: { where: { actif: true }, select: { id: true, nom: true, poste: true, role: { select: { nom: true } } } },
         _count: { select: { menages: true } },
@@ -52,6 +57,7 @@ export async function tourneesGestion(app: FastifyInstance) {
         id: e.id,
         nom: e.nom,
         vehicule: e.vehicule,
+        vehiculeParc: e.vehiculeParc,
         jours: e.jours,
         commune: e.commune,
         quartiers: e.quartiers,
@@ -69,12 +75,31 @@ export async function tourneesGestion(app: FastifyInstance) {
     return commune.id;
   }
 
+  /** Tout le parc (tricycles et camions), pour donner à une équipe son véhicule habituel. */
+  app.get('/equipes/vehicules', chef, async (_request, reply) => {
+    const vehicules = await prisma.vehiculeParc.findMany({
+      orderBy: [{ type: 'asc' }, { nom: 'asc' }],
+      select: { id: true, nom: true, plaque: true, type: true, statut: true, equipesHabituelles: { where: { archiveeLe: null }, select: { id: true, nom: true } } },
+    });
+    return reply.send({ data: vehicules });
+  });
+
+  /** Le véhicule du parc choisi : il doit exister ; l'équipe prend son type (tricycle ou camion). */
+  async function vehiculeChoisi(id: string | null | undefined) {
+    if (!id) return null;
+    const v = await prisma.vehiculeParc.findUnique({ where: { id }, select: { id: true, type: true } });
+    if (!v) throw new ErreurMetier(404, 'Véhicule introuvable dans le parc.');
+    return v;
+  }
+
   app.post('/equipes', chef, async (request, reply) => {
     const corps = lire(corpsEquipe, request.body);
+    const v = await vehiculeChoisi(corps.vehiculeParcId);
     const equipe = await prisma.equipe.create({
       data: {
         nom: corps.nom,
-        vehicule: corps.vehicule,
+        vehicule: v?.type ?? corps.vehicule,
+        vehiculeParcId: v?.id ?? null,
         jours: [...new Set(corps.jours)].sort(),
         communeId: await communeId(corps.communeSlug),
         quartiers: nettoyer(corps.quartiers) ?? [],
@@ -88,12 +113,14 @@ export async function tourneesGestion(app: FastifyInstance) {
     const { id } = lire(z.object({ id: z.string().min(1) }), request.params);
     const corps = lire(corpsEquipe.partial(), request.body);
     const existe = await prisma.equipe.findUnique({ where: { id } });
-    if (!existe) throw new ErreurMetier(404, 'Équipe introuvable.');
+    if (!existe || existe.archiveeLe) throw new ErreurMetier(404, 'Équipe introuvable.');
+    const v = corps.vehiculeParcId !== undefined ? await vehiculeChoisi(corps.vehiculeParcId) : undefined;
     await prisma.equipe.update({
       where: { id },
       data: {
         ...(corps.nom ? { nom: corps.nom } : {}),
         ...(corps.vehicule ? { vehicule: corps.vehicule } : {}),
+        ...(v !== undefined ? { vehiculeParcId: v?.id ?? null, ...(v ? { vehicule: v.type } : {}) } : {}),
         ...(corps.jours ? { jours: [...new Set(corps.jours)].sort() } : {}),
         ...(corps.communeSlug !== undefined ? { communeId: await communeId(corps.communeSlug) } : {}),
         ...(corps.quartiers ? { quartiers: nettoyer(corps.quartiers) } : {}),
@@ -101,6 +128,35 @@ export async function tourneesGestion(app: FastifyInstance) {
       },
     });
     return reply.send({ data: { id } });
+  });
+
+  /**
+   * Supprimer une équipe. Ses abonnés et ses membres restent, sans équipe (à réattribuer) ; ses passages
+   * à venir sont retirés. Sans historique, elle est effacée ; avec des évacuations passées, elle est
+   * archivée : cachée partout, son historique (passages, planning, incidents) reste lisible.
+   */
+  app.delete('/equipes/:id', chef, async (request, reply) => {
+    const { id } = lire(z.object({ id: z.string().min(1) }), request.params);
+    const equipe = await prisma.equipe.findUnique({ where: { id } });
+    if (!equipe || equipe.archiveeLe) throw new ErreurMetier(404, 'Équipe introuvable.');
+    const [historique, affectations, incidents] = await Promise.all([
+      prisma.passage.count({ where: { equipeId: id, statut: { not: 'A_FAIRE' } } }),
+      prisma.affectation.count({ where: { equipeId: id } }),
+      prisma.incident.count({ where: { equipeId: id } }),
+    ]);
+    const resultat = await prisma.$transaction(async (tx) => {
+      const abonnes = await tx.menage.updateMany({ where: { equipeId: id }, data: { equipeId: null } });
+      const membres = await tx.personnel.updateMany({ where: { equipeId: id }, data: { equipeId: null } });
+      await tx.passage.deleteMany({ where: { equipeId: id, statut: 'A_FAIRE' } });
+      await tx.demandeCollecte.updateMany({ where: { equipeId: id }, data: { equipeId: null } });
+      if (historique + affectations + incidents === 0) {
+        await tx.equipe.delete({ where: { id } });
+        return { abonnes: abonnes.count, membres: membres.count, archivee: false };
+      }
+      await tx.equipe.update({ where: { id }, data: { archiveeLe: new Date(), nom: `${equipe.nom} (supprimée)`, vehiculeParcId: null } });
+      return { abonnes: abonnes.count, membres: membres.count, archivee: true };
+    });
+    return reply.send({ data: resultat });
   });
 
   /**
@@ -113,7 +169,7 @@ export async function tourneesGestion(app: FastifyInstance) {
     if (!c) throw new ErreurMetier(404, 'Commune inconnue');
     const [menages, equipes] = await Promise.all([
       prisma.menage.findMany({ where: { communeId: c.id, statut: { not: 'RESILIE' } }, select: { quartier: true, avenue: true } }),
-      prisma.equipe.findMany({ where: { communeId: c.id }, select: { id: true, nom: true, quartiers: true, avenues: true } }),
+      prisma.equipe.findMany({ where: { communeId: c.id, archiveeLe: null }, select: { id: true, nom: true, quartiers: true, avenues: true } }),
     ]);
     const compter = (valeurs: Array<string | null>, cle: 'quartiers' | 'avenues') => {
       const groupes = new Map<string, { nom: string; abonnes: number }>();
@@ -298,6 +354,8 @@ export async function tourneesGestion(app: FastifyInstance) {
           resultat: p.resultat,
           nbSacs: p.nbSacs,
           natures: p.natures,
+          poidsKg: p.poidsKg,
+          tri: p.tri,
           photoAvant: p.photoAvant,
           photoApres: p.photoApres,
           noteLe: p.statut === 'A_FAIRE' ? null : p.modifieLe,
@@ -388,7 +446,7 @@ export async function tourneesGestion(app: FastifyInstance) {
 
     const [equipes, demandes, existants] = await Promise.all([
       prisma.equipe.findMany({
-        where: { jours: { has: jour } },
+        where: { jours: { has: jour }, archiveeLe: null },
         include: { menages: { where: { statut: 'ACTIF' }, select: { id: true } } },
       }),
       prisma.demandeCollecte.findMany({
@@ -421,23 +479,26 @@ export async function tourneesGestion(app: FastifyInstance) {
     return reply.send({ data: { crees: aCreer.length } });
   });
 
-  /** Tant que l'application de terrain n'existe pas, le superviseur note le resultat. */
+  /** Photos avant / après d'une évacuation notée au bureau. */
+  app.post('/passages/photos/signature', chef, async (_request, reply) => {
+    const envoi = preparerEnvoi('passages');
+    if (!envoi) throw new ErreurMetier(503, "L'envoi de photos n'est pas encore disponible.");
+    return reply.send({ data: envoi });
+  });
+
+  /**
+   * « Évacuer » : le bureau note l'évacuation à la place de l'équipe (résultat, sacs, natures, poids,
+   * triés ou en vrac, photos). Il peut corriger tant que le passage n'est pas validé.
+   */
   app.post('/passages/:id/marquer', chef, async (request, reply) => {
     const { id } = lire(z.object({ id: z.string().min(1) }), request.params);
-    const corps = lire(
-      z.object({
-        resultat: z.enum(['COLLECTE', 'PERSONNE_SUR_PLACE', 'ACCES_IMPOSSIBLE', 'DECHETS_REFUSES', 'RIEN_A_PRENDRE']),
-        nbSacs: z.number().int().min(0).max(200).optional(),
-        natures: z.array(z.string().min(1).max(40)).max(20).optional(),
-      }),
-      request.body,
-    );
-    const natures = corps.resultat === 'COLLECTE' ? await naturesValides(corps.natures) : [];
+    const corps = lire(corpsEvacuation, request.body);
+    const donnees = await donneesEvacuation(corps, { sacsObligatoires: false });
     const change = await prisma.passage.updateMany({
-      where: { id, statut: 'A_FAIRE' },
-      data: { statut: 'FAIT', resultat: corps.resultat, nbSacs: corps.nbSacs ?? null, natures },
+      where: { id, statut: { in: ['A_FAIRE', 'FAIT', 'REFUSE'] } },
+      data: { statut: 'FAIT', ...donnees },
     });
-    if (change.count === 0) throw new ErreurMetier(409, 'Ce passage est déjà enregistré.');
+    if (change.count === 0) throw new ErreurMetier(409, 'Ce passage est déjà validé.');
     return reply.send({ data: { id, statut: 'FAIT' } });
   });
 

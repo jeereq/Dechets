@@ -11525,3 +11525,50 @@ video.actu-detail__media {
 .app-nature input { width: 18px; height: 18px; accent-color: var(--vert, #156e3a); }
 .app-nature--active { border-color: var(--vert, #156e3a); background: #eaf4ed; }
 .gs-signale { color: #6b4a00; font-weight: 600; }
+.gs-modale__danger { margin-top: 14px; padding-top: 14px; border-top: 1px solid #f0d9d6; display: grid; gap: 8px; justify-items: start; }
+
+/* Installer l'application (espace abonné, terrain, back-office, site) */
+.installer-app { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border-radius: 18px; background: #eaf4ed; border: 1px solid #c9e2d1; color: #12301f; }
+.installer-app__icone img { width: 44px; height: 44px; border-radius: 12px; display: block; }
+.installer-app__texte { display: grid; gap: 8px; min-width: 0; }
+.installer-app__texte h2 { font-size: 17px; margin: 0; }
+.installer-app__texte p { margin: 0; font-size: 15px; line-height: 1.45; }
+.installer-app__geste { font-weight: 600; }
+.installer-app__bouton {
+  justify-self: start; min-height: 44px; padding: 10px 18px; border-radius: 999px; border: 0; cursor: pointer;
+  background: var(--vert, #156e3a); color: #fff; font-weight: 700; font-size: 15px;
+}
+.installer-app__bouton:focus-visible { outline: 3px solid #0c4a2a; outline-offset: 2px; }
+
+/* Évacuer : nature des déchets à cocher */
+.gs-natures-choix { border: 0; margin: 0; padding: 0; }
+.gs-natures-choix legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
+.gs-natures-choix > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.gs-puce-choix {
+  display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 6px !important; min-height: 40px; padding: 6px 14px;
+  border-radius: 999px; border: 1.5px solid var(--bordure, #d6e2da); background: var(--blanc, #fff); font-weight: 600 !important; cursor: pointer;
+}
+.gs-puce-choix input { width: 18px; height: 18px; accent-color: var(--vert); }
+.gs-puce-choix--actif { border-color: var(--vert); background: #eaf4ed; }
+.gs-photos-passage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; } .gs-photos-passage figure { margin: 0; } .gs-photos-passage img { width: 100%; border-radius: 12px; display: block; aspect-ratio: 4/3; object-fit: cover; } .gs-photos-passage figcaption { font-size: 13px; color: var(--gris-texte, #5b6b61); margin-top: 4px; }
+
+/* Application terrain : évacuation (poids, tri, photos) */
+.tr-evacuation { display: grid; gap: 10px; margin: 4px 0 8px; }
+.tr-photos { border: 0; margin: 6px 0 12px; padding: 0; }
+.tr-photos legend { font-weight: 700; margin-bottom: 8px; }
+.tr-photos legend span { font-weight: 400; color: var(--gris-texte, #5b6b61); }
+.tr-photos__liste { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tr-photo {
+  display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 110px; padding: 10px; border-radius: 16px;
+  border: 1.5px dashed #b9cfc0; background: #fff; color: var(--vert-fonce, #0c4a2a); font-weight: 600; cursor: pointer; text-align: center;
+}
+.tr-photo img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 10px; }
+.tr-photo--prise { border-style: solid; border-color: var(--vert, #156e3a); }
+.tr-photo:focus-within { outline: 3px solid var(--vert, #156e3a); outline-offset: 2px; }
+.gs-personne-lien { all: unset; cursor: pointer; display: block; border-radius: 10px; }
+.gs-personne-lien:hover strong { text-decoration: underline; color: var(--vert); }
+.gs-personne-lien:focus-visible { outline: 3px solid var(--vert); outline-offset: 2px; }
+.gs-profil-photo { width: 100%; max-width: 320px; aspect-ratio: 1; object-fit: cover; border-radius: 18px; display: block; margin-bottom: 14px; }
+.gs-prix-devise { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+/* Une fenêtre ouverte depuis une cellule alignée à droite garde un texte aligné à gauche. */
+dialog.gs-modale { text-align: left; }
