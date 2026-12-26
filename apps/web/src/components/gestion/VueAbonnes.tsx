@@ -551,8 +551,9 @@ function ModaleAbonnement({ ctx, m, onFermer, onFini }: { ctx: ContexteGestion; 
       }
     >
       <label>
-        {trad('Quartier')}
+        {trad('Quartier de l’abonné (secteur de passage)')}
         <input className="gs-champ" value={quartier} onChange={(e) => setQuartier(e.target.value)} maxLength={80} placeholder={trad('Bon Marché')} />
+        <span className="gs-discret">{trad('Le quartier où habite l’abonné : il le rattache à l’équipe qui passe dans ce secteur. Il ne change pas le prix.')}</span>
       </label>
       <ChampsAbonnement s={abo} onChange={setAbo} devises={devises} grille={grille} />
       {incoherence ? <p className="gs-modale__note">{incoherence}</p> : null}

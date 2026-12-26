@@ -1582,4 +1582,6 @@ export const EN: Record<string, string> = {
   "Évacuation enregistrée.": "Collection saved.",
   "Évacuer": "Collect",
   "Évacuer chez {0}": "Collect at {0}",
+  "Quartier de l’abonné (secteur de passage)": "Subscriber’s neighbourhood (pickup area)",
+  "Le quartier où habite l’abonné : il le rattache à l’équipe qui passe dans ce secteur. Il ne change pas le prix.": "The neighbourhood where the subscriber lives: it links them to the team that covers this area. It does not change the price.",
 };
