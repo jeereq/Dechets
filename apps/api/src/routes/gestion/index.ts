@@ -1,3 +1,4 @@
+import { versementsGestion } from './versements.js';
 import { naturesGestion } from './natures.js';
 import { rapportGestion } from './rapport.js';
 import { emailFacultatif } from '../../lib/email.js';
@@ -136,6 +137,7 @@ export async function gestionRoutes(app: FastifyInstance) {
   await app.register(reglagesGestion);
   await app.register(rapportGestion);
   await app.register(naturesGestion);
+  await app.register(versementsGestion);
   await app.register(devisesGestion);
   await app.register(parcGestion);
   await app.register(incidentsGestion);

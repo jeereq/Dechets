@@ -691,6 +691,9 @@ export const fr = {
       montant: 'Montant à ajouter',
       autre: 'Autre montant',
       autreAide: 'Entre {min} et {max}.',
+      devise: 'Payer en',
+      equivalent: 'Soit {francs} ajoutés à votre crédit (1 $ = {taux}).',
+      retourCarte: 'Paiement par carte annulé ou refusé. Vous n’avez pas été débité.',
       mode: 'Comment voulez-vous payer ?',
       modes: {
         AIRTEL_MONEY: 'Airtel Money',
@@ -729,6 +732,7 @@ export const fr = {
         EN_ATTENTE: 'En attente',
         RECU: 'Reçu',
         A_RAPPROCHER: 'À vérifier',
+        A_VERIFIER: 'En vérification',
         ECHEC: 'Échec',
       },
       recu: {

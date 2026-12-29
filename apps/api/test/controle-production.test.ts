@@ -35,6 +35,10 @@ const prod = {
   FLEXPAY_TOKEN: 't',
   FLEXPAY_CALLBACK_URL: 'https://api.benime.cd/webhooks/flexpay',
   FLEXPAY_CALLBACK_SECRET: 's',
+  FLEXPAY_PAYOUT_BASE_URL: 'https://payout.flexpay.cd:8443',
+  FLEXPAY_PAYOUT_USERNAME: 'u',
+  FLEXPAY_PAYOUT_PASSWORD: 'mot-de-passe-payout',
+  FLEXPAY_PAYOUT_MERCHANT: 'BENIME',
   CLOUDINARY_CLOUD_NAME: 'c',
   CLOUDINARY_API_KEY: 'k',
   CLOUDINARY_API_SECRET: 's',
@@ -46,11 +50,14 @@ ok('une configuration complète ne garde que WhatsApp à voir');
 assert.equal(niveaux({ ...prod, SMS_API_KEY: '' }).SMS, 'bloquant');
 assert.equal(niveaux({ ...prod, FLEXPAY_TOKEN: '' })['Paiements en ligne'], 'attention');
 assert.equal(niveaux({ ...prod, FLEXPAY_CALLBACK_URL: 'http://localhost:4000/webhooks/flexpay' })['Paiements en ligne'], 'bloquant');
+assert.equal(niveaux({ ...prod, FLEXPAY_PAYOUT_BASE_URL: '', FLEXPAY_PAYOUT_USERNAME: '', FLEXPAY_PAYOUT_PASSWORD: '', FLEXPAY_PAYOUT_MERCHANT: '' }).Versements, 'attention');
+assert.equal(niveaux({ ...prod, FLEXPAY_PAYOUT_PASSWORD: '' }).Versements, 'bloquant');
+assert.equal(niveaux({ ...prod, FLEXPAY_CALLBACK_URL: '', API_PUBLIC_URL: 'https://api.benime.cd' })['Paiements en ligne'], undefined);
 assert.equal(niveaux({ ...prod, CORS_ORIGINS: 'https://autre.cd' }).Site, 'attention');
 assert.equal(niveaux({ ...prod, JWT_SECRET: 'court' }).Sessions, 'bloquant');
 ok('SMS incomplet, FlexPay manquant ou rappel local, CORS sans le site, secret court : repérés');
 
 const texte = JSON.stringify(controlerConfiguration(prod));
-for (const s of [secret, 'cle', prod.FLEXPAY_TOKEN + 'x']) assert.ok(!texte.includes(s === 'cle' ? '"cle"' : s));
+for (const s of [secret, 'cle', prod.FLEXPAY_TOKEN + 'x', 'mot-de-passe-payout']) assert.ok(!texte.includes(s === 'cle' ? '"cle"' : s));
 ok('aucun secret n’apparaît dans le compte rendu');
 console.log('\nContrôle avant ouverture : tout est bon.');

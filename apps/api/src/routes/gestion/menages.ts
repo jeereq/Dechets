@@ -352,7 +352,7 @@ export async function menagesGestion(app: FastifyInstance) {
         data: {
           ...simples,
           ...(communeId ? { communeId } : {}),
-          ...(nouveauTel ? { telephone: nouveauTel } : {}),
+          ...(nouveauTel ? { telephone: nouveauTel, telephoneModifieLe: new Date() } : {}),
           ...(position === null
             ? { latitude: null, longitude: null, positionLe: null, positionSource: null }
             : position

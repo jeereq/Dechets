@@ -639,6 +639,9 @@ export const en: DeepPartial<Dictionnaire> = {
       montant: 'Amount to add',
       autre: 'Other amount',
       autreAide: 'Between {min} and {max}.',
+      devise: 'Pay in',
+      equivalent: 'That is {francs} added to your credit ($1 = {taux}).',
+      retourCarte: 'Card payment cancelled or declined. You have not been charged.',
       mode: 'How do you want to pay?',
       modes: {
         AIRTEL_MONEY: 'Airtel Money',
@@ -677,6 +680,7 @@ export const en: DeepPartial<Dictionnaire> = {
         EN_ATTENTE: 'Pending',
         RECU: 'Received',
         A_RAPPROCHER: 'Being checked',
+        A_VERIFIER: 'Being checked',
         ECHEC: 'Failed',
       },
       recu: {

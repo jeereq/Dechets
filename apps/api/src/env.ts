@@ -20,13 +20,22 @@ const schema = z.object({
   JWT_SECRET: z.string().min(32, 'JWT_SECRET doit faire au moins 32 caracteres').optional(),
   SESSION_JOURS: z.coerce.number().int().positive().default(30),
 
-  FLEXPAY_BASE_URL: z.string().default('https://backend.flexpay.cd/api/rest/v1'),
+  // FlexPay payin (encaisser : Mobile Money et carte).
+  FLEXPAY_PAYIN_URL: z.string().default('https://corporateapi.flexpay.cd/api/rest/v1/paymentService'),
+  FLEXPAY_CHECK_URL: z.string().default('https://apicheck.flexpaie.com/api/rest/v1/check'),
   FLEXPAY_MERCHANT: z.string().optional(),
   FLEXPAY_TOKEN: z.string().optional(),
+  // Adresse https publique du rappel payin (sinon déduite de API_PUBLIC_URL).
   FLEXPAY_CALLBACK_URL: z.string().optional(),
-  // Valeur secrete ajoutee a l'adresse de rappel (?cle=...) pour reconnaitre FlexPay.
+  // Valeur secrète ajoutée aux adresses de rappel (?cle=...) : un premier filtre (FlexPay ne signe pas ses rappels).
   FLEXPAY_CALLBACK_SECRET: z.string().optional(),
-  FLEXPAY_CARD_URL: z.string().default('https://cardpayment.flexpay.cd/v1.1/pay'),
+  // FlexPay payout (verser sur Mobile Money) : accès séparés, adresse fournie par FlexPay (https://hote:port, sans / final).
+  FLEXPAY_PAYOUT_BASE_URL: z.string().optional(),
+  FLEXPAY_PAYOUT_USERNAME: z.string().optional(),
+  FLEXPAY_PAYOUT_PASSWORD: z.string().optional(),
+  FLEXPAY_PAYOUT_MERCHANT: z.string().optional(),
+  // Adresse https publique de l'API, joignable par FlexPay (rappels payin et payout).
+  API_PUBLIC_URL: z.string().optional(),
   SITE_URL: z.string().default('http://localhost:3000'),
   /** Secret partagé avec le site (même valeur des deux côtés) : le back-office fait rafraîchir le site public tout de suite. */
   REVALIDATION_SECRET: z.string().min(16).optional(),

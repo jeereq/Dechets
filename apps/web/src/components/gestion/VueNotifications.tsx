@@ -22,13 +22,15 @@ const DOMAINES: Record<string, string> = {
   entretien: trad('Entretien'),
   carburant: trad('Carburant'),
   equipements: trad('Équipements'),
+  paiements: trad('Paiements'),
 };
 
 /** L'onglet de « Parc et équipements » où voir la modification. */
 const ONGLET: Record<string, string> = { parc: 'vehicules', entretien: 'entretien', carburant: 'entretien', equipements: 'equipements' };
 
-/** Où voir la modification : la page Abonnés, ou l'onglet de « Parc et équipements ». */
-const voir = (ctx: ContexteGestion, domaine: string) => (domaine === 'abonnes' ? ctx.aller('abonnes') : ctx.aller('parc', ONGLET[domaine] ?? 'vehicules'));
+/** Où voir la modification : la page Abonnés ou Paiements, ou l'onglet de « Parc et équipements ». */
+const voir = (ctx: ContexteGestion, domaine: string) =>
+  domaine === 'abonnes' ? ctx.aller('abonnes') : domaine === 'paiements' ? ctx.aller('paiements') : ctx.aller('parc', ONGLET[domaine] ?? 'vehicules');
 
 const quand = (iso: string) =>
   new Date(iso).toLocaleString(localeDates(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Kinshasa' });

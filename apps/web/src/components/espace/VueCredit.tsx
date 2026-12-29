@@ -4,6 +4,7 @@ import { Chargeur, SqueletteListe } from '@/components/Squelette';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   appeler,
+  type DeviseRecharge,
   MONTANT_MAX,
   MONTANT_MIN,
   type Paiement,
@@ -21,7 +22,7 @@ const MODES: ModeEnLigne[] = ['AIRTEL_MONEY', 'ORANGE_MONEY', 'M_PESA', 'AFRIMON
 type Etape =
   | { nom: 'liste' }
   | { nom: 'recharge' }
-  | { nom: 'attente'; reference: string; montant: number }
+  | { nom: 'attente'; reference: string; montant: number; devise?: string }
   | { nom: 'resultat'; reussi: boolean };
 
 interface ReponsePaiement extends Paiement {
@@ -38,6 +39,10 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
   const [etape, setEtape] = useState<Etape>({ nom: 'liste' });
   const [paiements, setPaiements] = useState<Paiement[] | null>(null);
   const [montant, setMontant] = useState<number>(prix.passage * 2);
+  // Devise de la recharge : francs par défaut ; dollars si la direction les a activés.
+  const [devises, setDevises] = useState<DeviseRecharge[]>([]);
+  const [devise, setDevise] = useState<'CDF' | 'USD'>('CDF');
+  const [montantUsd, setMontantUsd] = useState<number>(5);
   const [autre, setAutre] = useState('');
   const [mode, setMode] = useState<ModeEnLigne>('AIRTEL_MONEY');
   const [numero, setNumero] = useState('');
@@ -77,11 +82,45 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
 
   useEffect(() => {
     void charger();
+    void appeler<DeviseRecharge[]>('/paiements/devises')
+      .then(setDevises)
+      .catch(() => setDevises([]));
   }, [charger]);
 
-  const montantChoisi = autre ? Number.parseInt(autre, 10) : montant;
+  // Retour de la page de paiement par carte : …/espace?paiement=PM-0001&statut=ok#credit.
+  // On suit le paiement jusqu'au bout (seule la vérification auprès de FlexPay fait foi), puis on nettoie l'adresse.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const reference = params.get('paiement');
+    if (!reference || !/^PM-\d+$/.test(reference)) return;
+    const statut = params.get('statut');
+    params.delete('paiement');
+    params.delete('statut');
+    const reste = params.toString();
+    window.history.replaceState(null, '', `${window.location.pathname}${reste ? `?${reste}` : ''}${window.location.hash}`);
+    if (statut === 'annule' || statut === 'refuse') {
+      setErreur(t.credit.retourCarte);
+      return;
+    }
+    setEtape({ nom: 'attente', reference, montant: 0 });
+    suivre(reference);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const usd = devises.find((d) => d.code === 'USD');
+  const enDollars = devise === 'USD' && Boolean(usd);
+  const montantChoisi = enDollars
+    ? autre
+      ? Math.round(Number.parseFloat(autre.replace(',', '.')) * 100) / 100
+      : montantUsd
+    : autre
+      ? Number.parseInt(autre, 10)
+      : montant;
+  // Le crédit se compte en francs : les bornes s'appliquent à la contre-valeur.
+  const francsChoisis = enDollars && usd ? Math.round(montantChoisi * usd.taux) : montantChoisi;
   const montantValide =
-    Number.isFinite(montantChoisi) && montantChoisi >= MONTANT_MIN && montantChoisi <= MONTANT_MAX;
+    Number.isFinite(montantChoisi) && montantChoisi > 0 && francsChoisis >= MONTANT_MIN && francsChoisis <= MONTANT_MAX;
+  const deviseChoisie = enDollars ? 'USD' : 'CDF';
 
   function suivre(reference: string, essai = 0) {
     arreterSondage();
@@ -121,14 +160,14 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
       const reponse = await appeler<ReponsePaiement>('/paiements', {
         corps:
           mode === 'CARTE'
-            ? { mode, montant: montantChoisi }
-            : { mode, montant: montantChoisi, telephone: numero.trim() || undefined },
+            ? { mode, montant: montantChoisi, devise: deviseChoisie }
+            : { mode, montant: montantChoisi, devise: deviseChoisie, telephone: numero.trim() || undefined },
       });
       if (reponse.etape === 'REDIRIGER' && reponse.url) {
         window.location.href = reponse.url;
         return;
       }
-      setEtape({ nom: 'attente', reference: reponse.reference, montant: reponse.montant });
+      setEtape({ nom: 'attente', reference: reponse.reference, montant: montantChoisi, devise: deviseChoisie });
       suivre(reponse.reference);
     } catch (e) {
       gerer(e);
@@ -158,8 +197,12 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
       <div className="app-page app-page--centre">
         <div className="app-attente" role="status" aria-live="polite">
           <span className="app-attente__rond" aria-hidden="true" />
-          <h1>{t.credit.attente}</h1>
-          <p>{remplir(t.credit.attenteTexte, { montant: formaterPrix(etape.montant) })}</p>
+          {etape.montant > 0 ? (
+            <>
+              <h1>{t.credit.attente}</h1>
+              <p>{remplir(t.credit.attenteTexte, { montant: formaterPrix(etape.montant, etape.devise) })}</p>
+            </>
+          ) : null}
           <p className="discret">{t.credit.verifie}</p>
         </div>
         <button className="app-lien app-lien--centre" onClick={terminer}>
@@ -194,7 +237,8 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
   }
 
   if (etape.nom === 'recharge') {
-    const presets = [1, 2, 3, 5].map((n) => prix.passage * n);
+    const presets = enDollars ? [2, 5, 10, 20] : [1, 2, 3, 5].map((n) => prix.passage * n);
+    const choisi = (m: number) => !autre && (enDollars ? montantUsd === m : montant === m);
     return (
       <div className="app-page">
         <button className="app-retour" onClick={terminer}>
@@ -204,6 +248,28 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
         <h1 className="app-page__titre">{t.credit.recharger}</h1>
 
         <form className="app-carte app-formulaire" onSubmit={payer}>
+          {usd ? (
+            <fieldset className="app-choix">
+              <legend>{t.credit.devise}</legend>
+              <div className="app-montants">
+                {(['CDF', 'USD'] as const).map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    className={`app-montant${devise === d ? ' app-montant--actif' : ''}`}
+                    aria-pressed={devise === d}
+                    onClick={() => {
+                      setDevise(d);
+                      setAutre('');
+                    }}
+                  >
+                    {d === 'CDF' ? 'Francs (FC)' : 'Dollars ($)'}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          ) : null}
+
           <fieldset className="app-choix">
             <legend>{t.credit.montant}</legend>
             <div className="app-montants">
@@ -211,13 +277,14 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
                 <button
                   key={m}
                   type="button"
-                  className={`app-montant${!autre && montant === m ? ' app-montant--actif' : ''}`}
+                  className={`app-montant${choisi(m) ? ' app-montant--actif' : ''}`}
                   onClick={() => {
-                    setMontant(m);
+                    if (enDollars) setMontantUsd(m);
+                    else setMontant(m);
                     setAutre('');
                   }}
                 >
-                  {formaterPrix(m)}
+                  {formaterPrix(m, deviseChoisie)}
                 </button>
               ))}
             </div>
@@ -225,15 +292,18 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
               <label htmlFor="cr-autre">{t.credit.autre}</label>
               <input
                 id="cr-autre"
-                inputMode="numeric"
+                inputMode={enDollars ? 'decimal' : 'numeric'}
                 value={autre}
-                onChange={(e) => setAutre(e.target.value.replace(/\D/g, ''))}
+                onChange={(e) => setAutre(enDollars ? e.target.value.replace(/[^\d.,]/g, '') : e.target.value.replace(/\D/g, ''))}
                 placeholder="0"
               />
               <span className="champ__aide">
                 {remplir(t.credit.autreAide, { min: formaterPrix(MONTANT_MIN), max: formaterPrix(MONTANT_MAX) })}
               </span>
             </div>
+            {enDollars && usd && montantValide ? (
+              <p className="app-info">{remplir(t.credit.equivalent, { francs: formaterPrix(francsChoisis), taux: formaterPrix(usd.taux) })}</p>
+            ) : null}
           </fieldset>
 
           <fieldset className="app-choix">
@@ -274,7 +344,7 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
           <button className="bouton bouton--principal bouton--grand" disabled={occupe || !montantValide}>
             {occupe
               ? t.credit.envoi
-              : remplir(t.credit.payer, { montant: montantValide ? formaterPrix(montantChoisi) : '…' })}
+              : remplir(t.credit.payer, { montant: montantValide ? formaterPrix(montantChoisi, deviseChoisie) : '…' })}
           </button>
         </form>
       </div>
@@ -353,7 +423,11 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
               <li key={p.id} className="app-demande">
                 <div className="app-ligne">
                   <span className="app-ligne__texte">
-                    <strong>{formaterPrix(p.montant)}</strong>
+                    <strong>
+                      {p.devise && p.devise !== 'CDF' && p.montantDevise != null
+                        ? `${formaterPrix(p.montantDevise, p.devise)} · ${formaterPrix(p.montant)}`
+                        : formaterPrix(p.montant)}
+                    </strong>
                     <span>
                       {t.credit.modes[p.mode as keyof typeof t.credit.modes] ?? p.mode} ·{' '}
                       {t.credit.objets[p.objet as keyof typeof t.credit.objets] ?? p.objet}
@@ -417,7 +491,11 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
                   </div>
                   <div className="app-recap__fin">
                     <dt>{t.credit.recu.montant}</dt>
-                    <dd>{formaterPrix(recu.montant, recu.devise)}</dd>
+                    <dd>
+                      {recu.devisePaiement && recu.devisePaiement !== 'CDF' && recu.montantDevise != null
+                        ? `${formaterPrix(recu.montantDevise, recu.devisePaiement)} (${formaterPrix(recu.montant, recu.devise)})`
+                        : formaterPrix(recu.montant, recu.devise)}
+                    </dd>
                   </div>
                 </dl>
               </>

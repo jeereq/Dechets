@@ -8,28 +8,26 @@ import { prochaineReference } from '../lib/references.js';
 import { exiger, sessionDe } from '../lib/session.js';
 import { telephoneSchema } from '../lib/telephone.js';
 import { prisma } from '../prisma.js';
-import {
-  demanderPaiementCarte,
-  demanderPaiementMobile,
-  paiementConfirme,
-  verifierTransaction,
-  type NotificationFlexpay,
-} from '../services/flexpay.js';
-import { confirmerPaiement, echouerPaiement, MODES_MOBILE } from '../services/paiements.js';
+import { demanderPaiementCarte, demanderPaiementMobile, verifierTransaction } from '../services/flexpay.js';
+import { appliquerVerification, confirmerPaiement, echouerPaiement, MODES_MOBILE, suivrePaiement } from '../services/paiements.js';
+import { suivreVersement } from '../services/versements.js';
 
 const MONTANT_MIN = 500;
 const MONTANT_MAX = 500_000;
 
+// Le montant est dans la devise choisie (francs par défaut, ou dollars) ; ses bornes se comptent en francs.
 const corpsPaiement = z.discriminatedUnion('mode', [
   z.object({
     mode: z.enum(MODES_MOBILE),
-    montant: z.number().int().min(MONTANT_MIN).max(MONTANT_MAX),
+    montant: z.number().positive().max(MONTANT_MAX),
+    devise: z.enum(['CDF', 'USD']).default('CDF'),
     // Par defaut le numero du compte ; on peut payer depuis le numero d'un proche.
     telephone: telephoneSchema.optional(),
   }),
   z.object({
     mode: z.literal('CARTE'),
-    montant: z.number().int().min(MONTANT_MIN).max(MONTANT_MAX),
+    montant: z.number().positive().max(MONTANT_MAX),
+    devise: z.enum(['CDF', 'USD']).default('CDF'),
   }),
 ]);
 
@@ -89,14 +87,25 @@ export async function paiementsRoutes(app: FastifyInstance) {
       throw new ErreurMetier(403, "Votre compte est en cours de validation : vous pourrez recharger votre crédit dès qu'il sera validé.");
     }
 
+    // La devise doit être active ; le crédit, lui, se compte en francs au taux du jour.
+    const devise = corps.devise === 'CDF' ? { taux: 1, active: true } : await prisma.devise.findUnique({ where: { code: corps.devise } });
+    if (!devise || !devise.active) throw new ErreurMetier(400, `Le paiement en ${corps.devise} n’est pas proposé pour l’instant.`);
+    if (corps.devise === 'CDF' && !Number.isInteger(corps.montant)) throw new ErreurMetier(400, 'Un montant en francs est un nombre entier.');
+    const montant = corps.devise === 'CDF' ? corps.montant : Math.round(corps.montant * 100) / 100;
+    const francs = corps.devise === 'CDF' ? montant : Math.round(montant * devise.taux);
+    if (francs < MONTANT_MIN || francs > MONTANT_MAX) {
+      throw new ErreurMetier(400, `Le montant doit être compris entre ${MONTANT_MIN.toLocaleString('fr-FR')} et ${MONTANT_MAX.toLocaleString('fr-FR')} FC.`);
+    }
+
+    // La tentative est enregistrée AVANT d'appeler FlexPay : si sa réponse se perd, le rappel la retrouve.
     const paiement = await prisma.$transaction(async (tx) =>
       tx.paiement.create({
         data: {
           reference: await prochaineReference(tx, 'PM'),
           menageId: menage.id,
-          montant: corps.montant,
-          montantDevise: corps.montant,
-          deviseCode: 'CDF',
+          montant: francs,
+          montantDevise: montant,
+          deviseCode: corps.devise,
           mode: corps.mode,
           objet: 'RECHARGE_CREDIT',
         },
@@ -106,36 +115,38 @@ export async function paiementsRoutes(app: FastifyInstance) {
     if (corps.mode === 'CARTE') {
       const reponse = await demanderPaiementCarte({
         reference: paiement.reference,
-        montant: paiement.montant,
-        description: `Recharge BENIME ${menage.code}`,
-        retour: `${env.SITE_URL}/paiement`,
+        montant,
+        devise: corps.devise,
+        // Retour dans l'espace de l'abonné, sur l'onglet Crédit, qui suit le paiement jusqu'au bout.
+        retour: `${env.SITE_URL.replace(/\/$/, '')}/${menage.langue === 'EN' ? 'en' : 'fr'}/espace#credit`,
       });
-      if (!reponse.accepte) {
-        await echouerPaiement(paiement.id);
+      if (reponse.issue !== 'envoyee' || !reponse.url) {
+        // Sans page de paiement, le client n'a rien pu payer : la tentative échoue.
+        await echouerPaiement(paiement.id, reponse.message);
+        request.log.warn({ reference: paiement.reference, issue: reponse.issue }, 'FlexPay carte : pas de page de paiement');
         throw new ErreurMetier(502, "Le paiement par carte n'a pas pu démarrer. Réessayez ou choisissez le mobile money.");
       }
-      await prisma.paiement.update({
-        where: { id: paiement.id },
-        data: { flexpayOrderNumber: reponse.orderNumber ?? null },
-      });
+      await prisma.paiement.update({ where: { id: paiement.id }, data: { flexpayOrderNumber: reponse.orderNumber ?? null } });
       return reply.status(201).send({
-        data: { ...present(paiement), etape: 'REDIRIGER', url: reponse.url, message: reponse.message },
+        data: { ...present(paiement), etape: 'REDIRIGER', url: reponse.url },
       });
     }
 
     const reponse = await demanderPaiementMobile({
       telephone: corps.telephone ?? menage.telephone,
-      montant: paiement.montant,
+      montant,
+      devise: corps.devise,
       reference: paiement.reference,
     });
-    if (!reponse.accepte) {
-      await echouerPaiement(paiement.id);
+    if (reponse.issue === 'refusee') {
+      await echouerPaiement(paiement.id, reponse.message);
+      request.log.warn({ reference: paiement.reference }, 'FlexPay mobile : demande refusée');
       throw new ErreurMetier(502, "La demande n'a pas pu être envoyée à votre opérateur. Vérifiez le numéro et réessayez.");
     }
-    await prisma.paiement.update({
-      where: { id: paiement.id },
-      data: { flexpayOrderNumber: reponse.orderNumber ?? null },
-    });
+    // « incertaine » : pas d'échec (le client a peut-être reçu la demande) ; le rappel ou le rattrapage tranchera.
+    if (reponse.orderNumber) {
+      await prisma.paiement.update({ where: { id: paiement.id }, data: { flexpayOrderNumber: reponse.orderNumber } });
+    }
 
     return reply.status(201).send({
       data: {
@@ -144,6 +155,13 @@ export async function paiementsRoutes(app: FastifyInstance) {
         message: 'Confirmez le paiement sur votre téléphone avec votre code secret.',
       },
     });
+  });
+
+  /** Devises proposées pour recharger, avec le taux du jour (le crédit se compte en francs). */
+  app.get('/paiements/devises', { preHandler: exiger('MENAGE') }, async (_request, reply) => {
+    const devises = await prisma.devise.findMany({ where: { active: true }, orderBy: { code: 'asc' }, select: { code: true, symbole: true, taux: true, decimales: true } });
+    const usd = devises.find((d) => d.code === 'USD');
+    return reply.send({ data: [{ code: 'CDF', symbole: 'FC', taux: 1, decimales: 0 }, ...(usd ? [usd] : [])] });
   });
 
   app.get('/paiements', { preHandler: exiger('MENAGE') }, async (request, reply) => {
@@ -170,9 +188,7 @@ export async function paiementsRoutes(app: FastifyInstance) {
     if (!paiement) throw new ErreurMetier(404, 'Paiement introuvable');
 
     if (paiement.statut === 'EN_ATTENTE' && paiement.flexpayOrderNumber) {
-      const etat = await verifierTransaction(paiement.flexpayOrderNumber);
-      if (etat === 'RECU') await confirmerPaiement(paiement.id);
-      if (etat === 'ECHEC') await echouerPaiement(paiement.id);
+      await suivrePaiement(paiement.id);
       paiement = await prisma.paiement.findUniqueOrThrow({ where: { id: paiement.id } });
     }
 
@@ -200,6 +216,9 @@ export async function paiementsRoutes(app: FastifyInstance) {
         date: paiement.modifieLe,
         montant: paiement.montant,
         devise: 'CDF',
+        // Ce qui a été payé, dans sa devise (le montant ci-dessus en est la contre-valeur en francs).
+        montantDevise: paiement.montantDevise ?? paiement.montant,
+        devisePaiement: paiement.deviseCode ?? 'CDF',
         mode: paiement.mode,
         objet: paiement.objet,
         moisCouvert: paiement.moisCouvert,
@@ -210,8 +229,9 @@ export async function paiementsRoutes(app: FastifyInstance) {
   });
 
   /**
-   * Rappel de FlexPay. N'importe qui peut appeler cette adresse : on exige le
-   * secret, puis on redemande l'etat reel a FlexPay avant de creditier quoi que ce soit.
+   * Rappel de FlexPay (payin). FlexPay ne signe pas ses rappels : n'importe qui peut appeler cette adresse.
+   * On exige le secret, on n'utilise du message que « reference » et « orderNumber » pour retrouver
+   * l'opération, et on lit l'état réel auprès de FlexPay avant de créditer quoi que ce soit.
    */
   app.post('/webhooks/flexpay', async (request, reply) => {
     const requete = request.query as { cle?: string };
@@ -219,19 +239,41 @@ export async function paiementsRoutes(app: FastifyInstance) {
       return reply.status(401).send({ erreur: 'Non autorisé' });
     }
 
-    const notif = (request.body ?? {}) as Partial<NotificationFlexpay>;
-    if (!notif.reference) return reply.status(400).send({ erreur: 'Référence manquante' });
+    const notif = (request.body ?? {}) as { reference?: unknown; orderNumber?: unknown };
+    const reference = typeof notif.reference === 'string' ? notif.reference.slice(0, 40) : null;
+    const orderNumber = typeof notif.orderNumber === 'string' ? notif.orderNumber.slice(0, 80) : null;
+    if (!reference && !orderNumber) return reply.status(400).send({ erreur: 'Référence manquante' });
 
-    const paiement = await prisma.paiement.findUnique({ where: { reference: notif.reference } });
-    // On repond 200 meme si inconnu : FlexPay ne doit pas reessayer indefiniment.
-    if (!paiement || !paiement.flexpayOrderNumber) return reply.send({ data: { recu: true } });
+    const paiement = await prisma.paiement.findFirst({
+      where: reference ? { reference } : { flexpayOrderNumber: orderNumber },
+    });
+    // On répond 200 même si inconnu : FlexPay ne doit pas réessayer indéfiniment.
+    if (!paiement || paiement.statut !== 'EN_ATTENTE') return reply.send({ data: { recu: true } });
 
-    const etat = await verifierTransaction(paiement.flexpayOrderNumber);
-    if (etat === 'RECU' && paiementConfirme(notif as NotificationFlexpay)) {
-      await confirmerPaiement(paiement.id);
-    } else if (etat === 'ECHEC') {
-      await echouerPaiement(paiement.id);
+    // La réponse à l'ouverture s'est perdue : le numéro FlexPay arrive par le rappel. La vérification
+    // compare ensuite la référence, la devise et le montant : un numéro d'un autre paiement ne crédite rien.
+    const numero = paiement.flexpayOrderNumber ?? orderNumber;
+    if (!numero) return reply.send({ data: { recu: true } });
+    const verification = await verifierTransaction(numero);
+    if (!paiement.flexpayOrderNumber && verification.etat !== 'EN_ATTENTE') {
+      const deja = await prisma.paiement.findFirst({ where: { flexpayOrderNumber: numero } });
+      if (deja) return reply.send({ data: { recu: true } });
+      await prisma.paiement.updateMany({ where: { id: paiement.id, flexpayOrderNumber: null }, data: { flexpayOrderNumber: numero } });
     }
+    await appliquerVerification(paiement.id, verification);
+    return reply.send({ data: { recu: true } });
+  });
+
+  /** Rappel de FlexPay (payout) : même prudence, l'état se lit auprès de FlexPay. */
+  app.post('/webhooks/flexpay/payout', async (request, reply) => {
+    const requete = request.query as { cle?: string };
+    if (!secretValide(requete.cle)) return reply.status(401).send({ erreur: 'Non autorisé' });
+    const notif = (request.body ?? {}) as { reference?: unknown; orderNumber?: unknown };
+    const reference = typeof notif.reference === 'string' ? notif.reference.slice(0, 40) : null;
+    const orderNumber = typeof notif.orderNumber === 'string' ? notif.orderNumber.slice(0, 80) : null;
+    if (!reference && !orderNumber) return reply.status(400).send({ erreur: 'Référence manquante' });
+    const versement = await prisma.versement.findFirst({ where: reference ? { reference } : { flexpayOrderNumber: orderNumber } });
+    if (versement) await suivreVersement(versement.id, { orderNumberRecu: orderNumber });
     return reply.send({ data: { recu: true } });
   });
 

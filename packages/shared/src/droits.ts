@@ -14,6 +14,7 @@ export const DROITS = [
   { id: 'paiements.voir', groupe: 'Paiements', libelle: 'Voir les paiements' },
   { id: 'paiements.encaisser', groupe: 'Paiements', libelle: 'Encaisser en espèces ou par virement' },
   { id: 'paiements.rapprocher', groupe: 'Paiements', libelle: 'Confirmer ou rejeter les virements' },
+  { id: 'paiements.verser', groupe: 'Paiements', libelle: 'Verser de l’argent par FlexPay (remboursements, paiements sur Mobile Money)' },
   { id: 'finances.voir', groupe: 'Paiements', libelle: 'Voir les montants globaux : encaissé du mois, crédit total des abonnés, encaissements de la semaine, totaux des paiements' },
   { id: 'zones.voir', groupe: 'Site et zones', libelle: 'Voir les communes et les messages du site' },
   { id: 'zones.gerer', groupe: 'Site et zones', libelle: 'Ouvrir une commune et prévenir ceux qui l’attendent' },
@@ -55,7 +56,7 @@ export const ROLES_DE_DEPART: Array<{ code: Fonction | 'COMMERCIAL'; nom: string
     base: 'SUPERVISEUR',
     // Le personnel et la vitrine du site se modifient à la direction ; le superviseur les voit.
     // Les montants globaux restent à la direction : elle les ouvre au rôle qu'elle choisit.
-    droits: TOUS_LES_DROITS.filter((d) => !['reglages.gerer', 'roles.gerer', 'personnel.gerer', 'personnel.supprimer', 'site.gerer', 'finances.voir'].includes(d)),
+    droits: TOUS_LES_DROITS.filter((d) => !['reglages.gerer', 'roles.gerer', 'personnel.gerer', 'personnel.supprimer', 'site.gerer', 'finances.voir', 'paiements.verser'].includes(d)),
     description: 'Pilote l’activité : abonnés, demandes, évacuations, planning, paiements, parc.',
   },
   { code: 'CHAUFFEUR', nom: 'Chauffeur', base: 'CHAUFFEUR', droits: [], description: 'Conduit le véhicule de son équipe ; application terrain.' },

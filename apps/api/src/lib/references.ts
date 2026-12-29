@@ -8,7 +8,7 @@ type Client = Prisma.TransactionClient;
  */
 export async function prochaineReference(
   tx: Client,
-  prefixe: 'MN' | 'DM' | 'PM',
+  prefixe: 'MN' | 'DM' | 'PM' | 'VS',
 ): Promise<string> {
   const compteur = await tx.compteur.upsert({
     where: { cle: prefixe },

@@ -141,8 +141,11 @@ model Menage {
   ventes        Vente[]
   appareils     AbonnementPush[]
 
-  creeLe    DateTime @default(now())
-  modifieLe DateTime @updatedAt
+  creeLe             DateTime    @default(now())
+  modifieLe          DateTime    @updatedAt
+  versements         Versement[]
+  /// Dernier changement de numéro : les versements vers ce numéro attendent 48 heures.
+  telephoneModifieLe DateTime?
 
   @@index([communeId])
   @@index([equipeId])
@@ -243,8 +246,12 @@ model Personnel {
   activitesVuesLe   DateTime?
   appareils         AbonnementPush[]
 
-  creeLe    DateTime @default(now())
-  modifieLe DateTime @updatedAt
+  creeLe             DateTime    @default(now())
+  modifieLe          DateTime    @updatedAt
+  versementsRecus    Versement[] @relation("VersementBeneficiaire")
+  versementsDemandes Versement[] @relation("VersementDemandePar")
+  /// Dernier changement de numéro : les versements vers ce numéro attendent 48 heures.
+  telephoneModifieLe DateTime?
 
   @@index([equipeId])
   @@index([poste])
@@ -623,6 +630,8 @@ enum StatutPaiement {
   RECU
   A_RAPPROCHER
   ECHEC
+  /// FlexPay dit « payé » mais le montant, la devise ou la référence ne correspondent pas : une personne doit regarder.
+  A_VERIFIER
 }
 
 enum ObjetPaiement {
@@ -650,6 +659,8 @@ model Paiement {
   // Rempli par FlexPay pour le mobile money et la carte.
   flexpayOrderNumber String?
   flexpayReference   String?
+  /// Ce que FlexPay a répondu ou ce qui cloche (montant différent…), pour le back-office ; jamais montré à l'abonné.
+  flexpayMessage     String?
 
   // Rempli quand un agent encaisse en especes ou par virement.
   agentId String?
@@ -916,4 +927,51 @@ model NatureDechet {
 
   creeLe    DateTime @default(now())
   modifieLe DateTime @updatedAt
+}
+
+/// Versement FlexPay (payout) vers un numéro Mobile Money : remboursement, paiement d'un agent…
+/// Une ligne par tentative ; la base interdit de payer deux fois la même chose (index partiel sur « source »).
+model Versement {
+  id                 String           @id @default(cuid())
+  reference          String           @unique // VS-0001 (25 caractères au plus pour FlexPay)
+  /// Ce qui est payé : une seule tentative en attente ou versée par source.
+  source             String
+  beneficiaire       TypeBeneficiaire
+  menageId           String?
+  menage             Menage?          @relation(fields: [menageId], references: [id])
+  personnelId        String?
+  personnel          Personnel?       @relation("VersementBeneficiaire", fields: [personnelId], references: [id])
+  nom                String
+  telephone          String
+  montant            Float
+  devise             String
+  /// Contre-valeur en francs (pour le crédit remboursé et les rapports).
+  francs             Int
+  motif              String
+  /// Remboursement du crédit d'un abonné : le crédit a été retiré, il est rendu si le versement échoue.
+  rembourseCredit    Boolean          @default(false)
+  statut             StatutVersement  @default(EN_ATTENTE)
+  flexpayOrderNumber String?          @unique
+  message            String?
+  demandeParId       String?
+  demandePar         Personnel?       @relation("VersementDemandePar", fields: [demandeParId], references: [id])
+
+  creeLe    DateTime @default(now())
+  modifieLe DateTime @updatedAt
+
+  @@index([statut])
+}
+
+enum TypeBeneficiaire {
+  ABONNE
+  PERSONNEL
+  AUTRE
+}
+
+enum StatutVersement {
+  EN_ATTENTE
+  VERSE
+  ECHEC
+  /// On ne sait pas si l'argent est parti (délai dépassé, réponse illisible) : jamais renvoyé sans vérification.
+  INCERTAIN
 }

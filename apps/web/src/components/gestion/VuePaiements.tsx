@@ -9,8 +9,36 @@ import { dateHeureFr, FORMULE, listeMois, MODES, moisCourant, moisFr, OBJETS, ob
 import { ChampMontant, lireNombre, useDevises } from './ChampMontant';
 import { BoutonAjout, Personne, Chargement, Chiffres, Confirmer, EnTete, Etat, ModaleFormulaire, Onglets, Pagination, Vide } from './Petits';
 import { localeDates, trad, tradf } from '@/lib/i18n-gestion';
+import { VueVersements } from './VueVersements';
 
 export function VuePaiements({ ctx }: { ctx: ContexteGestion }) {
+  // Deux sens : l'argent qui entre (paiements) et celui qui sort par FlexPay (versements, droit à part).
+  const [sens, setSens] = useState<'recus' | 'versements'>('recus');
+  const verser = ctx.peut('paiements.verser');
+  const onglets = verser ? (
+    <Onglets
+      etiquette={trad('Sens des paiements')}
+      actif={sens}
+      onChange={(id) => setSens(id as 'recus' | 'versements')}
+      onglets={[
+        { id: 'recus', libelle: trad('Paiements reçus') },
+        { id: 'versements', libelle: trad('Versements') },
+      ]}
+    />
+  ) : null;
+  if (verser && sens === 'versements') {
+    return (
+      <>
+        <EnTete titre={trad('Paiements')} aide={trad('Versements FlexPay : remboursements et paiements envoyés sur Mobile Money.')} />
+        {onglets}
+        <VueVersements ctx={ctx} />
+      </>
+    );
+  }
+  return <PaiementsRecus ctx={ctx} onglets={onglets} />;
+}
+
+function PaiementsRecus({ ctx, onglets }: { ctx: ContexteGestion; onglets: React.ReactNode }) {
   const [statut, setStatut] = useState('');
   const [mode, setMode] = useState('');
   const [q, setQ] = useState('');
@@ -24,7 +52,9 @@ export function VuePaiements({ ctx }: { ctx: ContexteGestion }) {
 
   const [detail, setDetail] = useState<string | null>(null);
   const actionsPaiement = (p: PaiementGestion) =>
-    ctx.peut('paiements.rapprocher') && ['VIREMENT', 'CASH'].includes(p.mode) && p.statut !== 'RECU' && p.statut !== 'ECHEC' ? (
+    // Virements et espèces se rapprochent ici ; un paiement en ligne seulement s'il est « à vérifier »
+    // (FlexPay dit payé, mais le montant, la devise ou la référence ne correspondent pas).
+    ctx.peut('paiements.rapprocher') && (['VIREMENT', 'CASH'].includes(p.mode) || p.statut === 'A_VERIFIER') && p.statut !== 'RECU' && p.statut !== 'ECHEC' ? (
                         <span className="gs-actions-ligne">
                           <button
                             className="gs-bouton gs-bouton--plein"
@@ -52,6 +82,8 @@ export function VuePaiements({ ctx }: { ctx: ContexteGestion }) {
           <BoutonAjout onClick={() => setEncaisser(true)}>{trad('Encaisser')}</BoutonAjout>
         }
       />
+
+      {onglets}
 
       {encaisser ? <FormulaireEncaissement ctx={ctx} onFermer={() => setEncaisser(false)} onFini={() => { setEncaisser(false); recharger(); }} /> : null}
 
@@ -160,6 +192,7 @@ export function VuePaiements({ ctx }: { ctx: ContexteGestion }) {
                   [trad('Objet'), objetPaiement(vue.objet, vue.moisCouvert)],
                   [trad('Date'), dateHeureFr(vue.creeLe)],
                   [trad('Encaissé par'), vue.agent],
+                  vue.statut === 'A_VERIFIER' ? [trad('Écart signalé par la vérification'), vue.flexpayMessage ?? trad('Montant, devise ou référence différents')] : null,
                 ]}
               />
             </Tiroir>

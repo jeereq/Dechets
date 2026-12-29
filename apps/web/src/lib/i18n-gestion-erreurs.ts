@@ -2,6 +2,14 @@
 
 /** Messages fixes. */
 export const EN_API: Record<string, string> = {
+  "Ce versement est déjà en cours ou a déjà été fait.": "This payout is already in progress or has already been made.",
+  "Indiquez le nom et le numéro Mobile Money du bénéficiaire.": "Enter the recipient’s name and Mobile Money number.",
+  "Le crédit de l’abonné est inférieur au montant à rembourser.": "The subscriber’s credit is lower than the amount to refund.",
+  "Le montant doit être positif.": "The amount must be positive.",
+  "Le numéro de ce bénéficiaire a changé il y a moins de 48 heures : par prudence, attendez avant de lui verser de l’argent.": "This recipient’s number changed less than 48 hours ago: to be safe, wait before sending them money.",
+  "Le numéro du bénéficiaire doit être un numéro congolais (+243…).": "The recipient’s number must be a Congolese number (+243…).",
+  "Seul un versement incertain se clôt à la main ; les autres suivent FlexPay.": "Only an uncertain payout can be closed by hand; the others follow FlexPay.",
+  "Versement introuvable.": "Payout not found.",
   "Position hors de la RD Congo.": "Location outside the DR Congo.",
   "Cet abonné n’est pas suivi par votre équipe.": "This subscriber is not followed by your team.",
   "Choisissez au moins un public : site, abonnés ou équipes.": "Choose at least one audience: site, subscribers or teams.",
@@ -185,6 +193,7 @@ export const EN_API: Record<string, string> = {
 
 /** Messages à trous : motif français → texte anglais ($1, $2… = parties capturées). */
 export const ERREURS_EN: Array<[RegExp, string]> = [
+  [/^La devise ([A-Z]{3,5}) n’est pas dans la liste des devises actives\.$/, "The currency $1 is not among the active currencies."],
   [/^Cette nature figure sur (\d+) passage\(s\) : masquez-la plutôt que de la supprimer\.$/, "This type is on $1 pickup(s): hide it rather than delete it."],
   [/^(.+?)\ :\ la\ même\ personne\ ne\ peut\ pas\ avoir\ deux\ rôles\ dans\ l’équipe\.$/, "$1: the same person cannot have two roles in the team."],
   [/^(.+?)\ :\ oui\ ou\ non$/, "$1: yes or no"],

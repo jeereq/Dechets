@@ -115,14 +115,26 @@ export interface Demande {
 
 export type ReglementDemande = 'CREDIT' | 'APRES_PASSAGE' | 'FIN_DE_MOIS';
 
+/** Devise proposée pour recharger : `taux` = francs pour une unité. */
+export interface DeviseRecharge {
+  code: 'CDF' | 'USD';
+  symbole: string;
+  taux: number;
+  decimales: number;
+}
+
 export interface Paiement {
   id: string;
   reference: string;
+  /** Contre-valeur en francs (le crédit se compte en francs). */
   montant: number;
+  /** Ce qui a été payé, dans la devise choisie (CDF ou USD). */
+  montantDevise?: number | null;
+  devise?: string;
   mode: string;
   objet: string;
   moisCouvert?: string | null;
-  statut: 'EN_ATTENTE' | 'RECU' | 'A_RAPPROCHER' | 'ECHEC';
+  statut: 'EN_ATTENTE' | 'RECU' | 'A_RAPPROCHER' | 'A_VERIFIER' | 'ECHEC';
   creeLe: string;
 }
 
@@ -140,6 +152,9 @@ export interface Recu {
   date: string;
   montant: number;
   devise: string;
+  /** Ce qui a été payé, dans sa devise (montant = contre-valeur en francs). */
+  montantDevise?: number;
+  devisePaiement?: string;
   mode: string;
   objet: string;
   moisCouvert?: string | null;

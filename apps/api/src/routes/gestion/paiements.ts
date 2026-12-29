@@ -8,7 +8,7 @@ import { prisma } from '../../prisma.js';
 import { confirmerPaiement, echouerPaiement } from '../../services/paiements.js';
 
 const filtres = z.object({
-  statut: z.enum(['EN_ATTENTE', 'RECU', 'A_RAPPROCHER', 'ECHEC']).optional(),
+  statut: z.enum(['EN_ATTENTE', 'RECU', 'A_RAPPROCHER', 'ECHEC', 'A_VERIFIER']).optional(),
   mode: z.enum(['AIRTEL_MONEY', 'ORANGE_MONEY', 'M_PESA', 'AFRIMONEY', 'CARTE', 'CASH', 'VIREMENT']).optional(),
   q: z.string().trim().max(60).optional(),
 });
@@ -92,6 +92,7 @@ export async function paiementsGestion(app: FastifyInstance) {
           objet: p.objet,
           moisCouvert: p.moisCouvert,
           statut: p.statut,
+          flexpayMessage: p.flexpayMessage,
           creeLe: p.creeLe,
           menage: p.menage,
           agent: p.agent?.nom ?? null,
@@ -102,13 +103,14 @@ export async function paiementsGestion(app: FastifyInstance) {
 
   /**
    * Rapproche un virement avec le releve bancaire. Un paiement mobile ou carte
-   * ne se confirme jamais a la main : seul FlexPay en fait foi.
+   * ne se confirme a la main que s'il est « a verifier » (FlexPay dit paye, mais
+   * le montant, la devise ou la reference ne correspondent pas) : une personne a regarde.
    */
   app.post('/paiements/:id/confirmer', chef, async (request, reply) => {
     const { id } = lire(z.object({ id: z.string().min(1) }), request.params);
     const p = await prisma.paiement.findUnique({ where: { id } });
     if (!p) throw new ErreurMetier(404, 'Paiement introuvable');
-    if (!['VIREMENT', 'CASH'].includes(p.mode)) {
+    if (!['VIREMENT', 'CASH'].includes(p.mode) && p.statut !== 'A_VERIFIER') {
       throw new ErreurMetier(409, 'Un paiement mobile ou par carte est confirmé par FlexPay, pas à la main.');
     }
     const resultat = await confirmerPaiement(id);
@@ -119,7 +121,7 @@ export async function paiementsGestion(app: FastifyInstance) {
     const { id } = lire(z.object({ id: z.string().min(1) }), request.params);
     const p = await prisma.paiement.findUnique({ where: { id } });
     if (!p) throw new ErreurMetier(404, 'Paiement introuvable');
-    if (!['VIREMENT', 'CASH'].includes(p.mode) || p.statut === 'RECU') {
+    if ((!['VIREMENT', 'CASH'].includes(p.mode) && p.statut !== 'A_VERIFIER') || p.statut === 'RECU') {
       throw new ErreurMetier(409, 'Ce paiement ne peut pas être rejeté.');
     }
     await echouerPaiement(id);

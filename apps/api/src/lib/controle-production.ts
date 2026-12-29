@@ -57,13 +57,23 @@ export function controlerConfiguration(e: Env): PointControle[] {
     else ajouter('ok', 'SMS', `${sms}, expéditeur ${e.SMS_SENDER_ID ?? 'BENIMECONGO'} (à faire valider chez le fournisseur)`);
   }
 
-  // FlexPay : sans lui, les recharges en ligne ne marchent pas (les espèces, si).
-  const flexManquants = ['FLEXPAY_MERCHANT', 'FLEXPAY_TOKEN', 'FLEXPAY_CALLBACK_URL', 'FLEXPAY_CALLBACK_SECRET'].filter((k) => vide(e[k]));
+  // FlexPay payin : sans lui, les recharges en ligne ne marchent pas (les espèces, si).
+  const rappel = !vide(e.FLEXPAY_CALLBACK_URL) ? String(e.FLEXPAY_CALLBACK_URL) : !vide(e.API_PUBLIC_URL) ? `${String(e.API_PUBLIC_URL).replace(/\/$/, '')}/webhooks/flexpay` : '';
+  const flexManquants = ['FLEXPAY_MERCHANT', 'FLEXPAY_TOKEN', 'FLEXPAY_CALLBACK_SECRET'].filter((k) => vide(e[k]));
+  if (!rappel) flexManquants.push('API_PUBLIC_URL (ou FLEXPAY_CALLBACK_URL)');
   if (flexManquants.length) {
     ajouter('attention', 'Paiements en ligne', `FlexPay incomplet (${flexManquants.join(', ')}) : seuls les encaissements en espèces et les virements fonctionnent.`);
-  } else if (local(e.FLEXPAY_CALLBACK_URL) || !String(e.FLEXPAY_CALLBACK_URL).startsWith('https://')) {
-    ajouter('bloquant', 'Paiements en ligne', 'FLEXPAY_CALLBACK_URL doit être l’adresse https publique de l’API (/webhooks/flexpay).');
+  } else if (local(rappel) || !rappel.startsWith('https://')) {
+    ajouter('bloquant', 'Paiements en ligne', 'L’adresse de rappel FlexPay doit être l’adresse https publique de l’API (API_PUBLIC_URL).');
   } else ajouter('ok', 'Paiements en ligne', 'FlexPay configuré (faire un paiement réel de 500 FC avant d’ouvrir)');
+
+  // FlexPay payout : versements (remboursements, paiements sur Mobile Money).
+  const payout = ['FLEXPAY_PAYOUT_BASE_URL', 'FLEXPAY_PAYOUT_USERNAME', 'FLEXPAY_PAYOUT_PASSWORD', 'FLEXPAY_PAYOUT_MERCHANT'];
+  const payoutManquants = payout.filter((k) => vide(e[k]));
+  if (payoutManquants.length === payout.length) ajouter('attention', 'Versements', 'FlexPay payout absent : les versements du back-office sont simulés (aucun argent ne part).');
+  else if (payoutManquants.length) ajouter('bloquant', 'Versements', `FlexPay payout incomplet : il manque ${payoutManquants.join(', ')}.`);
+  else if (!String(e.FLEXPAY_PAYOUT_BASE_URL).startsWith('https://')) ajouter('bloquant', 'Versements', 'FLEXPAY_PAYOUT_BASE_URL doit commencer par https://');
+  else ajouter('ok', 'Versements', 'FlexPay payout configuré (faire un petit versement réel vers un téléphone de l’équipe)');
 
   // Images
   const cloud = ['CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET'].filter((k) => vide(e[k]));

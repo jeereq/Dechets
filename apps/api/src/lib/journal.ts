@@ -65,6 +65,16 @@ const champsModifies = (r: FastifyRequest) => {
 const REGLES: Regle[] = [
   { methode: 'POST', url: '/gestion/menages', domaine: 'abonnes', action: 'Abonné ajouté', detail: async (r) => texte(corpsDe(r)?.nom) },
   {
+    methode: 'POST',
+    url: '/gestion/versements',
+    domaine: 'paiements',
+    action: 'Versement FlexPay',
+    detail: async (r) => {
+      const c = corpsDe(r) as { montant?: number; devise?: string; motif?: string } | undefined;
+      return c ? `${c.montant ?? ''} ${c.devise ?? ''} · ${texte(c.motif) ?? ''}` : null;
+    },
+  },
+  {
     methode: 'PATCH',
     url: '/gestion/menages/:id',
     domaine: 'abonnes',

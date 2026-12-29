@@ -4,6 +4,8 @@ import { controlerConfiguration } from './lib/controle-production.js';
 import { prisma } from './prisma.js';
 import { amorcer } from './services/amorcage.js';
 import { lancerRappels } from './lib/rappels.js';
+import { rattraperPaiements } from './services/paiements.js';
+import { rattraperVersements } from './services/versements.js';
 
 async function demarrer() {
   const app = await construireApp();
@@ -34,10 +36,18 @@ async function demarrer() {
 
   // Passages en plus à payer : messages et rappels aux abonnés.
   const arreterRappels = lancerRappels(app.log);
+  // FlexPay : rattrape les rappels perdus (paiements et versements), toutes les 15 minutes.
+  const rattrapage = setInterval(() => {
+    void rattraperPaiements()
+      .then(() => rattraperVersements())
+      .catch((erreur) => app.log.error({ err: erreur }, 'Rattrapage FlexPay'));
+  }, 15 * 60_000);
+  rattrapage.unref();
 
   const arreter = async (signal: string) => {
     app.log.info(`Arret demande (${signal})`);
     arreterRappels();
+    clearInterval(rattrapage);
     await app.close();
     await prisma.$disconnect();
     process.exit(0);

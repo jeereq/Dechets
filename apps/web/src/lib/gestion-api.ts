@@ -471,10 +471,31 @@ export interface PaiementGestion {
   mode: string;
   objet: string;
   moisCouvert: string | null;
-  statut: 'EN_ATTENTE' | 'RECU' | 'A_RAPPROCHER' | 'ECHEC';
+  statut: 'EN_ATTENTE' | 'RECU' | 'A_RAPPROCHER' | 'A_VERIFIER' | 'ECHEC';
+  /** Ce que FlexPay a dit quand le paiement ne correspond pas (montant, devise, référence). */
+  flexpayMessage?: string | null;
   creeLe: string;
   menage: { id: string; code: string; nom: string };
   agent: string | null;
+}
+
+export interface Versement {
+  id: string;
+  reference: string;
+  beneficiaire: 'ABONNE' | 'PERSONNEL' | 'AUTRE';
+  nom: string;
+  telephone: string;
+  code: string | null;
+  montant: number;
+  devise: string;
+  francs: number;
+  motif: string;
+  rembourseCredit: boolean;
+  statut: 'EN_ATTENTE' | 'VERSE' | 'ECHEC' | 'INCERTAIN';
+  message: string | null;
+  demandePar: string | null;
+  creeLe: string;
+  modifieLe: string;
 }
 
 export interface MembrePersonnel {

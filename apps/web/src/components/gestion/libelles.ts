@@ -48,6 +48,14 @@ export const STATUT_PAIEMENT: Record<string, string> = {
   EN_ATTENTE: trad('En attente'),
   RECU: trad('Reçu'),
   A_RAPPROCHER: trad('À rapprocher'),
+  A_VERIFIER: trad('À vérifier'),
+  ECHEC: trad('Échec'),
+};
+
+export const STATUT_VERSEMENT: Record<string, string> = {
+  EN_ATTENTE: trad('En cours'),
+  VERSE: trad('Versé'),
+  INCERTAIN: trad('Incertain'),
   ECHEC: trad('Échec'),
 };
 
@@ -107,8 +115,8 @@ export const dateHeureFr = (iso: string) =>
 
 /** Classe de couleur d'un état : ok (vert), attente (ambre), ko (rouge), neutre. */
 export function ton(statut: string): 'ok' | 'attente' | 'ko' | 'neutre' {
-  if (['RECU', 'VALIDE', 'TERMINEE', 'ACTIF', 'PLANIFIEE', 'OUVERTE', 'COLLECTE', 'ENVOYEE', 'DISPONIBLE', 'RESOLU'].includes(statut)) return 'ok';
-  if (['EN_ATTENTE', 'A_RAPPROCHER', 'RECUE', 'FAIT', 'A_FAIRE', 'DEMANDES_RECUES', 'SUSPENDU', 'A_VALIDER', 'EN_ENTRETIEN', 'OUVERT'].includes(statut)) return 'attente';
+  if (['RECU', 'VERSE', 'VALIDE', 'TERMINEE', 'ACTIF', 'PLANIFIEE', 'OUVERTE', 'COLLECTE', 'ENVOYEE', 'DISPONIBLE', 'RESOLU'].includes(statut)) return 'ok';
+  if (['EN_ATTENTE', 'A_RAPPROCHER', 'A_VERIFIER', 'INCERTAIN', 'RECUE', 'FAIT', 'A_FAIRE', 'DEMANDES_RECUES', 'SUSPENDU', 'A_VALIDER', 'EN_ENTRETIEN', 'OUVERT'].includes(statut)) return 'attente';
   if (['ECHEC', 'ANNULEE', 'REFUSE', 'RESILIE', 'ACCES_IMPOSSIBLE', 'DECHETS_REFUSES', 'EN_PANNE'].includes(statut)) return 'ko';
   return 'neutre';
 }

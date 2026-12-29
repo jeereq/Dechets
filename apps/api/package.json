@@ -32,10 +32,11 @@
     "test:e2e:reglements": "tsx test/reglements.e2e.ts",
     "test:e2e:natures": "tsx test/natures.e2e.ts",
     "test:e2e:retours26": "tsx test/retours26.e2e.ts",
+    "test:e2e:flexpay": "tsx test/flexpay.e2e.ts",
     "prisma:deploy": "prisma migrate deploy",
     "start:sans-migration": "node dist/server.js",
     "verifier:production": "tsx src/scripts/verifier-production.ts",
-    "test:controle": "tsx test/controle-production.test.ts"
+    "test:controle": "tsx test/controle-production.test.ts && tsx test/flexpay.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

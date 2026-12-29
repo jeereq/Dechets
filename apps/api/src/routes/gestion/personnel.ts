@@ -120,6 +120,7 @@ export async function personnelGestion(app: FastifyInstance) {
       prisma.incident.count({ where: { OR: [{ signaleParId: id }, { resoluParId: id }] } }),
       prisma.dotation.count({ where: { personnelId: id } }),
       prisma.menage.count({ where: { inscritParId: id } }),
+      prisma.versement.count({ where: { OR: [{ personnelId: id }, { demandeParId: id }] } }),
     ]);
     if (traces.every((n) => n === 0)) {
       try {
