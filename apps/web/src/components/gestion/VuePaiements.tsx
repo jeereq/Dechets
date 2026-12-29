@@ -231,7 +231,7 @@ function FormulaireEncaissement({ ctx: c, onFermer, onFini }: { ctx: ContexteGes
   return (
     <ModaleFormulaire
       titre={trad('Encaisser un paiement')}
-      aide={trad('Les espèces créditent l’abonné tout de suite. Un virement reste « à rapprocher » jusqu’à ce que vous le retrouviez sur le relevé.')}
+      aide={trad('Les espèces sont prises en compte tout de suite : une recharge s’ajoute au crédit, un abonnement règle son mois (sans toucher au crédit). Un virement reste « à rapprocher » jusqu’à ce que vous le retrouviez sur le relevé.')}
       occupe={a.occupe}
       desactive={Boolean(manque)}
       onFermer={onFermer}
@@ -241,7 +241,7 @@ function FormulaireEncaissement({ ctx: c, onFermer, onFini }: { ctx: ContexteGes
             appelerSimple('/encaissements', {
               corps: { menageCode: abonne!.code, montant: lireNombre(montant), devise, mode: modeEnc, objet, moisCouvert: objet === 'ABONNEMENT' ? mois : null },
             }),
-          `${modeEnc === 'CASH' ? trad('Encaissement enregistré, crédit ajouté') : trad('Virement enregistré, à rapprocher avec le relevé')} : ${objetPaiement(objet, objet === 'ABONNEMENT' ? mois : null)}, ${abonne!.nom}.`,
+          `${modeEnc === 'CASH' ? (objet === 'ABONNEMENT' ? trad('Encaissement enregistré, mois payé') : trad('Encaissement enregistré, crédit ajouté')) : trad('Virement enregistré, à rapprocher avec le relevé')} : ${objetPaiement(objet, objet === 'ABONNEMENT' ? mois : null)}, ${abonne!.nom}.`,
           onFini,
         )
       }

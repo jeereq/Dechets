@@ -11587,3 +11587,32 @@ dialog.gs-modale { text-align: left; }
   max-width: 60ch;
   color: var(--gs-texte-doux, #5b6b62);
 }
+
+/* Fiche abonné : les derniers mois d'abonnement et leur état. */
+.gs-mois-abonnement {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+/* Espace abonné : mois d'abonnement, le bouton « Payer » reste à droite du mois. */
+.app-abonnement .app-ligne {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.app-abonnement .app-ligne__texte {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.app-abonnement .app-ligne .bouton {
+  flex: 0 0 auto;
+  width: auto;
+  min-height: 40px;
+  padding: 0.45rem 1rem;
+}
+.app-abonnement__prix {
+  margin: 0 0 0.5rem;
+  font-weight: 600;
+}

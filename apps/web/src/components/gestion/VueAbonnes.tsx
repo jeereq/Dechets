@@ -16,6 +16,7 @@ import {
   dateHeureFr,
   FORMULE,
   MODES,
+  moisFr,
   STATUT_DEMANDE,
   STATUT_MENAGE,
   STATUT_PAIEMENT,
@@ -257,6 +258,18 @@ function FicheAbonne({
                     <strong className={m.dus.aPayer > 0 ? 'gs-a-payer' : undefined}>{formaterPrix(m.dus.aPayer)}</strong>
                     {m.dus.aVenir > 0 ? <span className="gs-discret">{tradf('+ {0} pour des passages pas encore faits', formaterPrix(m.dus.aVenir))}</span> : null}
                     {m.dus.finDeMois > 0 ? <span className="gs-discret">{tradf('dont {0} sur le paiement du mois', formaterPrix(m.dus.finDeMois))}</span> : null}
+                  </dd>
+                </div>
+              ) : null}
+              {m.formule === 'MENSUELLE' && m.moisAbonnement?.length ? (
+                <div>
+                  <dt>{trad('Mois d’abonnement')}</dt>
+                  <dd className="gs-mois-abonnement">
+                    {m.moisAbonnement.map((x) => (
+                      <span key={x.mois} className={`gs-etat gs-etat--${x.etat === 'PAYE' ? 'ok' : x.etat === 'EN_COURS' ? 'attente' : 'neutre'}`}>
+                        {moisFr(x.mois)} · {x.etat === 'PAYE' ? trad('payé') : x.etat === 'EN_COURS' ? trad('en cours') : trad('à payer')}
+                      </span>
+                    ))}
                   </dd>
                 </div>
               ) : null}

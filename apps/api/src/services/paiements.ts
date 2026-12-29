@@ -1,3 +1,4 @@
+import { moisDejaPaye } from '../lib/abonnement.js';
 import { reglerDus } from '../lib/dus.js';
 import { noter } from '../lib/journal.js';
 import { prisma } from '../prisma.js';
@@ -19,13 +20,16 @@ export async function confirmerPaiement(paiementId: string): Promise<'confirme' 
     if (change.count === 0) return null;
 
     const paiement = await tx.paiement.findUniqueOrThrow({ where: { id: paiementId } });
+    // Un achat de fournitures est payé, il ne recharge pas le compte. Un abonnement paie son mois,
+    // pas le crédit ; s'il était déjà payé (double paiement), l'argent n'est pas perdu : il va au crédit.
+    const versCredit =
+      paiement.objet === 'FOURNITURE' ? 0 : paiement.objet === 'ABONNEMENT' && !(await moisDejaPaye(tx, paiement)) ? 0 : paiement.montant;
     const menage = await tx.menage.update({
       where: { id: paiement.menageId },
-      // Un achat de fournitures est payé, il ne recharge pas le compte.
-      data: { credit: { increment: paiement.objet === 'FOURNITURE' ? 0 : paiement.montant } },
+      data: { credit: { increment: versCredit } },
     });
     // Le crédit reçu solde d'abord les passages en plus déjà faits et pas encore payés.
-    if (paiement.objet !== 'FOURNITURE') await reglerDus(tx, menage.id);
+    if (versCredit > 0) await reglerDus(tx, menage.id);
     return { paiement, menage: await tx.menage.findUniqueOrThrow({ where: { id: menage.id } }) };
   });
 

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   appeler,
   type DeviseRecharge,
+  type EtatAbonnement,
   MONTANT_MAX,
   MONTANT_MIN,
   type Paiement,
@@ -43,6 +44,10 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
   const [devises, setDevises] = useState<DeviseRecharge[]>([]);
   const [devise, setDevise] = useState<'CDF' | 'USD'>('CDF');
   const [montantUsd, setMontantUsd] = useState<number>(5);
+  // Abonné mensuel : payer un mois d'abonnement (au prix convenu) au lieu de recharger le crédit.
+  const [abonnement, setAbonnement] = useState<EtatAbonnement | null>(null);
+  const [moisAPayer, setMoisAPayer] = useState<string | null>(null);
+  const [dernierObjet, setDernierObjet] = useState<'RECHARGE_CREDIT' | 'ABONNEMENT'>('RECHARGE_CREDIT');
   const [autre, setAutre] = useState('');
   const [mode, setMode] = useState<ModeEnLigne>('AIRTEL_MONEY');
   const [numero, setNumero] = useState('');
@@ -66,19 +71,29 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
     [t],
   );
 
-  const [dus, setDus] = useState<{ aPayer: number; aVenir: number; finDeMois: number } | null>(null);
+  const [dus, setDus] = useState<{
+    aPayer: number;
+    aVenir: number;
+    finDeMois: number;
+  } | null>(null);
 
   const charger = useCallback(async () => {
     void appeler<{ aPayer: number; aVenir: number; finDeMois: number }>('/demandes/a-payer')
       .then(setDus)
       .catch(() => setDus(null));
+    if (menage.formule === 'MENSUELLE') {
+      void appeler<EtatAbonnement>('/paiements/abonnement')
+        .then(setAbonnement)
+        .catch(() => setAbonnement(null));
+    }
     try {
       setPaiements(await appeler<Paiement[]>('/paiements'));
     } catch (e) {
       setPaiements([]);
       gerer(e);
     }
-  }, [gerer]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gerer, menage.formule]);
 
   useEffect(() => {
     void charger();
@@ -97,7 +112,11 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
     params.delete('paiement');
     params.delete('statut');
     const reste = params.toString();
-    window.history.replaceState(null, '', `${window.location.pathname}${reste ? `?${reste}` : ''}${window.location.hash}`);
+    window.history.replaceState(
+      null,
+      '',
+      `${window.location.pathname}${reste ? `?${reste}` : ''}${window.location.hash}`,
+    );
     if (statut === 'annule' || statut === 'refuse') {
       setErreur(t.credit.retourCarte);
       return;
@@ -128,7 +147,7 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
       try {
         const p = await appeler<Paiement & { credit: number }>(`/paiements/${reference}`);
         if (p.statut === 'RECU') {
-          ctx.majMenage({ ...menage, credit: p.credit });
+          if (typeof p.credit === 'number') ctx.majMenage({ ...menage, credit: p.credit });
           setEtape({ nom: 'resultat', reussi: true });
           void charger();
           return;
@@ -153,21 +172,42 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
 
   async function payer(event: React.FormEvent) {
     event.preventDefault();
-    if (!montantValide) return;
+    const mois = moisAPayer;
+    if (!mois && !montantValide) return;
     setOccupe(true);
     setErreur(null);
     try {
+      // Un mois d'abonnement : le serveur fixe le montant (prix convenu) ; une recharge : le montant choisi.
+      const quoi = mois
+        ? { objet: 'ABONNEMENT', moisCouvert: mois }
+        : {
+            objet: 'RECHARGE_CREDIT',
+            montant: montantChoisi,
+            devise: deviseChoisie,
+          };
+      setDernierObjet(mois ? 'ABONNEMENT' : 'RECHARGE_CREDIT');
       const reponse = await appeler<ReponsePaiement>('/paiements', {
-        corps:
-          mode === 'CARTE'
-            ? { mode, montant: montantChoisi, devise: deviseChoisie }
-            : { mode, montant: montantChoisi, devise: deviseChoisie, telephone: numero.trim() || undefined },
+        corps: mode === 'CARTE' ? { mode, ...quoi } : { mode, ...quoi, telephone: numero.trim() || undefined },
       });
       if (reponse.etape === 'REDIRIGER' && reponse.url) {
         window.location.href = reponse.url;
         return;
       }
-      setEtape({ nom: 'attente', reference: reponse.reference, montant: montantChoisi, devise: deviseChoisie });
+      setEtape(
+        mois && abonnement?.prix
+          ? {
+              nom: 'attente',
+              reference: reponse.reference,
+              montant: abonnement.prix.montant,
+              devise: abonnement.prix.devise,
+            }
+          : {
+              nom: 'attente',
+              reference: reponse.reference,
+              montant: montantChoisi,
+              devise: deviseChoisie,
+            },
+      );
       suivre(reponse.reference);
     } catch (e) {
       gerer(e);
@@ -187,6 +227,7 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
 
   function terminer() {
     arreterSondage();
+    setMoisAPayer(null);
     setEtape({ nom: 'liste' });
     setAutre('');
     setErreur(null);
@@ -200,7 +241,11 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
           {etape.montant > 0 ? (
             <>
               <h1>{t.credit.attente}</h1>
-              <p>{remplir(t.credit.attenteTexte, { montant: formaterPrix(etape.montant, etape.devise) })}</p>
+              <p>
+                {remplir(t.credit.attenteTexte, {
+                  montant: formaterPrix(etape.montant, etape.devise),
+                })}
+              </p>
             </>
           ) : null}
           <p className="discret">{t.credit.verifie}</p>
@@ -220,8 +265,16 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
             <IconeApp nom={etape.reussi ? 'verifie' : 'croix'} taille={40} />
           </span>
           <h1>{etape.reussi ? t.credit.reussi : t.credit.echec}</h1>
-          <p>{etape.reussi ? t.credit.reussiTexte : t.credit.echecTexte}</p>
-          {etape.reussi ? <p className="app-resultat__solde">{formaterPrix(menage.credit)}</p> : null}
+          <p>
+            {etape.reussi
+              ? dernierObjet === 'ABONNEMENT'
+                ? t.credit.abonnementReussiTexte
+                : t.credit.reussiTexte
+              : t.credit.echecTexte}
+          </p>
+          {etape.reussi && dernierObjet !== 'ABONNEMENT' ? (
+            <p className="app-resultat__solde">{formaterPrix(menage.credit)}</p>
+          ) : null}
         </div>
         {etape.reussi ? (
           <button className="bouton bouton--principal bouton--grand" onClick={terminer}>
@@ -245,10 +298,22 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
           <IconeApp nom="retour" />
           {t.credit.titre}
         </button>
-        <h1 className="app-page__titre">{t.credit.recharger}</h1>
+        <h1 className="app-page__titre">{moisAPayer ? t.credit.payerAbonnement : t.credit.recharger}</h1>
 
         <form className="app-carte app-formulaire" onSubmit={payer}>
-          {usd ? (
+          {moisAPayer && abonnement?.prix ? (
+            <dl className="app-recap">
+              <div className="app-recap__fin">
+                <dt>
+                  {remplir(t.credit.abonnementDe, {
+                    mois: moisLocal(moisAPayer, locale),
+                  })}
+                </dt>
+                <dd>{formaterPrix(abonnement.prix.montant, abonnement.prix.devise)}</dd>
+              </div>
+            </dl>
+          ) : null}
+          {!moisAPayer && usd ? (
             <fieldset className="app-choix">
               <legend>{t.credit.devise}</legend>
               <div className="app-montants">
@@ -270,41 +335,53 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
             </fieldset>
           ) : null}
 
-          <fieldset className="app-choix">
-            <legend>{t.credit.montant}</legend>
-            <div className="app-montants">
-              {presets.map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  className={`app-montant${choisi(m) ? ' app-montant--actif' : ''}`}
-                  onClick={() => {
-                    if (enDollars) setMontantUsd(m);
-                    else setMontant(m);
-                    setAutre('');
-                  }}
-                >
-                  {formaterPrix(m, deviseChoisie)}
-                </button>
-              ))}
-            </div>
-            <div className="champ">
-              <label htmlFor="cr-autre">{t.credit.autre}</label>
-              <input
-                id="cr-autre"
-                inputMode={enDollars ? 'decimal' : 'numeric'}
-                value={autre}
-                onChange={(e) => setAutre(enDollars ? e.target.value.replace(/[^\d.,]/g, '') : e.target.value.replace(/\D/g, ''))}
-                placeholder="0"
-              />
-              <span className="champ__aide">
-                {remplir(t.credit.autreAide, { min: formaterPrix(MONTANT_MIN), max: formaterPrix(MONTANT_MAX) })}
-              </span>
-            </div>
-            {enDollars && usd && montantValide ? (
-              <p className="app-info">{remplir(t.credit.equivalent, { francs: formaterPrix(francsChoisis), taux: formaterPrix(usd.taux) })}</p>
-            ) : null}
-          </fieldset>
+          {moisAPayer ? null : (
+            <fieldset className="app-choix">
+              <legend>{t.credit.montant}</legend>
+              <div className="app-montants">
+                {presets.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    className={`app-montant${choisi(m) ? ' app-montant--actif' : ''}`}
+                    onClick={() => {
+                      if (enDollars) setMontantUsd(m);
+                      else setMontant(m);
+                      setAutre('');
+                    }}
+                  >
+                    {formaterPrix(m, deviseChoisie)}
+                  </button>
+                ))}
+              </div>
+              <div className="champ">
+                <label htmlFor="cr-autre">{t.credit.autre}</label>
+                <input
+                  id="cr-autre"
+                  inputMode={enDollars ? 'decimal' : 'numeric'}
+                  value={autre}
+                  onChange={(e) =>
+                    setAutre(enDollars ? e.target.value.replace(/[^\d.,]/g, '') : e.target.value.replace(/\D/g, ''))
+                  }
+                  placeholder="0"
+                />
+                <span className="champ__aide">
+                  {remplir(t.credit.autreAide, {
+                    min: formaterPrix(MONTANT_MIN),
+                    max: formaterPrix(MONTANT_MAX),
+                  })}
+                </span>
+              </div>
+              {enDollars && usd && montantValide ? (
+                <p className="app-info">
+                  {remplir(t.credit.equivalent, {
+                    francs: formaterPrix(francsChoisis),
+                    taux: formaterPrix(usd.taux),
+                  })}
+                </p>
+              ) : null}
+            </fieldset>
+          )}
 
           <fieldset className="app-choix">
             <legend>{t.credit.mode}</legend>
@@ -341,10 +418,20 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
             </p>
           ) : null}
 
-          <button className="bouton bouton--principal bouton--grand" disabled={occupe || !montantValide}>
+          <button
+            className="bouton bouton--principal bouton--grand"
+            disabled={occupe || (!moisAPayer && !montantValide)}
+          >
             {occupe
               ? t.credit.envoi
-              : remplir(t.credit.payer, { montant: montantValide ? formaterPrix(montantChoisi, deviseChoisie) : '…' })}
+              : remplir(t.credit.payer, {
+                  montant:
+                    moisAPayer && abonnement?.prix
+                      ? formaterPrix(abonnement.prix.montant, abonnement.prix.devise)
+                      : montantValide
+                        ? formaterPrix(montantChoisi, deviseChoisie)
+                        : '…',
+                })}
           </button>
         </form>
       </div>
@@ -357,10 +444,66 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
 
       <NoteValidation menage={menage} t={t} />
 
+      {abonnement?.mensuel ? (
+        <section className="app-carte app-abonnement">
+          <h2 className="app-titre">{t.credit.abonnementTitre}</h2>
+          {abonnement.prix ? (
+            <p className="app-abonnement__prix">
+              {remplir(t.credit.abonnementPrix, {
+                montant: formaterPrix(abonnement.prix.montant, abonnement.prix.devise),
+              })}
+            </p>
+          ) : (
+            <p className="discret">{t.credit.abonnementSansPrix}</p>
+          )}
+          <ul className="app-liste">
+            {abonnement.mois.map((x) => (
+              <li key={x.mois} className="app-ligne">
+                <span className="app-ligne__texte">
+                  <strong>{moisLocal(x.mois, locale)}</strong>
+                </span>
+                {x.etat === 'A_PAYER' && abonnement.prix && menage.statut === 'ACTIF' ? (
+                  <button
+                    className="bouton bouton--principal bouton--petit"
+                    onClick={() => {
+                      setErreur(null);
+                      setMoisAPayer(x.mois);
+                      setEtape({ nom: 'recharge' });
+                    }}
+                  >
+                    {remplir(t.credit.payerMois, {
+                      mois: moisLocal(x.mois, locale).split(' ')[0] ?? '',
+                    })}
+                  </button>
+                ) : (
+                  <span
+                    className={`etat ${x.etat === 'PAYE' ? 'etat--ok' : x.etat === 'EN_COURS' ? 'etat--attente' : 'etat--ko'}`}
+                  >
+                    {x.etat === 'PAYE'
+                      ? t.credit.moisPaye
+                      : x.etat === 'EN_COURS'
+                        ? t.credit.moisEnCours
+                        : t.credit.moisAPayer}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className="discret">{t.credit.abonnementAide}</p>
+        </section>
+      ) : null}
+
       <section className="app-solde">
         <p className="app-solde__libelle">{t.credit.solde}</p>
         <p className="app-solde__montant">{formaterPrix(menage.credit)}</p>
-        <button className="bouton bouton--soleil" onClick={() => setEtape({ nom: 'recharge' })} disabled={menage.statut !== 'ACTIF'}>
+        <button
+          className="bouton bouton--soleil"
+          onClick={() => {
+            setMoisAPayer(null);
+            setEtape({ nom: 'recharge' });
+          }}
+          disabled={menage.statut !== 'ACTIF'}
+        >
           <IconeApp nom="plus" taille={20} />
           {t.credit.recharger}
         </button>
@@ -395,11 +538,14 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
               className="bouton bouton--principal"
               disabled={menage.statut !== 'ACTIF'}
               onClick={() => {
+                setMoisAPayer(null);
                 setAutre(String(Math.max(dus.aPayer - menage.credit, MONTANT_MIN)));
                 setEtape({ nom: 'recharge' });
               }}
             >
-              {remplir(t.credit.dusPayer, { montant: formaterPrix(Math.max(dus.aPayer - menage.credit, MONTANT_MIN)) })}
+              {remplir(t.credit.dusPayer, {
+                montant: formaterPrix(Math.max(dus.aPayer - menage.credit, MONTANT_MIN)),
+              })}
             </button>
           ) : null}
         </section>
@@ -414,7 +560,9 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
       <section className="app-carte">
         <h2 className="app-titre">{t.credit.historique}</h2>
         {paiements === null ? (
-          <Chargeur libelle={t.chargement}><SqueletteListe n={2} /></Chargeur>
+          <Chargeur libelle={t.chargement}>
+            <SqueletteListe n={2} />
+          </Chargeur>
         ) : paiements.length === 0 ? (
           <p className="discret">{t.credit.aucun}</p>
         ) : (
@@ -436,9 +584,7 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
                     <span>{dateHeure(p.creeLe, locale)}</span>
                   </span>
                   <span
-                    className={`etat ${
-                      p.statut === 'RECU' ? 'etat--ok' : p.statut === 'ECHEC' ? 'etat--ko' : 'etat--attente'
-                    }`}
+                    className={`etat ${p.statut === 'RECU' ? 'etat--ok' : p.statut === 'ECHEC' ? 'etat--ko' : 'etat--attente'}`}
                   >
                     {t.credit.statuts[p.statut]}
                   </span>
@@ -520,5 +666,9 @@ export function VueCredit({ ctx }: { ctx: Contexte }) {
 /** « 2026-11 » → « novembre 2026 » / « November 2026 ». */
 function moisLocal(mois: string, locale: string) {
   const [a, m] = mois.split('-').map(Number) as [number, number];
-  return new Date(Date.UTC(a, m - 1, 1)).toLocaleDateString(locale === 'en' ? 'en-GB' : 'fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return new Date(Date.UTC(a, m - 1, 1)).toLocaleDateString(locale === 'en' ? 'en-GB' : 'fr-FR', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 }

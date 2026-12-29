@@ -1,4 +1,5 @@
 import { droitsDe } from '../lib/acces.js';
+import { etatMois, moisPayables, prixAbonnement } from '../lib/abonnement.js';
 import { timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -16,18 +17,25 @@ const MONTANT_MIN = 500;
 const MONTANT_MAX = 500_000;
 
 // Le montant est dans la devise choisie (francs par défaut, ou dollars) ; ses bornes se comptent en francs.
+// Une recharge (montant libre) ou le mois d'abonnement (montant fixé par le serveur : le prix convenu).
+const objetEnLigne = {
+  objet: z.enum(['RECHARGE_CREDIT', 'ABONNEMENT']).default('RECHARGE_CREDIT'),
+  moisCouvert: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Mois attendu au format AAAA-MM').optional(),
+};
 const corpsPaiement = z.discriminatedUnion('mode', [
   z.object({
     mode: z.enum(MODES_MOBILE),
-    montant: z.number().positive().max(MONTANT_MAX),
+    montant: z.number().positive().max(MONTANT_MAX).optional(),
     devise: z.enum(['CDF', 'USD']).default('CDF'),
     // Par defaut le numero du compte ; on peut payer depuis le numero d'un proche.
     telephone: telephoneSchema.optional(),
+    ...objetEnLigne,
   }),
   z.object({
     mode: z.literal('CARTE'),
-    montant: z.number().positive().max(MONTANT_MAX),
+    montant: z.number().positive().max(MONTANT_MAX).optional(),
     devise: z.enum(['CDF', 'USD']).default('CDF'),
+    ...objetEnLigne,
   }),
 ]);
 
@@ -87,13 +95,39 @@ export async function paiementsRoutes(app: FastifyInstance) {
       throw new ErreurMetier(403, "Votre compte est en cours de validation : vous pourrez recharger votre crédit dès qu'il sera validé.");
     }
 
+    // Abonnement : le mois et le prix convenu ; l'abonné ne choisit ni le montant ni la devise.
+    let deviseCode: 'CDF' | 'USD' = corps.devise;
+    let saisi = corps.montant;
+    if (corps.objet === 'ABONNEMENT') {
+      if (menage.formule !== 'MENSUELLE') throw new ErreurMetier(400, 'Le paiement d’un mois d’abonnement est réservé aux abonnés mensuels.');
+      if (!corps.moisCouvert || !moisPayables().includes(corps.moisCouvert)) throw new ErreurMetier(400, 'Choisissez un mois proposé.');
+      const [etat] = await etatMois(menage.id, [corps.moisCouvert]);
+      if (etat?.etat === 'PAYE') throw new ErreurMetier(409, 'Ce mois est déjà payé.');
+      if (etat?.etat === 'EN_COURS') throw new ErreurMetier(409, 'Un paiement de ce mois est déjà en cours. Attendez sa confirmation.');
+      const prix = await prixAbonnement(menage);
+      if (!prix) throw new ErreurMetier(400, 'Le prix de votre abonnement n’est pas encore fixé. Contactez-nous.');
+      if (prix.devise === 'USD') {
+        deviseCode = 'USD';
+        saisi = prix.montant;
+      } else {
+        // Toute autre devise est payée en francs, au taux du jour.
+        const d = prix.devise === 'CDF' ? null : await prisma.devise.findUnique({ where: { code: prix.devise } });
+        deviseCode = 'CDF';
+        saisi = Math.round(prix.montant * (d?.taux ?? 1));
+      }
+    } else if (saisi === undefined) {
+      throw new ErreurMetier(400, 'Indiquez le montant.');
+    }
+    const montantSaisi = saisi ?? 0;
+
     // La devise doit être active ; le crédit, lui, se compte en francs au taux du jour.
-    const devise = corps.devise === 'CDF' ? { taux: 1, active: true } : await prisma.devise.findUnique({ where: { code: corps.devise } });
-    if (!devise || !devise.active) throw new ErreurMetier(400, `Le paiement en ${corps.devise} n’est pas proposé pour l’instant.`);
-    if (corps.devise === 'CDF' && !Number.isInteger(corps.montant)) throw new ErreurMetier(400, 'Un montant en francs est un nombre entier.');
-    const montant = corps.devise === 'CDF' ? corps.montant : Math.round(corps.montant * 100) / 100;
-    const francs = corps.devise === 'CDF' ? montant : Math.round(montant * devise.taux);
-    if (francs < MONTANT_MIN || francs > MONTANT_MAX) {
+    const devise = deviseCode === 'CDF' ? { taux: 1, active: true } : await prisma.devise.findUnique({ where: { code: deviseCode } });
+    if (!devise || !devise.active) throw new ErreurMetier(400, `Le paiement en ${deviseCode} n’est pas proposé pour l’instant.`);
+    if (deviseCode === 'CDF' && !Number.isInteger(montantSaisi)) throw new ErreurMetier(400, 'Un montant en francs est un nombre entier.');
+    const montant = deviseCode === 'CDF' ? montantSaisi : Math.round(montantSaisi * 100) / 100;
+    const francs = deviseCode === 'CDF' ? montant : Math.round(montant * devise.taux);
+    // Les bornes valent pour une recharge ; un abonnement se paie à son prix (école, entreprise…).
+    if (corps.objet !== 'ABONNEMENT' && (francs < MONTANT_MIN || francs > MONTANT_MAX)) {
       throw new ErreurMetier(400, `Le montant doit être compris entre ${MONTANT_MIN.toLocaleString('fr-FR')} et ${MONTANT_MAX.toLocaleString('fr-FR')} FC.`);
     }
 
@@ -105,9 +139,10 @@ export async function paiementsRoutes(app: FastifyInstance) {
           menageId: menage.id,
           montant: francs,
           montantDevise: montant,
-          deviseCode: corps.devise,
+          deviseCode,
           mode: corps.mode,
-          objet: 'RECHARGE_CREDIT',
+          objet: corps.objet,
+          moisCouvert: corps.objet === 'ABONNEMENT' ? corps.moisCouvert : null,
         },
       }),
     );
@@ -116,7 +151,7 @@ export async function paiementsRoutes(app: FastifyInstance) {
       const reponse = await demanderPaiementCarte({
         reference: paiement.reference,
         montant,
-        devise: corps.devise,
+        devise: deviseCode,
         // Retour dans l'espace de l'abonné, sur l'onglet Crédit, qui suit le paiement jusqu'au bout.
         retour: `${env.SITE_URL.replace(/\/$/, '')}/${menage.langue === 'EN' ? 'en' : 'fr'}/espace#credit`,
       });
@@ -135,7 +170,7 @@ export async function paiementsRoutes(app: FastifyInstance) {
     const reponse = await demanderPaiementMobile({
       telephone: corps.telephone ?? menage.telephone,
       montant,
-      devise: corps.devise,
+      devise: deviseCode,
       reference: paiement.reference,
     });
     if (reponse.issue === 'refusee') {
@@ -155,6 +190,14 @@ export async function paiementsRoutes(app: FastifyInstance) {
         message: 'Confirmez le paiement sur votre téléphone avec votre code secret.',
       },
     });
+  });
+
+  /** Abonné mensuel : le prix du mois et l'état des mois qu'il peut payer lui-même. */
+  app.get('/paiements/abonnement', { preHandler: exiger('MENAGE') }, async (request, reply) => {
+    const menage = await prisma.menage.findUniqueOrThrow({ where: { id: sessionDe(request).id as string } });
+    if (menage.formule !== 'MENSUELLE') return reply.send({ data: { mensuel: false, prix: null, mois: [] } });
+    const [prix, mois] = await Promise.all([prixAbonnement(menage), etatMois(menage.id, moisPayables())]);
+    return reply.send({ data: { mensuel: true, prix, mois } });
   });
 
   /** Devises proposées pour recharger, avec le taux du jour (le crédit se compte en francs). */
@@ -301,8 +344,13 @@ export async function paiementsRoutes(app: FastifyInstance) {
     if (!devise || !devise.active) throw new ErreurMetier(400, `La devise ${corps.devise} n’est pas dans la liste des devises actives.`);
     const francs = Math.round(corps.montant * devise.taux);
     if (devise.code === 'CDF' && !Number.isInteger(corps.montant)) throw new ErreurMetier(400, 'Un montant en francs est un nombre entier.');
-    if (francs < MONTANT_MIN || francs > MONTANT_MAX) {
+    // Un abonnement se paie à son prix (une école dépasse vite le plafond d'une recharge).
+    if (francs < MONTANT_MIN || (corps.objet !== 'ABONNEMENT' && francs > MONTANT_MAX)) {
       throw new ErreurMetier(400, `Le montant doit être compris entre ${MONTANT_MIN.toLocaleString('fr-FR')} et ${MONTANT_MAX.toLocaleString('fr-FR')} FC (soit ${francs.toLocaleString('fr-FR')} FC ici).`);
+    }
+    if (corps.objet === 'ABONNEMENT' && corps.moisCouvert) {
+      const [etat] = await etatMois(menage.id, [corps.moisCouvert]);
+      if (etat?.etat === 'PAYE') throw new ErreurMetier(409, 'Ce mois d’abonnement est déjà payé.');
     }
 
     const paiement = await prisma.$transaction(async (tx) =>

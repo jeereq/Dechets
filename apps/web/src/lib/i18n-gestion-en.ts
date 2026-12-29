@@ -1630,4 +1630,8 @@ export const EN: Record<string, string> = {
   "État demandé à FlexPay.": "Status requested from FlexPay.",
   "État des versements": "Payout status",
   "Verser de l’argent par FlexPay (remboursements, paiements sur Mobile Money)": "Send money through FlexPay (refunds, Mobile Money payments)",
+  "payé": "paid",
+  "en cours": "in progress",
+  "Encaissement enregistré, mois payé": "Payment recorded, month paid",
+  "Les espèces sont prises en compte tout de suite : une recharge s’ajoute au crédit, un abonnement règle son mois (sans toucher au crédit). Un virement reste « à rapprocher » jusqu’à ce que vous le retrouviez sur le relevé.": "Cash is recorded right away: a top-up is added to the credit, a subscription pays its month (without touching the credit). A transfer stays “to reconcile” until you find it on the bank statement.",
 };

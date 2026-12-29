@@ -2,6 +2,8 @@
 
 /** Messages fixes. */
 export const EN_API: Record<string, string> = {
+  "Ce mois d’abonnement est déjà payé.": "This subscription month is already paid.",
+  "Indiquez le montant.": "Enter the amount.",
   "Ce versement est déjà en cours ou a déjà été fait.": "This payout is already in progress or has already been made.",
   "Indiquez le nom et le numéro Mobile Money du bénéficiaire.": "Enter the recipient’s name and Mobile Money number.",
   "Le crédit de l’abonné est inférieur au montant à rembourser.": "The subscriber’s credit is lower than the amount to refund.",

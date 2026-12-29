@@ -16,7 +16,8 @@ Object.assign(process.env, {
 });
 const { construireApp } = await import('../src/app.js');
 const { prisma } = await import('../src/prisma.js');
-const { rattraperPaiements } = await import('../src/services/paiements.js');
+const { rattraperPaiements, confirmerPaiement } = await import('../src/services/paiements.js');
+const { moisKinshasa } = await import('../src/lib/abonnement.js');
 const { rattraperVersements } = await import('../src/services/versements.js');
 
 const ok = (m: string) => console.log('  ok  ' + m);
@@ -226,6 +227,51 @@ try {
   assert.equal((await prisma.paiement.findUniqueOrThrow({ where: { id: vieux.id } })).statut, 'ECHEC');
   assert.equal(await credit(), 35_000 + 56_000);
   ok('rattrapage : un rappel perdu est retrouvé ; sans numéro après 24 h, abandonné');
+
+  // --- abonnement mensuel payé en ligne, au lieu du crédit -----------------------------------------------
+  const ce = moisKinshasa(0);
+  const precedent = moisKinshasa(-1);
+  r = await appel('POST', '/paiements', tAbo, { mode: 'M_PESA', objet: 'ABONNEMENT', moisCouvert: ce });
+  assert.equal(r.statut, 400, 'réservé aux abonnés mensuels');
+  await prisma.menage.update({ where: { id: menage.id }, data: { formule: 'MENSUELLE', prix: 15, prixDevise: 'USD' } });
+  r = await appel('GET', '/paiements/abonnement', tAbo);
+  assert.deepEqual(r.corps.data.prix, { montant: 15, devise: 'USD' });
+  assert.deepEqual(r.corps.data.mois.map((m: any) => m.etat), ['A_PAYER', 'A_PAYER', 'A_PAYER', 'A_PAYER']);
+  assert.equal((await appel('POST', '/paiements', tAbo, { mode: 'M_PESA', objet: 'ABONNEMENT', moisCouvert: '2020-01' })).statut, 400);
+  const creditAvantMois = await credit();
+  // Le montant envoyé est ignoré : c'est le prix convenu qui est demandé.
+  r = await appel('POST', '/paiements', tAbo, { mode: 'M_PESA', objet: 'ABONNEMENT', moisCouvert: ce, montant: 1, devise: 'CDF' });
+  assert.equal(r.statut, 201, JSON.stringify(r.corps));
+  const refMois = r.corps.data.reference as string;
+  p = await prisma.paiement.findUniqueOrThrow({ where: { reference: refMois } });
+  assert.deepEqual([p.objet, p.moisCouvert, p.montantDevise, p.deviseCode, p.montant], ['ABONNEMENT', ce, 15, 'USD', 42_000]);
+  assert.equal((await appel('POST', '/paiements', tAbo, { mode: 'ORANGE_MONEY', objet: 'ABONNEMENT', moisCouvert: ce })).statut, 409, 'paiement du mois déjà en cours');
+  transactions.set(p.flexpayOrderNumber!, { reference: refMois, amount: '15.00', currency: 'USD', status: '0' });
+  r = await appel('GET', `/paiements/${refMois}`, tAbo);
+  assert.equal(r.corps.data.statut, 'RECU');
+  assert.equal(await credit(), creditAvantMois, 'un abonnement ne recharge pas le crédit');
+  r = await appel('GET', '/paiements/abonnement', tAbo);
+  assert.equal(r.corps.data.mois.find((m: any) => m.mois === ce).etat, 'PAYE');
+  assert.equal((await appel('POST', '/paiements', tAbo, { mode: 'M_PESA', objet: 'ABONNEMENT', moisCouvert: ce })).statut, 409, 'mois déjà payé');
+  r = await appel('POST', '/encaissements', tAdmin, { menageCode: 'TFX-001', montant: 15, devise: 'USD', mode: 'CASH', objet: 'ABONNEMENT', moisCouvert: ce });
+  assert.equal(r.statut, 409, 'pas deux fois en espèces non plus');
+  r = await appel('GET', `/gestion/menages/${menage.id}`, tAdmin);
+  assert.equal(r.corps.data.moisAbonnement.find((m: any) => m.mois === ce).etat, 'PAYE');
+  ok('abonnement mensuel : prix convenu (15 $), mois payé sans toucher au crédit, pas deux fois, visible par l’équipe');
+
+  // Deux paiements du même mois confirmés quand même (deux téléphones) : le second va au crédit, rien n'est perdu.
+  const doubles = await Promise.all(
+    [0, 1].map(async () =>
+      prisma.paiement.create({
+        data: { reference: `PM-TFX-${Math.random().toString(36).slice(2, 8)}`, menageId: menage.id, montant: 42_000, montantDevise: 15, deviseCode: 'USD', mode: 'M_PESA', objet: 'ABONNEMENT', moisCouvert: precedent },
+      }),
+    ),
+  );
+  await confirmerPaiement(doubles[0]!.id);
+  await confirmerPaiement(doubles[1]!.id);
+  assert.equal(await credit(), creditAvantMois + 42_000);
+  ok('mois payé deux fois : le second paiement va au crédit');
+  await prisma.menage.update({ where: { id: menage.id }, data: { formule: 'PAR_PASSAGE', prix: null, prixDevise: null } });
 
   // --- versements (payout) --------------------------------------------------------------------------------------
   assert.equal((await appel('GET', '/gestion/versements', tSup)).statut, 403, 'droit « paiements.verser » exigé');

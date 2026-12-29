@@ -183,7 +183,9 @@ r = await appel('POST', `/gestion/paiements/${virement}/confirmer`, undefined, t
 r = await appel('POST', `/gestion/paiements/${virement}/confirmer`, undefined, tChef); assert.equal(r.statut, 200);
 const dbl = await Promise.all([1, 2, 3].map(() => appel('POST', `/gestion/paiements/${virement}/confirmer`, undefined, tChef)));
 assert.ok(dbl.every((x) => x.statut === 200));
-assert.equal((await prisma.menage.findUniqueOrThrow({ where: { code: 'MN-0004' } })).credit, 34000); ok('virement confirme une seule fois meme en rafale (credit 34 000)');
+assert.equal((await prisma.paiement.findUniqueOrThrow({ where: { id: virement } })).statut, 'RECU');
+// Un abonnement paie son mois : il ne recharge pas le crédit (qui sert aux passages en plus).
+assert.equal((await prisma.menage.findUniqueOrThrow({ where: { code: 'MN-0004' } })).credit, 4000); ok('virement d\'abonnement confirme une seule fois meme en rafale : mois paye, credit inchange');
 
 // --- 8. acces retire = effet immediat --------------------------------------------
 r = await appel('PATCH', `/gestion/personnel/${directionP.id}`, { actif: false }, tDirection);

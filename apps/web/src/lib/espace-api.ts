@@ -115,6 +115,13 @@ export interface Demande {
 
 export type ReglementDemande = 'CREDIT' | 'APRES_PASSAGE' | 'FIN_DE_MOIS';
 
+/** Abonné mensuel : prix du mois et état des mois qu'il peut payer lui-même. */
+export interface EtatAbonnement {
+  mensuel: boolean;
+  prix: { montant: number; devise: string } | null;
+  mois: Array<{ mois: string; etat: 'PAYE' | 'EN_COURS' | 'A_PAYER' }>;
+}
+
 /** Devise proposée pour recharger : `taux` = francs pour une unité. */
 export interface DeviseRecharge {
   code: 'CDF' | 'USD';

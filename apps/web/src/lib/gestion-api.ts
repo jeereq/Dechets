@@ -285,6 +285,8 @@ export interface DetailMenage extends Omit<LigneMenage, 'commune'> {
   inscritPar: { nom: string } | null;
   /** Passages en plus payés plus tard : à payer (faits), à venir, dont fin de mois. */
   dus?: { aPayer: number; aVenir: number; finDeMois: number };
+  /** Abonné mensuel : ses derniers mois et leur état. */
+  moisAbonnement?: Array<{ mois: string; etat: 'PAYE' | 'EN_COURS' | 'A_PAYER' }>;
   /** Téléphones où l'abonné a activé les notifications push. */
   _count?: { appareils: number };
 }
