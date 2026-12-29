@@ -311,3 +311,25 @@ export function texteErreurTerrain(e: unknown): string {
   }
   return 'Un souci est survenu. Réessayez.';
 }
+
+/** Fonds de l'équipe : une demande d'argent (carburant, réparation, avance…) et sa suite. */
+export type CategorieFonds = 'CARBURANT' | 'REPARATION' | 'MATERIEL' | 'AVANCE_SALAIRE' | 'PRIME' | 'TRANSPORT' | 'AUTRE';
+export type StatutFonds = 'DEMANDEE' | 'ACCORDEE' | 'PAYEE' | 'REFUSEE' | 'ANNULEE';
+export interface DemandeFonds {
+  id: string;
+  reference: string;
+  personnel: { id: string; nom: string; telephone: string; poste: Poste; photo: string | null };
+  categorie: CategorieFonds;
+  montant: number;
+  devise: string;
+  motif: string;
+  origine: 'TERRAIN' | 'GESTION';
+  statut: StatutFonds;
+  modePaiement: 'ESPECES' | 'MOBILE_MONEY' | null;
+  reponse: string | null;
+  decidePar: string | null;
+  decideLe: string | null;
+  payeeLe: string | null;
+  versement: { reference: string; statut: 'EN_ATTENTE' | 'VERSE' | 'ECHEC' | 'INCERTAIN'; message: string | null } | null;
+  creeLe: string;
+}

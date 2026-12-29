@@ -24,6 +24,7 @@ export type TypeMessage =
   | 'prospects'
   | 'planning'
   | 'alertes_chefs'
+  | 'fonds_equipe'
   | 'actualites_equipes';
 
 export interface DefinitionType {
@@ -48,6 +49,7 @@ export const TYPES_MESSAGES: DefinitionType[] = [
   { id: 'prospects', public: 'prospects', libelle: 'Personnes en attente', detail: 'Ceux qui ont laissé leur numéro pour une commune pas encore desservie (pas de compte, donc pas de push).', permis: ['SMS', 'WHATSAPP'], defaut: ['SMS'] },
   { id: 'planning', public: 'equipes', libelle: 'Planning publié', detail: 'Chaque personne de l’équipe du jour : son rôle et son véhicule.', permis: CANAUX, defaut: ['SMS'] },
   { id: 'alertes_chefs', public: 'equipes', libelle: 'Alertes aux responsables', detail: 'Panne ou problème signalé sur le terrain, aux superviseurs et à la direction.', permis: CANAUX, defaut: ['SMS'] },
+  { id: 'fonds_equipe', public: 'equipes', libelle: 'Demandes de fonds', detail: 'Demande reçue (aux personnes qui décident), puis accordée, payée ou refusée (à la personne qui l’a faite).', permis: CANAUX, defaut: ['PUSH', 'SMS'] },
   { id: 'actualites_equipes', public: 'equipes', libelle: 'Actualités pour les équipes', detail: 'Une nouvelle publication pour les équipes de terrain.', permis: CANAUX, defaut: ['PUSH'] },
 ];
 

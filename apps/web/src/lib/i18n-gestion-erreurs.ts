@@ -2,6 +2,15 @@
 
 /** Messages fixes. */
 export const EN_API: Record<string, string> = {
+  "Cette demande ne peut plus être annulée : elle a déjà été traitée.": "This request can no longer be withdrawn: it has already been handled.",
+  "Demande introuvable.": "Request not found.",
+  "Vous ne pouvez pas accorder une demande de fonds à vous-même.": "You cannot approve a fund request for yourself.",
+  "Cette demande est déjà traitée.": "This request has already been handled.",
+  "Un versement Mobile Money est déjà en cours pour cette demande : vérifiez-le avant toute autre action.": "A Mobile Money payout is already in progress for this request: check it before doing anything else.",
+  "Cette demande vient d’être traitée par quelqu’un d’autre.": "This request has just been handled by someone else.",
+  "De l’argent est déjà parti ou en route pour cette demande : elle ne peut plus être refusée.": "Money has already been sent or is on its way for this request: it can no longer be declined.",
+  "Vous ne pouvez pas vous payer vous-même.": "You cannot pay yourself.",
+  "Donnez le motif du refus.": "Give the reason for declining.",
   "Ce mois d’abonnement est déjà payé.": "This subscription month is already paid.",
   "Indiquez le montant.": "Enter the amount.",
   "Ce versement est déjà en cours ou a déjà été fait.": "This payout is already in progress or has already been made.",

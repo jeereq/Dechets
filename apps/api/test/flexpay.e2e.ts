@@ -76,7 +76,8 @@ const rappel = (chemin: string, corps: object, cle = 'secret-rappel') => appel('
 const TEL = { admin: '+243819700001', sup: '+243819700002', ebo: '+243819700003', menage: '+243819700011' };
 const tels = Object.values(TEL);
 const nettoyer = async () => {
-  await prisma.versement.deleteMany({ where: { OR: [{ telephone: { in: tels } }, { motif: { startsWith: 'TEST FX' } }] } });
+  await prisma.versement.deleteMany({ where: { OR: [{ telephone: { in: tels } }, { motif: { startsWith: 'TEST FX' } }, { demandeFonds: { personnel: { telephone: { in: tels } } } }] } });
+  await prisma.demandeFonds.deleteMany({ where: { personnel: { telephone: { in: tels } } } });
   await prisma.paiement.deleteMany({ where: { menage: { telephone: TEL.menage } } });
   await prisma.notification.deleteMany({ where: { menage: { telephone: TEL.menage } } });
   await prisma.menage.deleteMany({ where: { telephone: TEL.menage } });
@@ -351,6 +352,90 @@ try {
   r = await appel('POST', '/gestion/versements', tAdmin, { source: source1 + '-f', beneficiaire: 'AUTRE', nom: 'Fournisseur', telephone: '0812345678', montant: 5000, devise: 'CDF', motif: 'TEST FX tiers' });
   assert.equal(r.statut, 400);
   ok('numéro changé depuis moins de 48 h : versement refusé ; numéro d’un tiers au format +243');
+
+  // --- fonds de l'équipe : demandes du terrain, décisions, paiements ---------------------------------------
+  await prisma.personnel.update({ where: { id: ebo.id }, data: { telephoneModifieLe: null } });
+  const tEbo = await session(TEL.ebo, 'PERSONNEL');
+  r = await appel('GET', '/terrain/fonds', tEbo);
+  assert.equal(r.statut, 200, JSON.stringify(r.corps));
+  assert.equal(r.corps.data.elements.length, 0);
+  const demande = (corps: object) => appel('POST', '/terrain/fonds', tEbo, corps);
+  r = await demande({ categorie: 'CARBURANT', montant: 20_000, devise: 'CDF', motif: 'Plein du tricycle TEST FX' });
+  assert.equal(r.statut, 201, JSON.stringify(r.corps));
+  const df1 = r.corps.data.id as string;
+  assert.match(r.corps.data.reference, /^DF-\d{4}$/);
+  const df2 = (await demande({ categorie: 'REPARATION', montant: 15, devise: 'USD', motif: 'Chambre à air TEST FX' })).corps.data.id as string;
+  const df3 = (await demande({ categorie: 'MATERIEL', montant: 10_000, devise: 'CDF', motif: 'Gants TEST FX' })).corps.data.id as string;
+  assert.equal((await demande({ categorie: 'AUTRE', montant: 1000, devise: 'CDF', motif: 'Encore TEST FX' })).statut, 409, 'trois demandes en attente au plus');
+  assert.equal((await appel('POST', `/terrain/fonds/${df3}/annuler`, tEbo, {})).statut, 200);
+  assert.equal((await appel('POST', `/terrain/fonds/${df3}/annuler`, tEbo, {})).statut, 409);
+  ok('terrain : demande de fonds (catégorie, montant, motif), trois en attente au plus, annulable avant décision');
+
+  assert.equal((await appel('GET', '/gestion/fonds', tSup)).statut, 403, 'décider exige « paiements.verser »');
+  r = await appel('GET', '/gestion/fonds?statut=DEMANDEE', tAdmin);
+  assert.equal(r.statut, 200, JSON.stringify(r.corps));
+  assert.ok(r.corps.data.aTraiter >= 2);
+  assert.ok(await prisma.activite.findFirst({ where: { domaine: 'paiements', action: 'Demande de fonds' } }), 'notification au back-office');
+
+  // Espèces, montant corrigé.
+  r = await appel('POST', `/gestion/fonds/${df1}/accorder`, tAdmin, { mode: 'ESPECES', montant: 15_000, reponse: 'Demi-plein suffit' });
+  assert.equal(r.statut, 200, JSON.stringify(r.corps));
+  let df = await prisma.demandeFonds.findUniqueOrThrow({ where: { id: df1 } });
+  assert.deepEqual([df.statut, df.montant, df.modePaiement], ['PAYEE', 15_000, 'ESPECES']);
+  assert.equal((await appel('POST', `/gestion/fonds/${df1}/accorder`, tAdmin, { mode: 'ESPECES' })).statut, 409, 'pas payé deux fois');
+  ok('accordée en espèces avec un montant corrigé : payée une seule fois');
+
+  // Mobile Money : un versement FlexPay sur le numéro de l'agent ; payée quand FlexPay confirme.
+  r = await appel('POST', `/gestion/fonds/${df2}/accorder`, tAdmin, { mode: 'MOBILE_MONEY' });
+  assert.equal(r.statut, 200, JSON.stringify(r.corps));
+  let vf = await prisma.versement.findFirstOrThrow({ where: { demandeFondsId: df2 } });
+  assert.deepEqual([vf.telephone, vf.montant, vf.devise, vf.statut], [TEL.ebo, 15, 'USD', 'EN_ATTENTE']);
+  assert.equal((await prisma.demandeFonds.findUniqueOrThrow({ where: { id: df2 } })).statut, 'ACCORDEE');
+  assert.equal((await appel('POST', `/gestion/fonds/${df2}/accorder`, tAdmin, { mode: 'ESPECES' })).statut, 409, 'versement en cours : rien d’autre');
+  versementsFlex.get(vf.flexpayOrderNumber!)!.status = '0';
+  await appel('POST', `/gestion/versements/${vf.id}/verifier`, tAdmin, {});
+  df = await prisma.demandeFonds.findUniqueOrThrow({ where: { id: df2 } });
+  assert.equal(df.statut, 'PAYEE');
+  r = await appel('GET', '/terrain/fonds', tEbo);
+  assert.equal(r.corps.data.elements.find((x: any) => x.id === df2).statut, 'PAYEE');
+  ok('accordée par Mobile Money : versement FlexPay au numéro de l’agent, payée à la confirmation');
+
+  // Échec Mobile Money : reste accordée, payée ensuite en espèces.
+  const df4 = (await demande({ categorie: 'TRANSPORT', montant: 5000, devise: 'CDF', motif: 'Taxi-moto TEST FX' })).corps.data.id as string;
+  await appel('POST', `/gestion/fonds/${df4}/accorder`, tAdmin, { mode: 'MOBILE_MONEY' });
+  vf = await prisma.versement.findFirstOrThrow({ where: { demandeFondsId: df4 } });
+  versementsFlex.get(vf.flexpayOrderNumber!)!.status = '1';
+  await appel('POST', `/gestion/versements/${vf.id}/verifier`, tAdmin, {});
+  assert.equal((await prisma.demandeFonds.findUniqueOrThrow({ where: { id: df4 } })).statut, 'ACCORDEE');
+  assert.equal((await appel('POST', `/gestion/fonds/${df4}/accorder`, tAdmin, { mode: 'ESPECES' })).statut, 200);
+  assert.equal((await prisma.demandeFonds.findUniqueOrThrow({ where: { id: df4 } })).statut, 'PAYEE');
+  ok('versement échoué : la demande reste accordée, puis payée en espèces');
+
+  // Refus : motif obligatoire, visible par l'agent.
+  const df5 = (await demande({ categorie: 'AVANCE_SALAIRE', montant: 100_000, devise: 'CDF', motif: 'Avance TEST FX' })).corps.data.id as string;
+  assert.equal((await appel('POST', `/gestion/fonds/${df5}/refuser`, tAdmin, { reponse: '' })).statut, 400);
+  assert.equal((await appel('POST', `/gestion/fonds/${df5}/refuser`, tAdmin, { reponse: 'Déjà une avance ce mois-ci' })).statut, 200);
+  r = await appel('GET', '/terrain/fonds', tEbo);
+  assert.equal(r.corps.data.elements.find((x: any) => x.id === df5).reponse, 'Déjà une avance ce mois-ci');
+  ok('refus avec motif, que l’agent voit');
+
+  // Numéro changé il y a moins de 48 h : rien ne part, la demande reste à décider.
+  const df6 = (await demande({ categorie: 'CARBURANT', montant: 8000, devise: 'CDF', motif: 'Plein TEST FX' })).corps.data.id as string;
+  await prisma.personnel.update({ where: { id: ebo.id }, data: { telephoneModifieLe: new Date() } });
+  assert.equal((await appel('POST', `/gestion/fonds/${df6}/accorder`, tAdmin, { mode: 'MOBILE_MONEY' })).statut, 409);
+  assert.equal((await prisma.demandeFonds.findUniqueOrThrow({ where: { id: df6 } })).statut, 'DEMANDEE');
+  await prisma.personnel.update({ where: { id: ebo.id }, data: { telephoneModifieLe: null } });
+  ok('numéro changé depuis moins de 48 h : refusé, la demande reste à décider');
+
+  // Paiement décidé par la direction, sans demande.
+  r = await appel('POST', '/gestion/fonds', tAdmin, { personnelId: ebo.id, categorie: 'PRIME', montant: 25, devise: 'USD', motif: 'Prime de fin d’année TEST FX', mode: 'MOBILE_MONEY' });
+  assert.equal(r.statut, 201, JSON.stringify(r.corps));
+  df = await prisma.demandeFonds.findUniqueOrThrow({ where: { id: r.corps.data.id } });
+  assert.deepEqual([df.origine, df.statut], ['GESTION', 'ACCORDEE']);
+  const admin = await prisma.personnel.findUniqueOrThrow({ where: { telephone: TEL.admin } });
+  r = await appel('POST', '/gestion/fonds', tAdmin, { personnelId: admin.id, categorie: 'PRIME', montant: 25, devise: 'USD', motif: 'TEST FX soi-même', mode: 'ESPECES' });
+  assert.equal(r.statut, 403, 'on ne se paie pas soi-même');
+  ok('paiement décidé par la direction (prime) ; jamais à soi-même');
 
   // Rappel payout sans secret : refusé.
   assert.equal((await rappel('/webhooks/flexpay/payout', { reference: 'VS-0001' }, 'faux')).statut, 401);

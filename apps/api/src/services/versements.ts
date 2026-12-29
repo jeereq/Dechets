@@ -4,6 +4,7 @@ import { prochaineReference } from '../lib/references.js';
 import { prisma } from '../prisma.js';
 import { envoyerVersement, verifierVersement, type Devise } from './flexpay.js';
 import { alerterEquipe } from './paiements.js';
+import { avisFonds } from './fonds-avis.js';
 
 /**
  * Versements FlexPay (payout) vers un numéro Mobile Money.
@@ -34,6 +35,8 @@ export interface DemandeVersement {
   motif: string;
   rembourseCredit?: boolean;
   demandeParId: string;
+  /** Fonds de l'équipe : la demande que ce versement règle. */
+  demandeFondsId?: string;
 }
 
 export async function creerVersement(d: DemandeVersement) {
@@ -96,6 +99,7 @@ export async function creerVersement(d: DemandeVersement) {
           motif: d.motif,
           rembourseCredit: rembourse,
           demandeParId: d.demandeParId,
+          demandeFondsId: d.demandeFondsId ?? null,
         },
       });
     });
@@ -122,15 +126,21 @@ export async function creerVersement(d: DemandeVersement) {
 
 /** Change le statut une seule fois ; un remboursement qui échoue rend le crédit à l'abonné. */
 async function clore(id: string, statut: 'VERSE' | 'ECHEC', message?: string) {
-  return prisma.$transaction(async (tx) => {
+  const v = await prisma.$transaction(async (tx) => {
     const change = await tx.versement.updateMany({ where: { id, statut: { in: [...EN_COURS] } }, data: { statut, ...(message ? { message: message.slice(0, 300) } : {}) } });
-    if (change.count === 0) return false;
+    if (change.count === 0) return null;
     const v = await tx.versement.findUniqueOrThrow({ where: { id } });
     if (statut === 'ECHEC' && v.rembourseCredit && v.menageId) {
       await tx.menage.update({ where: { id: v.menageId }, data: { credit: { increment: v.francs } } });
     }
-    return true;
+    // Fonds de l'équipe : l'argent est parti, la demande est payée.
+    if (statut === 'VERSE' && v.demandeFondsId) {
+      await tx.demandeFonds.updateMany({ where: { id: v.demandeFondsId, statut: 'ACCORDEE' }, data: { statut: 'PAYEE', payeeLe: new Date() } });
+    }
+    return v;
   });
+  if (v?.demandeFondsId) void avisFonds(v.demandeFondsId, statut === 'VERSE' ? 'versee' : 'echec');
+  return Boolean(v);
 }
 
 /** Lit l'état réel d'un versement chez FlexPay et l'applique. */

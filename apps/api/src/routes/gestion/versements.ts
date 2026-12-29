@@ -5,6 +5,9 @@ import { ErreurMetier, lire } from '../../lib/erreurs.js';
 import { prisma } from '../../prisma.js';
 import { lireSoldePayout, payoutConfigure } from '../../services/flexpay.js';
 import { cloreALaMain, creerVersement, suivreVersement } from '../../services/versements.js';
+import { accorderEtPayer, CATEGORIES_FONDS, payerDirectement, presenterDemandes, refuserDemande } from '../../services/fonds.js';
+import { noter } from '../../lib/journal.js';
+import { montantLisible } from '../../services/fonds-avis.js';
 
 /**
  * Versements FlexPay (payout) : rembourser un abonné, payer un membre du personnel ou un tiers
@@ -85,5 +88,66 @@ export async function versementsGestion(app: FastifyInstance) {
     const { statut } = lire(z.object({ statut: z.enum(['VERSE', 'ECHEC']) }), request.body);
     await cloreALaMain(id, statut, agentDe(request).nom);
     return reply.send({ data: { id, statut } });
+  });
+
+  // --- fonds de l'équipe : demandes du terrain et paiements décidés par la direction ----------------
+
+  const categorie = z.enum(['CARBURANT', 'REPARATION', 'MATERIEL', 'AVANCE_SALAIRE', 'PRIME', 'TRANSPORT', 'AUTRE']);
+
+  app.get('/fonds', voir, async (request, reply) => {
+    const { statut } = lire(z.object({ statut: z.enum(['DEMANDEE', 'ACCORDEE', 'PAYEE', 'REFUSEE', 'ANNULEE']).optional() }), request.query);
+    const [elements, parStatut] = await Promise.all([
+      presenterDemandes({ where: statut ? { statut } : {}, orderBy: [{ creeLe: 'desc' }], take: 100 }),
+      prisma.demandeFonds.groupBy({ by: ['statut'], _count: { _all: true } }),
+    ]);
+    return reply.send({
+      data: {
+        elements,
+        categories: CATEGORIES_FONDS,
+        aTraiter: parStatut.find((x) => x.statut === 'DEMANDEE')?._count._all ?? 0,
+        accordees: parStatut.find((x) => x.statut === 'ACCORDEE')?._count._all ?? 0,
+      },
+    });
+  });
+
+  /** Accorder et payer (espèces ou Mobile Money) ; le montant peut être corrigé à la décision. */
+  app.post('/fonds/:id/accorder', voir, async (request, reply) => {
+    const { id } = lire(z.object({ id: z.string().min(1) }), request.params);
+    const c = lire(
+      z.object({ mode: z.enum(['ESPECES', 'MOBILE_MONEY']), montant: z.number().positive().max(100_000_000).optional(), reponse: z.string().trim().max(200).optional() }),
+      request.body,
+    );
+    const agent = agentDe(request);
+    const d = await accorderEtPayer(id, c, agent);
+    await noter(agent, 'paiements', c.mode === 'ESPECES' ? 'Fonds remis en espèces' : 'Fonds envoyés (Mobile Money)', `${d.reference} · ${montantLisible(d.montant, d.devise)}`);
+    return reply.send({ data: { id: d.id, statut: d.statut } });
+  });
+
+  app.post('/fonds/:id/refuser', voir, async (request, reply) => {
+    const { id } = lire(z.object({ id: z.string().min(1) }), request.params);
+    const { reponse } = lire(z.object({ reponse: z.string().trim().min(3, 'Donnez le motif du refus.').max(200) }), request.body);
+    const agent = agentDe(request);
+    await refuserDemande(id, reponse, agent);
+    await noter(agent, 'paiements', 'Demande de fonds refusée', reponse);
+    return reply.send({ data: { id, statut: 'REFUSEE' } });
+  });
+
+  /** Paiement décidé par la direction, sans demande (prime, avance, achat…). */
+  app.post('/fonds', voir, async (request, reply) => {
+    const c = lire(
+      z.object({
+        personnelId: z.string().min(1),
+        categorie,
+        montant: z.number().positive().max(100_000_000),
+        devise: z.enum(['CDF', 'USD']),
+        motif: z.string().trim().min(3).max(300),
+        mode: z.enum(['ESPECES', 'MOBILE_MONEY']),
+      }),
+      request.body,
+    );
+    const agent = agentDe(request);
+    const d = await payerDirectement(c, agent);
+    await noter(agent, 'paiements', 'Fonds payés à l’équipe', `${d.reference} · ${montantLisible(d.montant, d.devise)} · ${c.motif}`);
+    return reply.status(201).send({ data: { id: d.id, reference: d.reference, statut: d.statut } });
   });
 }

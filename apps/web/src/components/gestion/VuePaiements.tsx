@@ -10,22 +10,33 @@ import { ChampMontant, lireNombre, useDevises } from './ChampMontant';
 import { BoutonAjout, Personne, Chargement, Chiffres, Confirmer, EnTete, Etat, ModaleFormulaire, Onglets, Pagination, Vide } from './Petits';
 import { localeDates, trad, tradf } from '@/lib/i18n-gestion';
 import { VueVersements } from './VueVersements';
+import { VueFonds } from './VueFonds';
 
 export function VuePaiements({ ctx }: { ctx: ContexteGestion }) {
   // Deux sens : l'argent qui entre (paiements) et celui qui sort par FlexPay (versements, droit à part).
-  const [sens, setSens] = useState<'recus' | 'versements'>('recus');
+  const [sens, setSens] = useState<'recus' | 'versements' | 'fonds'>('recus');
   const verser = ctx.peut('paiements.verser');
   const onglets = verser ? (
     <Onglets
       etiquette={trad('Sens des paiements')}
       actif={sens}
-      onChange={(id) => setSens(id as 'recus' | 'versements')}
+      onChange={(id) => setSens(id as 'recus' | 'versements' | 'fonds')}
       onglets={[
         { id: 'recus', libelle: trad('Paiements reçus') },
+        { id: 'fonds', libelle: trad('Fonds de l’équipe') },
         { id: 'versements', libelle: trad('Versements') },
       ]}
     />
   ) : null;
+  if (verser && sens === 'fonds') {
+    return (
+      <>
+        <EnTete titre={trad('Paiements')} aide={trad('Fonds de l’équipe : demandes faites sur le terrain et paiements décidés par la direction.')} />
+        {onglets}
+        <VueFonds ctx={ctx} />
+      </>
+    );
+  }
   if (verser && sens === 'versements') {
     return (
       <>

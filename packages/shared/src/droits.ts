@@ -14,7 +14,7 @@ export const DROITS = [
   { id: 'paiements.voir', groupe: 'Paiements', libelle: 'Voir les paiements' },
   { id: 'paiements.encaisser', groupe: 'Paiements', libelle: 'Encaisser en espèces ou par virement' },
   { id: 'paiements.rapprocher', groupe: 'Paiements', libelle: 'Confirmer ou rejeter les virements' },
-  { id: 'paiements.verser', groupe: 'Paiements', libelle: 'Verser de l’argent par FlexPay (remboursements, paiements sur Mobile Money)' },
+  { id: 'paiements.verser', groupe: 'Paiements', libelle: 'Sortir de l’argent : versements FlexPay, fonds de l’équipe (accorder, refuser, payer)' },
   { id: 'finances.voir', groupe: 'Paiements', libelle: 'Voir les montants globaux : encaissé du mois, crédit total des abonnés, encaissements de la semaine, totaux des paiements' },
   { id: 'zones.voir', groupe: 'Site et zones', libelle: 'Voir les communes et les messages du site' },
   { id: 'zones.gerer', groupe: 'Site et zones', libelle: 'Ouvrir une commune et prévenir ceux qui l’attendent' },

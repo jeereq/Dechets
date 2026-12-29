@@ -10,6 +10,7 @@ import { TEXTES_PERSONNEL } from '@/components/auth/textes';
 import { appelerSimple, texteErreurGestion } from '@/lib/gestion-api';
 import { appelerPersonnel, estChefPoste, texteErreurTerrain } from '@/lib/terrain-api';
 import type { Locale } from '@/lib/i18n';
+import { CarteFonds } from './CarteFonds';
 import { POSTES, type ContexteTerrain } from './contexte';
 
 const TEXTES_PUSH: TextesPush = {
@@ -61,6 +62,8 @@ export function VueMoi({ ctx, locale }: { ctx: ContexteTerrain; locale: Locale }
           </div>
         </dl>
       </section>
+
+      <CarteFonds />
 
       <CarteEmail ctx={ctx} />
       <InstallerApp nomApp="BENIME Terrain" />

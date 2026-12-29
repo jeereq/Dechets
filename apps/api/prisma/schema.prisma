@@ -250,6 +250,8 @@ model Personnel {
   modifieLe          DateTime    @updatedAt
   versementsRecus    Versement[] @relation("VersementBeneficiaire")
   versementsDemandes Versement[] @relation("VersementDemandePar")
+  demandesFonds      DemandeFonds[] @relation("DemandeFondsBeneficiaire")
+  fondsDecides       DemandeFonds[] @relation("DemandeFondsDecidePar")
   /// Dernier changement de numéro : les versements vers ce numéro attendent 48 heures.
   telephoneModifieLe DateTime?
 
@@ -955,11 +957,76 @@ model Versement {
   message            String?
   demandeParId       String?
   demandePar         Personnel?       @relation("VersementDemandePar", fields: [demandeParId], references: [id])
+  /// Fonds de l'équipe : la demande (ou le paiement décidé par la direction) que ce versement règle.
+  demandeFondsId     String?
+  demandeFonds       DemandeFonds?    @relation(fields: [demandeFondsId], references: [id])
 
   creeLe    DateTime @default(now())
   modifieLe DateTime @updatedAt
 
   @@index([statut])
+  @@index([demandeFondsId])
+}
+
+/// Sortie de fonds vers un membre de l'équipe : demandée depuis l'application terrain, ou décidée
+/// directement par la direction. Payée par Mobile Money (FlexPay, voir Versement) ou en espèces.
+model DemandeFonds {
+  id           String             @id @default(cuid())
+  reference    String             @unique // DF-0001
+  personnelId  String
+  personnel    Personnel          @relation("DemandeFondsBeneficiaire", fields: [personnelId], references: [id])
+  categorie    CategorieFonds
+  montant      Float
+  devise       String
+  motif        String
+  /// TERRAIN : demandée par l'agent ; GESTION : décidée par la direction (ou une personne autorisée).
+  origine      OrigineFonds       @default(TERRAIN)
+  statut       StatutDemandeFonds @default(DEMANDEE)
+  /// ESPECES ou MOBILE_MONEY, une fois le paiement choisi.
+  modePaiement ModeFonds?
+  /// Réponse de la direction (motif d'un refus, précision).
+  reponse      String?
+  decideParId  String?
+  decidePar    Personnel?         @relation("DemandeFondsDecidePar", fields: [decideParId], references: [id])
+  decideLe     DateTime?
+  payeeLe      DateTime?
+  versements   Versement[]
+
+  creeLe    DateTime @default(now())
+  modifieLe DateTime @updatedAt
+
+  @@index([statut])
+  @@index([personnelId, creeLe])
+}
+
+enum CategorieFonds {
+  CARBURANT
+  REPARATION
+  MATERIEL
+  AVANCE_SALAIRE
+  PRIME
+  TRANSPORT
+  AUTRE
+}
+
+enum OrigineFonds {
+  TERRAIN
+  GESTION
+}
+
+enum StatutDemandeFonds {
+  /// En attente d'une décision.
+  DEMANDEE
+  /// Accordée, paiement Mobile Money en cours (ou à refaire après un échec).
+  ACCORDEE
+  PAYEE
+  REFUSEE
+  ANNULEE
+}
+
+enum ModeFonds {
+  ESPECES
+  MOBILE_MONEY
 }
 
 enum TypeBeneficiaire {

@@ -1,3 +1,4 @@
+import { annulerDemande, CATEGORIES_FONDS, demanderFonds, presenterDemandes } from '../services/fonds.js';
 import { naturesActives } from '../lib/natures.js';
 import { corpsEvacuation, donneesEvacuation } from '../lib/evacuation.js';
 import { preparerEnvoi } from '../lib/cloudinary.js';
@@ -320,6 +321,35 @@ export async function terrainRoutes(app: FastifyInstance) {
       prisma.vehiculeParc.update({ where: { id: a.vehicule.id }, data: { kilometrage: corps.kmRetour } }),
     ]);
     return reply.send({ data: { retourLe } });
+  });
+
+  // --- fonds de l'equipe ------------------------------------------------------
+
+  /** Mes demandes de fonds (carburant, réparation, avance…) et leur suite. */
+  app.get('/fonds', async (request, reply) => {
+    const agent = agentDe(request);
+    const elements = await presenterDemandes({ where: { personnelId: agent.id }, orderBy: { creeLe: 'desc' }, take: 30 });
+    return reply.send({ data: { elements, categories: CATEGORIES_FONDS } });
+  });
+
+  app.post('/fonds', async (request, reply) => {
+    const corps = lire(
+      z.object({
+        categorie: z.enum(['CARBURANT', 'REPARATION', 'MATERIEL', 'AVANCE_SALAIRE', 'PRIME', 'TRANSPORT', 'AUTRE']),
+        montant: z.number().positive().max(100_000_000),
+        devise: z.enum(['CDF', 'USD']),
+        motif: z.string().trim().min(3, 'Expliquez la demande en quelques mots.').max(300),
+      }),
+      request.body,
+    );
+    const d = await demanderFonds(agentDe(request), corps);
+    return reply.status(201).send({ data: { id: d.id, reference: d.reference, statut: d.statut } });
+  });
+
+  app.post('/fonds/:id/annuler', async (request, reply) => {
+    const { id } = lire(z.object({ id: z.string().min(1) }), request.params);
+    await annulerDemande(agentDe(request).id, id);
+    return reply.send({ data: { id, statut: 'ANNULEE' } });
   });
 
   // --- incidents ---------------------------------------------------------------

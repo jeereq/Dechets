@@ -206,7 +206,7 @@ export async function alerterMenage(menage: MenageAlerte, modele: Modele, valeur
  */
 export async function prevenirPersonnel(
   personne: { id: string; telephone: string },
-  type: 'planning' | 'alertes_chefs' | 'actualites_equipes',
+  type: 'planning' | 'alertes_chefs' | 'actualites_equipes' | 'fonds_equipe',
   texte: string,
   config?: ConfigCanaux,
 ): Promise<ResultatEnvoi> {
