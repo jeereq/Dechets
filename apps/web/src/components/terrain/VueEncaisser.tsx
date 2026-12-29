@@ -1,6 +1,7 @@
 'use client';
 
 import { PhotoAbonne } from './PhotoAbonne';
+import { FairePayer } from './FairePayer';
 import { avenueLisible } from '@/lib/adresse';
 import { Chargeur, SqueletteListe } from '@/components/Squelette';
 import { useCallback, useEffect, useState } from 'react';
@@ -55,7 +56,9 @@ type Etape =
   | { nom: 'recherche' }
   | { nom: 'saisie'; abonne: AbonneTrouve }
   | { nom: 'confirmation'; abonne: AbonneTrouve; montant: number; devise: DeviseTerrain; mode: ModeSaisi; objet: Objet; mois: string | null }
-  | { nom: 'fait'; abonne: AbonneTrouve; paiement: EncaissementFait };
+  | { nom: 'fait'; abonne: AbonneTrouve; paiement: EncaissementFait }
+  // Mobile Money : une demande part sur le téléphone de l'abonné, qui confirme lui-même.
+  | { nom: 'mobile'; abonne: AbonneTrouve; montant: number };
 
 export function VueEncaisser({ ctx }: { ctx: ContexteTerrain }) {
   const [etape, setEtape] = useState<Etape>({ nom: 'recherche' });
@@ -83,7 +86,30 @@ export function VueEncaisser({ ctx }: { ctx: ContexteTerrain }) {
         abonne={etape.abonne}
         onRetour={() => setEtape({ nom: 'recherche' })}
         onContinuer={(montant, devise, mode, objet, mois) => setEtape({ nom: 'confirmation', abonne: etape.abonne, montant, devise, mode, objet, mois })}
+        onMobile={(montant) => setEtape({ nom: 'mobile', abonne: etape.abonne, montant })}
       />
+    );
+  }
+
+  if (etape.nom === 'mobile') {
+    return (
+      <div className="app-page">
+        <button className="app-retour" onClick={() => setEtape({ nom: 'saisie', abonne: etape.abonne })}>
+          <IconeApp nom="retour" />
+          {etape.abonne.nom}
+        </button>
+        <section className="app-carte">
+          <FairePayer
+            abonne={etape.abonne}
+            montant={etape.montant}
+            onFini={() => void chargerCaisse()}
+            onFermer={() => {
+              setEtape({ nom: 'recherche' });
+              void chargerCaisse();
+            }}
+          />
+        </section>
+      </div>
     );
   }
 
@@ -321,10 +347,12 @@ function Saisie({
   abonne,
   onRetour,
   onContinuer,
+  onMobile,
 }: {
   abonne: AbonneTrouve;
   onRetour: () => void;
   onContinuer: (montant: number, devise: DeviseTerrain, mode: ModeSaisi, objet: Objet, mois: string | null) => void;
+  onMobile: (montant: number) => void;
 }) {
   const presets = useTarifs();
   const devises = useDevises();
@@ -332,7 +360,7 @@ function Saisie({
   const devise = devises.find((d) => d.code === code) ?? FRANC;
   const [montant, setMontant] = useState<number | null>(null);
   const [autre, setAutre] = useState('');
-  const [mode, setMode] = useState<ModeSaisi>('CASH');
+  const [mode, setMode] = useState<ModeSaisi | 'MOBILE'>('CASH');
   const [objet, setObjet] = useState<Objet>(abonne.formule === 'MENSUELLE' ? 'ABONNEMENT' : 'RECHARGE_CREDIT');
   const [mois, setMois] = useState(moisCourant());
 
@@ -373,12 +401,14 @@ function Saisie({
         className="app-carte app-formulaire"
         onSubmit={(e) => {
           e.preventDefault();
-          if (valide && choisi !== null) onContinuer(choisi, devise, mode, objet, objet === 'ABONNEMENT' ? mois : null);
+          if (!valide || choisi === null) return;
+          if (mode === 'MOBILE') onMobile(choisi);
+          else onContinuer(choisi, devise, mode, objet, objet === 'ABONNEMENT' ? mois : null);
         }}
       >
         <fieldset className="app-choix">
           <legend>Montant reçu</legend>
-          {devises.length > 1 ? (
+          {devises.length > 1 && mode !== 'MOBILE' ? (
             <div className="app-segment" role="group" aria-label="Devise reçue">
               {devises.map((d) => (
                 <button
@@ -434,25 +464,35 @@ function Saisie({
         <fieldset className="app-choix">
           <legend>Comment l’abonné a payé</legend>
           <div className="app-segment" role="group">
-            {(['CASH', 'VIREMENT'] as ModeSaisi[]).map((m) => (
+            {(['CASH', 'VIREMENT', 'MOBILE'] as const).map((m) => (
               <button
                 type="button"
                 key={m}
                 className={`app-segment__option${mode === m ? ' app-segment__option--actif' : ''}`}
                 aria-pressed={mode === m}
-                onClick={() => setMode(m)}
+                onClick={() => {
+                  setMode(m);
+                  // Mobile Money : en francs, sur la demande que l'abonné confirme.
+                  if (m === 'MOBILE' && code !== 'CDF') {
+                    setCode('CDF');
+                    setAutre('');
+                  }
+                }}
               >
-                {MODES[m]}
+                {m === 'MOBILE' ? 'Mobile Money' : MODES[m]}
               </button>
             ))}
           </div>
           <p className="champ__aide">
             {mode === 'CASH'
               ? 'Le crédit est ajouté tout de suite.'
-              : 'Le crédit sera ajouté quand le superviseur aura vu le virement sur le relevé.'}
+              : mode === 'VIREMENT'
+                ? 'Le crédit sera ajouté quand le superviseur aura vu le virement sur le relevé.'
+                : 'Une demande part sur le téléphone de l’abonné : il confirme avec son code secret. Le montant paie d’abord ses passages faits, le reste va sur son crédit.'}
           </p>
         </fieldset>
 
+        {mode === 'MOBILE' ? null : (
         <fieldset className="app-choix">
           <legend>Pour quoi ?</legend>
           {(['RECHARGE_CREDIT', 'PASSAGE', 'ABONNEMENT'] as Objet[]).map((o) => (
@@ -476,9 +516,10 @@ function Saisie({
             </div>
           ) : null}
         </fieldset>
+        )}
 
         <button className="bouton bouton--principal bouton--grand" disabled={!valide}>
-          {valide && choisi !== null ? `Continuer · ${formaterPrix(choisi)}` : 'Continuer'}
+          {valide && choisi !== null ? `${mode === 'MOBILE' ? 'Envoyer la demande' : 'Continuer'} · ${formaterPrix(choisi)}` : 'Continuer'}
         </button>
       </form>
     </div>

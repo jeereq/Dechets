@@ -1,6 +1,8 @@
 'use client';
 
 import { PhotoAbonne } from './PhotoAbonne';
+import { FairePayer } from './FairePayer';
+import { formaterPrix } from '@/lib/format';
 import { ErreurEnvoi, IMAGE_MAX, TYPES_IMAGE, envoyerVersCloudinary, type SignatureEnvoi } from '@/lib/envoi-image';
 import { imageOptimisee } from '@/lib/images';
 import { avenueLisible } from '@/lib/adresse';
@@ -285,6 +287,9 @@ function CartePassage({
 }) {
   const m = p.menage;
   const verrouille = p.statut === 'VALIDE';
+  // Faire payer le passage sur place (Mobile Money sur le téléphone de l'abonné) ; payé : on le cache.
+  const [payer, setPayer] = useState(false);
+  const [paye, setPaye] = useState(false);
 
   return (
     <article className={`tr-passage tr-passage--${p.statut.toLowerCase()}`}>
@@ -341,6 +346,30 @@ function CartePassage({
           <span className="tr-passage__verrou">Validé par le superviseur</span>
         )}
       </div>
+
+      {p.aPayer && !paye ? (
+        payer ? (
+          <FairePayer
+            abonne={{ code: m.code, nom: m.nom, telephone: m.telephone }}
+            demandeId={p.aPayer.demandeId}
+            montant={p.aPayer.cout}
+            libelle={`Faire payer le passage (${formaterPrix(p.aPayer.cout)})`}
+            onFini={(ok) => ok && setPaye(true)}
+            onFermer={() => setPayer(false)}
+          />
+        ) : (
+          <div className="tr-passage__a-payer">
+            <span>
+              Passage à payer : <strong>{formaterPrix(p.aPayer.cout)}</strong>
+            </span>
+            <button type="button" className="bouton bouton--secondaire" onClick={() => setPayer(true)}>
+              Faire payer (Mobile Money)
+            </button>
+          </div>
+        )
+      ) : paye ? (
+        <p className="tr-passage__paye">Passage payé.</p>
+      ) : null}
 
       <PositionPassage ctx={ctx} menage={m} />
 

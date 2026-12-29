@@ -2,6 +2,9 @@
 
 /** Messages fixes. */
 export const EN_API: Record<string, string> = {
+  "Cette demande est annulée : il n’y a rien à payer.": "This request is cancelled: there is nothing to pay.",
+  "Ce passage est déjà payé.": "This pickup is already paid.",
+  "Un paiement de ce passage est déjà en cours. Attendez sa confirmation.": "A payment for this pickup is already in progress. Wait for its confirmation.",
   "Cette demande ne peut plus être annulée : elle a déjà été traitée.": "This request can no longer be withdrawn: it has already been handled.",
   "Demande introuvable.": "Request not found.",
   "Vous ne pouvez pas accorder une demande de fonds à vous-même.": "You cannot approve a fund request for yourself.",

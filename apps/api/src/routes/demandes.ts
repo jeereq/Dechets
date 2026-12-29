@@ -8,6 +8,9 @@ import { exiger, sessionDe } from '../lib/session.js';
 import { prisma } from '../prisma.js';
 import { dusDe } from '../lib/dus.js';
 import { alerterMenage } from '../services/alertes.js';
+import { MODES_MOBILE } from '../services/paiements.js';
+import { lancerPaiementEnLigne } from '../services/payin.js';
+import { telephoneSchema } from '../lib/telephone.js';
 
 const DEMANDES_OUVERTES_MAX = 3;
 const JOURS_A_L_AVANCE_MAX = 30;
@@ -16,10 +19,15 @@ const corpsDemande = z
   .object({
     type: z.enum(['DES_QUE_POSSIBLE', 'JOUR_PRECIS', 'PROCHAIN_PASSAGE']),
     dateSouhaitee: z.coerce.date().optional(),
-    reglement: z.enum(['CREDIT', 'APRES_PASSAGE', 'FIN_DE_MOIS']).default('CREDIT'),
+    reglement: z.enum(['CREDIT', 'EN_LIGNE', 'APRES_PASSAGE', 'FIN_DE_MOIS']).default('CREDIT'),
+    // « Payer maintenant » : Mobile Money (numéro au choix) ou carte, pour ce passage.
+    paiement: z
+      .object({ mode: z.enum([...MODES_MOBILE, 'CARTE']), telephone: telephoneSchema.optional() })
+      .optional(),
     natures: z.array(z.string().min(1).max(40)).max(20).optional(),
   })
   .superRefine((v, ctx) => {
+    if (v.reglement === 'EN_LIGNE' && !v.paiement) ctx.addIssue({ code: 'custom', path: ['paiement'], message: 'Choisissez comment payer' });
     if (v.type !== 'JOUR_PRECIS') return;
     if (!v.dateSouhaitee) {
       ctx.addIssue({ code: 'custom', path: ['dateSouhaitee'], message: 'Choisissez un jour' });
@@ -65,17 +73,18 @@ const present = (d: {
   creeLe: d.creeLe,
 });
 
-type Reglement = 'CREDIT' | 'APRES_PASSAGE' | 'FIN_DE_MOIS';
+type Reglement = 'CREDIT' | 'EN_LIGNE' | 'APRES_PASSAGE' | 'FIN_DE_MOIS';
 
 /**
  * Les façons de payer un passage en plus ouvertes par la direction (Réglages › Paiements) :
  * le crédit toujours ; après le passage, et à la fin du mois pour les abonnés mensuels, si elles sont activées.
  */
 async function reglementsPermis(formule: string): Promise<Reglement[]> {
-  const lignes = await prisma.reglage.findMany({ where: { cle: { in: ['demande_apres_passage', 'demande_fin_de_mois'] } } });
+  const lignes = await prisma.reglage.findMany({ where: { cle: { in: ['demande_en_ligne', 'demande_apres_passage', 'demande_fin_de_mois'] } } });
   const actif = (cle: string) => lignes.find((l) => l.cle === cle)?.valeur !== 'false';
   return [
     'CREDIT',
+    ...(actif('demande_en_ligne') ? (['EN_LIGNE'] as const) : []),
     ...(actif('demande_apres_passage') ? (['APRES_PASSAGE'] as const) : []),
     ...(actif('demande_fin_de_mois') && formule === 'MENSUELLE' ? (['FIN_DE_MOIS'] as const) : []),
   ];
@@ -171,8 +180,8 @@ export async function demandesRoutes(app: FastifyInstance) {
         }
       } else {
         // Payé plus tard : on ne laisse pas s'accumuler les passages faits et non payés.
-        const impayes = await tx.demandeCollecte.count({ where: { menageId, reglement: 'APRES_PASSAGE', regleeLe: null, statut: 'TERMINEE' } });
-        if (corps.reglement === 'APRES_PASSAGE' && impayes >= 2) {
+        const impayes = await tx.demandeCollecte.count({ where: { menageId, reglement: { in: ['APRES_PASSAGE', 'EN_LIGNE'] }, regleeLe: null, statut: 'TERMINEE' } });
+        if (corps.reglement !== 'FIN_DE_MOIS' && impayes >= 2) {
           throw new ErreurMetier(409, 'Vous avez déjà deux passages faits à payer. Réglez-les avant d’en demander un autre.');
         }
       }
@@ -194,6 +203,22 @@ export async function demandesRoutes(app: FastifyInstance) {
 
     const menage = await prisma.menage.findUniqueOrThrow({ where: { id: menageId } });
     void alerterMenage(menage, 'demande_recue', { reference: demande.reference });
+
+    // Payé à l'avance : la demande est enregistrée, puis le paiement de ce passage part.
+    // S'il ne part pas, la demande reste, à payer depuis la liste (ou après le passage).
+    if (corps.reglement === 'EN_LIGNE' && corps.paiement) {
+      try {
+        const p = await lancerPaiementEnLigne(menage, { mode: corps.paiement.mode, telephone: corps.paiement.telephone, objet: 'PASSAGE', demandeId: demande.id });
+        return reply.status(201).send({
+          data: { ...present(demande), credit: menage.credit, paiement: { reference: p.paiement.reference, etape: p.etape, url: p.url ?? null } },
+        });
+      } catch (e) {
+        request.log.warn({ reference: demande.reference }, 'Demande payée à l’avance : le paiement n’est pas parti');
+        return reply.status(201).send({
+          data: { ...present(demande), credit: menage.credit, paiement: { erreur: e instanceof ErreurMetier ? e.message : 'Le paiement n’a pas pu partir.' } },
+        });
+      }
+    }
 
     return reply.status(201).send({ data: { ...present(demande), credit: menage.credit } });
   });

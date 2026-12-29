@@ -57,6 +57,11 @@ const THEMES: Theme[] = [
     ],
     interrupteurs: [
       {
+        cle: 'demande_en_ligne',
+        libelle: trad('Passage en plus : payer maintenant (Mobile Money ou carte)'),
+        aide: trad('L’abonné paie ce passage au moment de la demande, sans passer par son crédit. Rendu sur son crédit s’il annule.'),
+      },
+      {
         cle: 'demande_apres_passage',
         libelle: trad('Passage en plus : payer après le passage'),
         aide: trad('L’abonné demande sans crédit et paie une fois le passage fait (à l’agent, par Mobile Money ou par carte). Deux passages faits non payés au plus.'),

@@ -18,6 +18,7 @@ const REGLAGES: Array<{ cle: string; valeur: string }> = [
   { cle: 'canal_sms', valeur: 'true' },
   { cle: 'canal_whatsapp', valeur: 'true' },
   { cle: 'canal_push', valeur: 'true' },
+  { cle: 'demande_en_ligne', valeur: 'true' },
   { cle: 'demande_apres_passage', valeur: 'true' },
   { cle: 'demande_fin_de_mois', valeur: 'true' },
   { cle: 'rappel_passages_jours', valeur: '3' },

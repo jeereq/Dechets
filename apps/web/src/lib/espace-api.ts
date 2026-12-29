@@ -113,7 +113,7 @@ export interface Demande {
   creeLe: string;
 }
 
-export type ReglementDemande = 'CREDIT' | 'APRES_PASSAGE' | 'FIN_DE_MOIS';
+export type ReglementDemande = 'CREDIT' | 'EN_LIGNE' | 'APRES_PASSAGE' | 'FIN_DE_MOIS';
 
 /** Abonné mensuel : prix du mois et état des mois qu'il peut payer lui-même. */
 export interface EtatAbonnement {

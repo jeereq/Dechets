@@ -19,6 +19,7 @@ const REGLES: Record<string, 'nombre' | 'texte' | 'booleen' | 'statistique'> = {
   canal_sms: 'booleen',
   canal_whatsapp: 'booleen',
   canal_push: 'booleen',
+  demande_en_ligne: 'booleen',
   demande_apres_passage: 'booleen',
   demande_fin_de_mois: 'booleen',
   // Rappels des passages en plus non payés : tous les N jours (0 = aucun), et jour du mois pour la fin de mois (0 = aucun).

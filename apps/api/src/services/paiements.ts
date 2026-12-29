@@ -28,7 +28,19 @@ export async function confirmerPaiement(paiementId: string): Promise<'confirme' 
       where: { id: paiement.menageId },
       data: { credit: { increment: versCredit } },
     });
-    // Le crédit reçu solde d'abord les passages en plus déjà faits et pas encore payés.
+    // Paiement d'un passage précis (à l'avance ou après) : ce passage est réglé en premier,
+    // fait ou pas encore. S'il l'était déjà, ou s'il est annulé, l'argent reste sur le crédit.
+    if (paiement.demandeId && versCredit > 0) {
+      const d = await tx.demandeCollecte.findUnique({ where: { id: paiement.demandeId }, select: { cout: true } });
+      if (d) {
+        const marque = await tx.demandeCollecte.updateMany({
+          where: { id: paiement.demandeId, regleeLe: null, statut: { not: 'ANNULEE' }, reglement: { not: 'CREDIT' } },
+          data: { regleeLe: new Date() },
+        });
+        if (marque.count) await tx.menage.update({ where: { id: menage.id }, data: { credit: { decrement: d.cout } } });
+      }
+    }
+    // Le crédit reçu solde ensuite les passages en plus déjà faits et pas encore payés.
     if (versCredit > 0) await reglerDus(tx, menage.id);
     return { paiement, menage: await tx.menage.findUniqueOrThrow({ where: { id: menage.id } }) };
   });

@@ -1,10 +1,13 @@
+import { lancerPaiementEnLigne } from '../services/payin.js';
+import { MODES_MOBILE, suivrePaiement } from '../services/paiements.js';
+import { telephoneSchema } from '../lib/telephone.js';
 import { annulerDemande, CATEGORIES_FONDS, demanderFonds, presenterDemandes } from '../services/fonds.js';
 import { naturesActives } from '../lib/natures.js';
 import { corpsEvacuation, donneesEvacuation } from '../lib/evacuation.js';
 import { preparerEnvoi } from '../lib/cloudinary.js';
 import { emailFacultatif } from '../lib/email.js';
 import { noter } from '../lib/journal.js';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { agentDe, estAgentCommercial, estChef as estChefPoste, exigerDroit, exigerPoste, exigerTerrain, journee } from '../lib/acces.js';
@@ -477,6 +480,19 @@ export async function terrainRoutes(app: FastifyInstance) {
         ? prisma.equipe.findMany({ where: { archiveeLe: null }, orderBy: { nom: 'asc' }, select: { id: true, nom: true } })
         : Promise.resolve([] as Array<{ id: string; nom: string }>),
     ]);
+    // Le passage du jour qui reste à payer (payé après, ou paiement à l'avance pas abouti) : l'équipe peut le faire payer.
+    const aRegler = await prisma.demandeCollecte.findMany({
+      where: {
+        menageId: { in: passages.map((p) => p.menageId) },
+        datePlanifiee: { gte: debut, lt: fin },
+        statut: { in: ['PLANIFIEE', 'TERMINEE'] },
+        // « Fin du mois » se paie avec l'abonnement : l'équipe ne le réclame pas sur place.
+        reglement: { in: ['APRES_PASSAGE', 'EN_LIGNE'] },
+        regleeLe: null,
+      },
+      select: { id: true, menageId: true, reference: true, cout: true, reglement: true },
+    });
+    const aPayerParMenage = new Map(aRegler.map((d) => [d.menageId, { demandeId: d.id, reference: d.reference, cout: d.cout, reglement: d.reglement }]));
 
     const parMenage = new Map(demandes.map((d) => [d.menageId, d.reference]));
     // Ce que l'abonné a dit avoir à évacuer, quand le passage répond à sa demande.
@@ -493,6 +509,7 @@ export async function terrainRoutes(app: FastifyInstance) {
       photoApres: p.photoApres,
       demande: parMenage.get(p.menageId) ?? null,
       naturesDemandees: naturesDemandees.get(p.menageId) ?? [],
+      aPayer: aPayerParMenage.get(p.menageId) ?? null,
       menage: p.menage,
       equipe: p.equipe,
     }));
@@ -592,6 +609,55 @@ export async function terrainRoutes(app: FastifyInstance) {
       _sum: { cout: true },
     });
     return reply.send({ data: menages.map(({ id, ...m }) => ({ ...m, aPayer: dus.find((d) => d.menageId === id)?._sum.cout ?? 0 })) });
+  });
+
+  // --- faire payer un abonne par Mobile Money ----------------------------------
+
+  /**
+   * L'agent lance, devant l'abonné, une demande Mobile Money sur son téléphone (ou celui d'un proche) :
+   * un passage précis, ou un montant (qui règle d'abord les passages faits à payer). L'abonné confirme
+   * avec son code secret ; l'argent va à BENIME, rien ne passe par les mains de l'agent.
+   * Équipes de collecte et agents qui encaissent.
+   */
+  const faitPayer = async (request: FastifyRequest) => {
+    const agent = agentDe(request);
+    const ok = ['ADMIN', 'SUPERVISEUR', 'CHAUFFEUR', 'EBOUEUR'].includes(agent.poste) || (request.droits ?? []).includes('paiements.encaisser');
+    if (!ok) throw new ErreurMetier(403, "Votre rôle ne permet pas de faire payer un abonné.");
+  };
+
+  app.post('/paiements-mobile', { preHandler: faitPayer }, async (request, reply) => {
+    const c = lire(
+      z.object({
+        menageCode: z.string().trim().min(3),
+        mode: z.enum(MODES_MOBILE),
+        telephone: telephoneSchema.optional(),
+        demandeId: z.string().min(1).optional(),
+        montant: z.number().int().positive().max(500_000).optional(),
+      }),
+      request.body,
+    );
+    const menage = await prisma.menage.findUnique({ where: { code: c.menageCode.toUpperCase() } });
+    if (!menage) throw new ErreurMetier(404, 'Abonné introuvable. Vérifiez le numéro.');
+    if (!c.demandeId && !c.montant) throw new ErreurMetier(400, 'Indiquez le montant.');
+    const r = await lancerPaiementEnLigne(menage, {
+      mode: c.mode,
+      telephone: c.telephone,
+      objet: 'PASSAGE',
+      demandeId: c.demandeId,
+      montant: c.demandeId ? undefined : c.montant,
+      devise: 'CDF',
+      agentId: agentDe(request).id,
+    });
+    return reply.status(201).send({ data: { reference: r.paiement.reference, montant: r.paiement.montant, statut: r.paiement.statut } });
+  });
+
+  /** L'agent suit la demande qu'il a lancée jusqu'à la réponse de l'abonné. */
+  app.get('/paiements-mobile/:reference', { preHandler: faitPayer }, async (request, reply) => {
+    const { reference } = lire(z.object({ reference: z.string().min(1) }), request.params);
+    const p = await prisma.paiement.findUnique({ where: { reference } });
+    if (!p || p.agentId !== agentDe(request).id) throw new ErreurMetier(404, 'Paiement introuvable.');
+    const statut = p.statut === 'EN_ATTENTE' ? ((await suivrePaiement(p.id)) ?? p.statut) : p.statut;
+    return reply.send({ data: { reference, montant: p.montant, statut } });
   });
 
   /** Ce que l'agent a encaisse un jour : la somme a remettre en caisse. */

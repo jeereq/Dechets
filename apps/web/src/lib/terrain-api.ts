@@ -58,6 +58,8 @@ export interface PassageTerrain {
   demande: string | null;
   /** Ce que l'abonné a signalé avoir à évacuer dans sa demande. */
   naturesDemandees?: string[];
+  /** Le passage du jour reste à payer (payé après, ou paiement à l'avance pas abouti). */
+  aPayer?: { demandeId: string; reference: string; cout: number; reglement: string } | null;
   menage: {
     id: string;
     code: string;

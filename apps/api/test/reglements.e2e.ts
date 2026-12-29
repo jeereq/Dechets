@@ -18,7 +18,7 @@ const appel = async (method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', url: s
 const ok = (m: string) => console.log('  ok  ' + m);
 
 const TEL = { admin: '+243819400001', sup: '+243819400002', mens: '+243819400011', pass: '+243819400012', neuf: '+243819400013' };
-const CLES = ['demande_apres_passage', 'demande_fin_de_mois', 'prix_par_passage', 'rappel_passages_jours', 'rappel_fin_de_mois_jour'];
+const CLES = ['demande_en_ligne', 'demande_apres_passage', 'demande_fin_de_mois', 'prix_par_passage', 'rappel_passages_jours', 'rappel_fin_de_mois_jour'];
 const avant = await prisma.reglage.findMany({ where: { cle: { in: CLES } } });
 const nettoyer = async () => {
   await new Promise((fin) => setTimeout(fin, 400));
@@ -36,7 +36,7 @@ await nettoyer();
 await assurerRoles();
 const ecrire = (cle: string, valeur: string) => prisma.reglage.upsert({ where: { cle }, update: { valeur }, create: { cle, valeur } });
 await ecrire('prix_par_passage', '6000');
-await prisma.reglage.deleteMany({ where: { cle: { in: ['demande_apres_passage', 'demande_fin_de_mois'] } } });
+await prisma.reglage.deleteMany({ where: { cle: { in: ['demande_en_ligne', 'demande_apres_passage', 'demande_fin_de_mois'] } } });
 
 const role = async (code: string) => prisma.role.findUniqueOrThrow({ where: { code } });
 const commune = await prisma.commune.findUniqueOrThrow({ where: { slug: 'lingwala' } });
@@ -75,10 +75,10 @@ try {
 
   // --- modes proposés ----------------------------------------------------------------
   let r = await appel('GET', '/demandes/apercu', tMens);
-  assert.deepEqual(r.corps.data.reglements, ['CREDIT', 'APRES_PASSAGE', 'FIN_DE_MOIS']);
+  assert.deepEqual(r.corps.data.reglements, ['CREDIT', 'EN_LIGNE', 'APRES_PASSAGE', 'FIN_DE_MOIS']);
   assert.equal(r.corps.data.suffisant, false);
   r = await appel('GET', '/demandes/apercu', tPass);
-  assert.deepEqual(r.corps.data.reglements, ['CREDIT', 'APRES_PASSAGE']);
+  assert.deepEqual(r.corps.data.reglements, ['CREDIT', 'EN_LIGNE', 'APRES_PASSAGE']);
   assert.equal((await appel('POST', '/demandes', tPass, { type: 'DES_QUE_POSSIBLE' })).statut, 402);
   assert.equal((await appel('POST', '/demandes', tPass, { type: 'DES_QUE_POSSIBLE', reglement: 'FIN_DE_MOIS' })).statut, 409);
   ok('crédit insuffisant : « après le passage » proposé à tous, « fin du mois » aux mensuels seulement');
@@ -196,7 +196,7 @@ try {
   ok('avec le crédit : pris tout de suite, comme avant');
 
   // --- la direction coupe les modes ---------------------------------------------------------------
-  assert.equal((await appel('PUT', '/gestion/reglages', tAdmin, { demande_apres_passage: 'false', demande_fin_de_mois: 'false' })).statut, 200);
+  assert.equal((await appel('PUT', '/gestion/reglages', tAdmin, { demande_en_ligne: 'false', demande_apres_passage: 'false', demande_fin_de_mois: 'false' })).statut, 200);
   assert.deepEqual((await appel('GET', '/demandes/apercu', tMens)).corps.data.reglements, ['CREDIT']);
   assert.equal((await appel('POST', '/demandes', tMens, { type: 'DES_QUE_POSSIBLE', reglement: 'FIN_DE_MOIS' })).statut, 409);
   ok('modes coupés dans Réglages : seul le crédit reste');

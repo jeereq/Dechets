@@ -12,6 +12,7 @@ import { formaterPrix } from '@/lib/format';
 import { estSessionExpiree, texteErreur, type Contexte } from './contexte';
 import { IconeApp } from './IconesApp';
 import { NoteValidation } from './NoteValidation';
+import { ChoixModeEnLigne, PayerPassage, type ModeEnLigne } from './PayerPassage';
 import { dateCourte, joursA, remplir } from './utilitaires';
 
 type TypeDemande = Demande['type'];
@@ -30,6 +31,10 @@ export function VuePassages({ ctx }: { ctx: Contexte }) {
   const [erreur, setErreur] = useState<string | null>(null);
   const [succes, setSucces] = useState<string | null>(null);
   const [aAnnuler, setAAnnuler] = useState<string | null>(null);
+  // « Payer maintenant » : moyen choisi dans le formulaire ; puis le paiement d'un passage suivi dans la liste.
+  const [modePaiement, setModePaiement] = useState<ModeEnLigne>('AIRTEL_MONEY');
+  const [numeroPaiement, setNumeroPaiement] = useState('');
+  const [aPayer, setAPayer] = useState<{ id: string; reference?: string } | null>(null);
 
   const gerer = useCallback(
     (e: unknown) => {
@@ -73,11 +78,29 @@ export function VuePassages({ ctx }: { ctx: Contexte }) {
     setOccupe(true);
     setErreur(null);
     try {
-      const d = await appeler<Demande & { credit: number }>('/demandes', {
-        corps: { type, reglement, natures, dateSouhaitee: type === 'JOUR_PRECIS' ? new Date(`${date}T08:00:00`).toISOString() : undefined },
+      const d = await appeler<Demande & { credit: number; paiement?: { reference?: string; etape?: string; url?: string | null; erreur?: string } }>('/demandes', {
+        corps: {
+          type,
+          reglement,
+          natures,
+          dateSouhaitee: type === 'JOUR_PRECIS' ? new Date(`${date}T08:00:00`).toISOString() : undefined,
+          ...(reglement === 'EN_LIGNE'
+            ? { paiement: { mode: modePaiement, ...(modePaiement !== 'CARTE' && numeroPaiement.trim() ? { telephone: numeroPaiement.trim() } : {}) } }
+            : {}),
+        },
       });
       ctx.majMenage({ ...menage, credit: d.credit });
-      setSucces(remplir(t.passages.succes, { reference: d.reference }));
+      // Carte : la page de paiement FlexPay ; Mobile Money : on suit la confirmation dans la liste.
+      if (d.paiement?.url) {
+        window.location.href = d.paiement.url;
+        return;
+      }
+      if (d.paiement?.reference) setAPayer({ id: d.id, reference: d.paiement.reference });
+      setSucces(
+        d.paiement?.erreur
+          ? remplir(t.passages.paiementPasParti, { erreur: d.paiement.erreur })
+          : remplir(t.passages.succes, { reference: d.reference }),
+      );
       setOuvert(false);
       setNatures([]);
       await charger();
@@ -222,6 +245,10 @@ export function VuePassages({ ctx }: { ctx: Contexte }) {
             </fieldset>
           ) : null}
 
+          {reglement === 'EN_LIGNE' ? (
+            <ChoixModeEnLigne ctx={ctx} mode={modePaiement} onMode={setModePaiement} numero={numeroPaiement} onNumero={setNumeroPaiement} nom="dem-paiement" />
+          ) : null}
+
           {apercu && !apercu.suffisant && reglement === 'CREDIT' ? (
             <p className="app-erreur" role="alert">
               {t.passages.insuffisant}
@@ -238,7 +265,7 @@ export function VuePassages({ ctx }: { ctx: Contexte }) {
             </button>
           ) : (
             <button className="bouton bouton--principal bouton--grand" disabled={occupe || !apercu}>
-              {occupe ? t.passages.envoi : t.passages.confirmer}
+              {occupe ? t.passages.envoi : reglement === 'EN_LIGNE' && apercu ? remplir(t.credit.payer, { montant: formaterPrix(apercu.cout) }) : t.passages.confirmer}
             </button>
           )}
           <button type="button" className="app-lien app-lien--centre" onClick={() => setOuvert(false)}>
@@ -276,7 +303,13 @@ export function VuePassages({ ctx }: { ctx: Contexte }) {
                       {d.reglement && d.reglement !== 'CREDIT' && d.statut !== 'ANNULEE' ? (
                         <span className={d.regleeLe ? 'app-paye' : 'app-a-payer'}>
                           {formaterPrix(d.cout)} ·{' '}
-                          {d.regleeLe ? t.passages.payee : d.reglement === 'FIN_DE_MOIS' ? t.passages.finDeMois : t.passages.apresPassage}
+                          {d.regleeLe
+                            ? t.passages.payee
+                            : d.reglement === 'FIN_DE_MOIS'
+                              ? t.passages.finDeMois
+                              : d.reglement === 'EN_LIGNE'
+                                ? t.passages.enLigneAttente
+                                : t.passages.apresPassage}
                         </span>
                       ) : null}
                       {d.datePlanifiee ? (
@@ -295,6 +328,28 @@ export function VuePassages({ ctx }: { ctx: Contexte }) {
                       {t.passages.statuts[d.statut]}
                     </span>
                   </div>
+                  {aPayer?.id === d.id ? (
+                    <PayerPassage
+                      ctx={ctx}
+                      demande={{ id: d.id, reference: d.reference, cout: d.cout }}
+                      reference={aPayer.reference}
+                      onFini={() => void charger()}
+                      onFermer={() => {
+                        setAPayer(null);
+                        void charger();
+                      }}
+                    />
+                  ) : d.reglement && d.reglement !== 'CREDIT' && !d.regleeLe && d.statut !== 'ANNULEE' && menage.statut === 'ACTIF' ? (
+                    <button
+                      className="bouton bouton--principal bouton--petit app-payer-passage"
+                      onClick={() => {
+                        setSucces(null);
+                        setAPayer({ id: d.id });
+                      }}
+                    >
+                      {remplir(t.credit.payer, { montant: formaterPrix(d.cout) })}
+                    </button>
+                  ) : null}
                   {ouverte ? (
                     aAnnuler === d.id ? (
                       <div className="app-confirmer">

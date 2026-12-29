@@ -79,6 +79,7 @@ const nettoyer = async () => {
   await prisma.versement.deleteMany({ where: { OR: [{ telephone: { in: tels } }, { motif: { startsWith: 'TEST FX' } }, { demandeFonds: { personnel: { telephone: { in: tels } } } }] } });
   await prisma.demandeFonds.deleteMany({ where: { personnel: { telephone: { in: tels } } } });
   await prisma.paiement.deleteMany({ where: { menage: { telephone: TEL.menage } } });
+  await prisma.demandeCollecte.deleteMany({ where: { menage: { telephone: TEL.menage } } });
   await prisma.notification.deleteMany({ where: { menage: { telephone: TEL.menage } } });
   await prisma.menage.deleteMany({ where: { telephone: TEL.menage } });
   await prisma.codeConnexion.deleteMany({ where: { telephone: { in: tels } } });
@@ -274,6 +275,95 @@ try {
   ok('mois payé deux fois : le second paiement va au crédit');
   await prisma.menage.update({ where: { id: menage.id }, data: { formule: 'PAR_PASSAGE', prix: null, prixDevise: null } });
 
+  // --- passage payé à l'avance (Mobile Money ou carte) ou après, par l'abonné ou par l'équipe -----------
+  await prisma.demandeCollecte.deleteMany({ where: { menageId: menage.id } });
+  r = await appel('GET', '/demandes/apercu', tAbo);
+  assert.ok(r.corps.data.reglements.includes('EN_LIGNE'), JSON.stringify(r.corps.data.reglements));
+  const cout = r.corps.data.cout as number;
+  const creditAvantPassage = await credit();
+  assert.equal((await appel('POST', '/demandes', tAbo, { type: 'DES_QUE_POSSIBLE', reglement: 'EN_LIGNE' })).statut, 400, 'payer maintenant : dire comment');
+  r = await appel('POST', '/demandes', tAbo, { type: 'DES_QUE_POSSIBLE', reglement: 'EN_LIGNE', paiement: { mode: 'M_PESA' } });
+  assert.equal(r.statut, 201, JSON.stringify(r.corps));
+  const dmAvance = r.corps.data.id as string;
+  assert.equal(r.corps.data.paiement.etape, 'CONFIRMER_SUR_TELEPHONE');
+  p = await prisma.paiement.findUniqueOrThrow({ where: { reference: r.corps.data.paiement.reference } });
+  assert.deepEqual([p.objet, p.demandeId, p.montant], ['PASSAGE', dmAvance, cout]);
+  assert.equal((await appel('POST', '/paiements', tAbo, { mode: 'M_PESA', objet: 'PASSAGE', demandeId: dmAvance })).statut, 409, 'paiement déjà en cours');
+  transactions.set(p.flexpayOrderNumber!, { reference: p.reference, amount: String(cout), currency: 'CDF', status: '0' });
+  r = await appel('GET', `/paiements/${p.reference}`, tAbo);
+  assert.equal(r.corps.data.statut, 'RECU');
+  assert.ok((await prisma.demandeCollecte.findUniqueOrThrow({ where: { id: dmAvance } })).regleeLe, 'le passage est payé');
+  assert.equal(await credit(), creditAvantPassage, 'le crédit n’est pas touché');
+  assert.equal((await appel('POST', '/paiements', tAbo, { mode: 'M_PESA', objet: 'PASSAGE', demandeId: dmAvance })).statut, 409, 'déjà payé');
+  ok('demande payée à l’avance par Mobile Money : ce passage est réglé, crédit inchangé');
+
+  r = await appel('POST', '/demandes', tAbo, { type: 'DES_QUE_POSSIBLE', reglement: 'EN_LIGNE', paiement: { mode: 'CARTE' } });
+  assert.equal(r.statut, 201, JSON.stringify(r.corps));
+  assert.equal(r.corps.data.paiement.etape, 'REDIRIGER');
+  assert.match(r.corps.data.paiement.url, /flexpay\.test\/carte/);
+  const dmCarte = r.corps.data.id as string;
+  ok('demande payée à l’avance par carte : page de paiement FlexPay');
+
+  // Annuler un passage payé à l'avance : l'argent revient sur le crédit.
+  r = await appel('POST', `/demandes/${dmAvance}/annuler`, tAbo, {});
+  assert.equal(r.statut, 200, JSON.stringify(r.corps));
+  assert.equal(await credit(), creditAvantPassage + cout);
+  ok('passage payé à l’avance puis annulé : rendu sur le crédit');
+
+  // Payer après : le passage fait, l'abonné le paie depuis la liste.
+  await appel('POST', `/demandes/${dmCarte}/annuler`, tAbo, {});
+  r = await appel('POST', '/demandes', tAbo, { type: 'DES_QUE_POSSIBLE', reglement: 'APRES_PASSAGE' });
+  assert.equal(r.statut, 201, JSON.stringify(r.corps));
+  const dmApres = r.corps.data.id as string;
+  await prisma.demandeCollecte.update({ where: { id: dmApres }, data: { statut: 'TERMINEE' } });
+  const creditAvantApres = await credit();
+  r = await appel('POST', '/paiements', tAbo, { mode: 'AIRTEL_MONEY', objet: 'PASSAGE', demandeId: dmApres });
+  assert.equal(r.statut, 201, JSON.stringify(r.corps));
+  p = await prisma.paiement.findUniqueOrThrow({ where: { reference: r.corps.data.reference } });
+  transactions.set(p.flexpayOrderNumber!, { reference: p.reference, amount: String(cout), currency: 'CDF', status: '0' });
+  await appel('GET', `/paiements/${p.reference}`, tAbo);
+  assert.ok((await prisma.demandeCollecte.findUniqueOrThrow({ where: { id: dmApres } })).regleeLe);
+  assert.equal(await credit(), creditAvantApres);
+  ok('payé après le passage, depuis la liste : ce passage est réglé');
+
+  // L'équipe fait payer sur place : une demande Mobile Money sur le téléphone de l'abonné.
+  const tEboPaie = await session(TEL.ebo, 'PERSONNEL');
+  r = await appel('POST', '/demandes', tAbo, { type: 'DES_QUE_POSSIBLE', reglement: 'APRES_PASSAGE' });
+  const dmTerrain = r.corps.data.id as string;
+  await prisma.demandeCollecte.update({ where: { id: dmTerrain }, data: { statut: 'TERMINEE' } });
+  r = await appel('POST', '/terrain/paiements-mobile', tEboPaie, { menageCode: 'TFX-001', mode: 'ORANGE_MONEY', demandeId: dmTerrain });
+  assert.equal(r.statut, 201, JSON.stringify(r.corps));
+  assert.equal(r.corps.data.montant, cout);
+  const refTerrain = r.corps.data.reference as string;
+  p = await prisma.paiement.findUniqueOrThrow({ where: { reference: refTerrain } });
+  assert.ok(p.agentId, 'l’agent qui a lancé la demande est noté');
+  assert.equal((await appel('POST', '/terrain/paiements-mobile', tEboPaie, { menageCode: 'TFX-001', mode: 'ORANGE_MONEY', montant: 2000 })).statut, 409, 'une demande à la fois');
+  assert.equal((await appel('POST', '/terrain/paiements-mobile', tEboPaie, { menageCode: 'TFX-001', mode: 'CARTE', montant: 2000 })).statut, 400, 'pas de carte depuis le terrain');
+  r = await appel('GET', `/terrain/paiements-mobile/${refTerrain}`, tEboPaie);
+  assert.equal(r.corps.data.statut, 'EN_ATTENTE');
+  transactions.set(p.flexpayOrderNumber!, { reference: refTerrain, amount: String(cout), currency: 'CDF', status: '0' });
+  r = await appel('GET', `/terrain/paiements-mobile/${refTerrain}`, tEboPaie);
+  assert.equal(r.corps.data.statut, 'RECU');
+  assert.ok((await prisma.demandeCollecte.findUniqueOrThrow({ where: { id: dmTerrain } })).regleeLe);
+  assert.equal((await appel('GET', `/terrain/paiements-mobile/${refTerrain}`, tSup)).statut, 404, 'chacun suit ses propres demandes');
+  ok('l’équipe fait payer un passage sur place (Mobile Money) : réglé à la confirmation de l’abonné');
+
+  // Un montant libre depuis le terrain : il règle d'abord les passages faits à payer.
+  r = await appel('POST', '/demandes', tAbo, { type: 'DES_QUE_POSSIBLE', reglement: 'APRES_PASSAGE' });
+  const dmDu = r.corps.data.id as string;
+  await prisma.demandeCollecte.update({ where: { id: dmDu }, data: { statut: 'TERMINEE' } });
+  await prisma.paiement.updateMany({ where: { reference: refTerrain }, data: { creeLe: new Date(Date.now() - 10 * 60_000) } });
+  r = await appel('POST', '/terrain/paiements-mobile', tSup, { menageCode: 'TFX-001', mode: 'M_PESA', montant: cout + 1000 });
+  assert.equal(r.statut, 201, JSON.stringify(r.corps));
+  p = await prisma.paiement.findUniqueOrThrow({ where: { reference: r.corps.data.reference } });
+  const creditAvantDu = await credit();
+  transactions.set(p.flexpayOrderNumber!, { reference: p.reference, amount: String(cout + 1000), currency: 'CDF', status: '0' });
+  await appel('GET', `/terrain/paiements-mobile/${p.reference}`, tSup);
+  assert.ok((await prisma.demandeCollecte.findUniqueOrThrow({ where: { id: dmDu } })).regleeLe);
+  assert.equal(await credit(), creditAvantDu + 1000, 'le reste va au crédit');
+  ok('montant libre depuis le terrain : passages faits réglés, le reste sur le crédit');
+  await prisma.demandeCollecte.updateMany({ where: { menageId: menage.id, statut: { in: ['RECUE', 'PLANIFIEE'] } }, data: { statut: 'ANNULEE' } });
+
   // --- versements (payout) --------------------------------------------------------------------------------------
   assert.equal((await appel('GET', '/gestion/versements', tSup)).statut, 403, 'droit « paiements.verser » exigé');
   r = await appel('GET', '/gestion/versements', tAdmin);
@@ -355,7 +445,7 @@ try {
 
   // --- fonds de l'équipe : demandes du terrain, décisions, paiements ---------------------------------------
   await prisma.personnel.update({ where: { id: ebo.id }, data: { telephoneModifieLe: null } });
-  const tEbo = await session(TEL.ebo, 'PERSONNEL');
+  const tEbo = tEboPaie; // une seule session : l'envoi de codes est limité par numéro
   r = await appel('GET', '/terrain/fonds', tEbo);
   assert.equal(r.statut, 200, JSON.stringify(r.corps));
   assert.equal(r.corps.data.elements.length, 0);

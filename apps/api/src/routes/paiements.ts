@@ -9,18 +9,19 @@ import { prochaineReference } from '../lib/references.js';
 import { exiger, sessionDe } from '../lib/session.js';
 import { telephoneSchema } from '../lib/telephone.js';
 import { prisma } from '../prisma.js';
-import { demanderPaiementCarte, demanderPaiementMobile, verifierTransaction } from '../services/flexpay.js';
-import { appliquerVerification, confirmerPaiement, echouerPaiement, MODES_MOBILE, suivrePaiement } from '../services/paiements.js';
+import { verifierTransaction } from '../services/flexpay.js';
+import { appliquerVerification, confirmerPaiement, MODES_MOBILE, suivrePaiement } from '../services/paiements.js';
 import { suivreVersement } from '../services/versements.js';
 
-const MONTANT_MIN = 500;
-const MONTANT_MAX = 500_000;
+import { lancerPaiementEnLigne, MONTANT_MAX, MONTANT_MIN } from '../services/payin.js';
 
 // Le montant est dans la devise choisie (francs par défaut, ou dollars) ; ses bornes se comptent en francs.
 // Une recharge (montant libre) ou le mois d'abonnement (montant fixé par le serveur : le prix convenu).
 const objetEnLigne = {
-  objet: z.enum(['RECHARGE_CREDIT', 'ABONNEMENT']).default('RECHARGE_CREDIT'),
+  objet: z.enum(['RECHARGE_CREDIT', 'ABONNEMENT', 'PASSAGE']).default('RECHARGE_CREDIT'),
   moisCouvert: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Mois attendu au format AAAA-MM').optional(),
+  // Un passage précis (payé à l'avance ou après) : son coût est fixé par le serveur.
+  demandeId: z.string().min(1).optional(),
 };
 const corpsPaiement = z.discriminatedUnion('mode', [
   z.object({
@@ -91,104 +92,18 @@ export async function paiementsRoutes(app: FastifyInstance) {
     const session = sessionDe(request);
     const corps = lire(corpsPaiement, request.body);
     const menage = await prisma.menage.findUniqueOrThrow({ where: { id: session.id as string } });
-    if (menage.statut === 'A_VALIDER') {
-      throw new ErreurMetier(403, "Votre compte est en cours de validation : vous pourrez recharger votre crédit dès qu'il sera validé.");
-    }
-
-    // Abonnement : le mois et le prix convenu ; l'abonné ne choisit ni le montant ni la devise.
-    let deviseCode: 'CDF' | 'USD' = corps.devise;
-    let saisi = corps.montant;
-    if (corps.objet === 'ABONNEMENT') {
-      if (menage.formule !== 'MENSUELLE') throw new ErreurMetier(400, 'Le paiement d’un mois d’abonnement est réservé aux abonnés mensuels.');
-      if (!corps.moisCouvert || !moisPayables().includes(corps.moisCouvert)) throw new ErreurMetier(400, 'Choisissez un mois proposé.');
-      const [etat] = await etatMois(menage.id, [corps.moisCouvert]);
-      if (etat?.etat === 'PAYE') throw new ErreurMetier(409, 'Ce mois est déjà payé.');
-      if (etat?.etat === 'EN_COURS') throw new ErreurMetier(409, 'Un paiement de ce mois est déjà en cours. Attendez sa confirmation.');
-      const prix = await prixAbonnement(menage);
-      if (!prix) throw new ErreurMetier(400, 'Le prix de votre abonnement n’est pas encore fixé. Contactez-nous.');
-      if (prix.devise === 'USD') {
-        deviseCode = 'USD';
-        saisi = prix.montant;
-      } else {
-        // Toute autre devise est payée en francs, au taux du jour.
-        const d = prix.devise === 'CDF' ? null : await prisma.devise.findUnique({ where: { code: prix.devise } });
-        deviseCode = 'CDF';
-        saisi = Math.round(prix.montant * (d?.taux ?? 1));
-      }
-    } else if (saisi === undefined) {
-      throw new ErreurMetier(400, 'Indiquez le montant.');
-    }
-    const montantSaisi = saisi ?? 0;
-
-    // La devise doit être active ; le crédit, lui, se compte en francs au taux du jour.
-    const devise = deviseCode === 'CDF' ? { taux: 1, active: true } : await prisma.devise.findUnique({ where: { code: deviseCode } });
-    if (!devise || !devise.active) throw new ErreurMetier(400, `Le paiement en ${deviseCode} n’est pas proposé pour l’instant.`);
-    if (deviseCode === 'CDF' && !Number.isInteger(montantSaisi)) throw new ErreurMetier(400, 'Un montant en francs est un nombre entier.');
-    const montant = deviseCode === 'CDF' ? montantSaisi : Math.round(montantSaisi * 100) / 100;
-    const francs = deviseCode === 'CDF' ? montant : Math.round(montant * devise.taux);
-    // Les bornes valent pour une recharge ; un abonnement se paie à son prix (école, entreprise…).
-    if (corps.objet !== 'ABONNEMENT' && (francs < MONTANT_MIN || francs > MONTANT_MAX)) {
-      throw new ErreurMetier(400, `Le montant doit être compris entre ${MONTANT_MIN.toLocaleString('fr-FR')} et ${MONTANT_MAX.toLocaleString('fr-FR')} FC.`);
-    }
-
-    // La tentative est enregistrée AVANT d'appeler FlexPay : si sa réponse se perd, le rappel la retrouve.
-    const paiement = await prisma.$transaction(async (tx) =>
-      tx.paiement.create({
-        data: {
-          reference: await prochaineReference(tx, 'PM'),
-          menageId: menage.id,
-          montant: francs,
-          montantDevise: montant,
-          deviseCode,
-          mode: corps.mode,
-          objet: corps.objet,
-          moisCouvert: corps.objet === 'ABONNEMENT' ? corps.moisCouvert : null,
-        },
-      }),
-    );
-
-    if (corps.mode === 'CARTE') {
-      const reponse = await demanderPaiementCarte({
-        reference: paiement.reference,
-        montant,
-        devise: deviseCode,
-        // Retour dans l'espace de l'abonné, sur l'onglet Crédit, qui suit le paiement jusqu'au bout.
-        retour: `${env.SITE_URL.replace(/\/$/, '')}/${menage.langue === 'EN' ? 'en' : 'fr'}/espace#credit`,
-      });
-      if (reponse.issue !== 'envoyee' || !reponse.url) {
-        // Sans page de paiement, le client n'a rien pu payer : la tentative échoue.
-        await echouerPaiement(paiement.id, reponse.message);
-        request.log.warn({ reference: paiement.reference, issue: reponse.issue }, 'FlexPay carte : pas de page de paiement');
-        throw new ErreurMetier(502, "Le paiement par carte n'a pas pu démarrer. Réessayez ou choisissez le mobile money.");
-      }
-      await prisma.paiement.update({ where: { id: paiement.id }, data: { flexpayOrderNumber: reponse.orderNumber ?? null } });
-      return reply.status(201).send({
-        data: { ...present(paiement), etape: 'REDIRIGER', url: reponse.url },
-      });
-    }
-
-    const reponse = await demanderPaiementMobile({
-      telephone: corps.telephone ?? menage.telephone,
-      montant,
-      devise: deviseCode,
-      reference: paiement.reference,
+    const r = await lancerPaiementEnLigne(menage, {
+      mode: corps.mode,
+      telephone: 'telephone' in corps ? corps.telephone : undefined,
+      objet: corps.objet,
+      montant: corps.montant,
+      devise: corps.devise,
+      moisCouvert: corps.moisCouvert,
+      demandeId: corps.demandeId,
     });
-    if (reponse.issue === 'refusee') {
-      await echouerPaiement(paiement.id, reponse.message);
-      request.log.warn({ reference: paiement.reference }, 'FlexPay mobile : demande refusée');
-      throw new ErreurMetier(502, "La demande n'a pas pu être envoyée à votre opérateur. Vérifiez le numéro et réessayez.");
-    }
-    // « incertaine » : pas d'échec (le client a peut-être reçu la demande) ; le rappel ou le rattrapage tranchera.
-    if (reponse.orderNumber) {
-      await prisma.paiement.update({ where: { id: paiement.id }, data: { flexpayOrderNumber: reponse.orderNumber } });
-    }
-
+    if (r.etape === 'REDIRIGER') return reply.status(201).send({ data: { ...present(r.paiement), etape: r.etape, url: r.url } });
     return reply.status(201).send({
-      data: {
-        ...present(paiement),
-        etape: 'CONFIRMER_SUR_TELEPHONE',
-        message: 'Confirmez le paiement sur votre téléphone avec votre code secret.',
-      },
+      data: { ...present(r.paiement), etape: r.etape, message: 'Confirmez le paiement sur votre téléphone avec votre code secret.' },
     });
   });
 

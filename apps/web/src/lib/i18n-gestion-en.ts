@@ -1702,4 +1702,6 @@ export const EN: Record<string, string> = {
   "Fonds non versés": "Funds not paid out",
   "Accordées": "Approved",
   "Payées": "Paid",
+  "L’abonné paie ce passage au moment de la demande, sans passer par son crédit. Rendu sur son crédit s’il annule.": "The subscriber pays for this pickup when requesting it, without using their credit. Returned to their credit if they cancel.",
+  "Passage en plus : payer maintenant (Mobile Money ou carte)": "Extra pickup: pay now (Mobile Money or card)",
 };

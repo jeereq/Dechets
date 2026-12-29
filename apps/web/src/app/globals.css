@@ -11642,3 +11642,79 @@ dialog.gs-modale { text-align: left; }
   grid-template-columns: 1fr 6.5rem;
   gap: 0.5rem;
 }
+
+/* Espace abonné : payer un passage précis (à l'avance ou après). */
+.app-paiement-passage {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+  padding: 0.9rem;
+  border-radius: 14px;
+  background: var(--fond-doux, #f1f6f2);
+}
+.app-paiement-passage--ok {
+  background: #e7f4ec;
+}
+.app-paiement-passage--ko {
+  background: #fdeeee;
+}
+.app-paiement-passage .app-attente__rond {
+  width: 28px;
+  height: 28px;
+}
+.app-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.app-option--compacte {
+  padding: 0.6rem 0.75rem;
+}
+.app-payer-passage {
+  justify-self: start;
+  margin-top: 0.5rem;
+  width: auto;
+}
+
+/* Terrain : faire payer un abonné par Mobile Money (tournée, encaisser). */
+.tr-faire-payer {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+  padding: 0.9rem;
+  border-radius: 14px;
+  background: #f1f6f2;
+}
+.tr-faire-payer p {
+  margin: 0;
+}
+.tr-faire-payer--paye {
+  background: #e7f4ec;
+}
+.tr-faire-payer--echec {
+  background: #fdeeee;
+}
+.tr-faire-payer .app-attente__rond {
+  width: 28px;
+  height: 28px;
+}
+.app-segment--grille {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.tr-passage__a-payer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 12px;
+  background: #fff7e6;
+}
+.tr-passage__paye {
+  margin-top: 0.75rem;
+  color: #1c6b3a;
+  font-weight: 600;
+}
